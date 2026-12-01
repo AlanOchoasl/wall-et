@@ -116,37 +116,42 @@ El sistema SHALL calcular el rendimiento neto restando al rendimiento bruto los 
 
 ### Requirement: Evaluar la cobertura del mes
 
-El sistema SHALL comparar el rendimiento neto con los gastos del mes solo cuando ambos estén en la misma moneda. Si el rendimiento neto es mayor o igual que los gastos del mes, MUST mostrar el texto "¡Sí cubre!". Si es menor, MUST mostrar "Déficit de: $[importe faltante]" con el importe expresado en la moneda de la inversión. Si las monedas no coinciden, MUST rechazar la comparación e informar que no puede operar con monedas diferentes. Cuando el rendimiento neto sea provisional, el veredicto MUST identificarse como provisional. Si el rendimiento neto no está disponible, el sistema MUST mostrar el estado de cobertura como no disponible y MUST NOT emitir un veredicto.
+El sistema SHALL evaluar la cobertura usando los totales de servicios activos separados por moneda y el rendimiento neto de la inversión, sin convertir importes. Cuando no existan gastos activos en ninguna moneda, MUST mostrar "Gastos en cero" y MUST NOT emitir veredicto. Cuando existan gastos no nulos en otra moneda o en ambas monedas, MUST mostrar "Monedas incompatibles" y MUST NOT calcular un déficit, convertir importes ni comparar parcialmente los gastos. Cuando solo existan gastos en la moneda de la inversión, si el rendimiento neto es mayor o igual que los gastos MUST mostrar "Cubierto"; si es menor, MUST mostrar "Déficit de: [importe faltante]" con código de moneda y fracción exacta según D-028. Cuando el rendimiento neto sea provisional, el resultado MUST identificarse como provisional. Si el rendimiento neto no está disponible, el sistema MUST mostrar el estado de cobertura como no disponible y MUST NOT emitir un veredicto.
 
 #### Scenario: Cobertura suficiente
 
-- **WHEN** el rendimiento neto disponible es 8000,00 y los gastos del mes son 5500,00
-- **THEN** el sistema muestra "¡Sí cubre!"
+- **WHEN** el rendimiento neto disponible es ARS 8000,00 y los gastos del mes son ARS 5500,00
+- **THEN** el sistema muestra "Cubierto"
 
 #### Scenario: Cobertura insuficiente
 
-- **WHEN** el rendimiento neto disponible es 4000,00 y los gastos del mes son 5500,00
-- **THEN** el sistema muestra "Déficit de: $1500,00"
+- **WHEN** el rendimiento neto disponible es ARS 4000,00 y los gastos del mes son ARS 5500,00
+- **THEN** el sistema muestra "Déficit de: ARS 1500,00"
+
+#### Scenario: Cobertura insuficiente con fracción exacta
+
+- **WHEN** los gastos del mes son ARS 100,00 compartidos entre tres personas y el rendimiento neto disponible es ARS 0,00
+- **THEN** el sistema muestra "Déficit de: ARS 100,00 ÷ 3"
 
 #### Scenario: Cobertura con monedas incompatibles
 
-- **WHEN** la inversión está en USD y los gastos del mes se derivan de servicios en ARS
-- **THEN** el sistema rechaza la comparación, informa que no puede operar con monedas diferentes y no emite veredicto
+- **WHEN** la inversión está en USD y existen gastos del mes en ARS
+- **THEN** el sistema muestra "Monedas incompatibles", no emite veredicto y no calcula un déficit
 
 #### Scenario: Cobertura con rendimiento provisional
 
 - **WHEN** el rendimiento neto es provisional y alcanza los gastos del mes
-- **THEN** el sistema muestra "¡Sí cubre!" identificado como provisional
+- **THEN** el sistema muestra "Cubierto" identificado como provisional
 
 #### Scenario: Cobertura no evaluable
 
 - **WHEN** el rendimiento neto no está disponible por una decisión financiera pendiente
-- **THEN** el sistema muestra la cobertura como no disponible y no muestra "¡Sí cubre!" ni un déficit
+- **THEN** el sistema muestra la cobertura como no disponible y no muestra "Cubierto" ni un déficit
 
 #### Scenario: Cobertura con gastos en cero
 
-- **WHEN** el rendimiento neto disponible es mayor o igual que 0 y los gastos del mes son 0,00
-- **THEN** el sistema muestra "¡Sí cubre!"
+- **WHEN** no existen gastos activos en ninguna moneda
+- **THEN** el sistema muestra "Gastos en cero"
 
 ### Requirement: Recalcular al cambiar datos de servicios o inversiones
 
@@ -161,6 +166,41 @@ El sistema SHALL recalcular los resultados derivados de una inversión cuando ca
 
 - **WHEN** el usuario modifica el costo total de un servicio activo
 - **THEN** los gastos del mes y la cobertura de las inversiones se recalculan con el nuevo valor
+
+### Requirement: Consultar el resumen mensual
+
+El sistema SHALL permitir consultar un mes con identificador `YYYY-MM` y devolver una respuesta de solo lectura que contenga el mes validado, los totales de servicios activos separados por moneda, el gasto personal separado por moneda y todas las inversiones registradas en ese mes con sus datos originales y resultados derivados. Los totales de servicios MUST obtenerse una sola vez por consulta y MUST reutilizarse para derivar cada inversión usando su propia moneda. Las inversiones MUST devolverse individualmente, sin agregarse ni imponerse unicidad por mes. El sistema MUST NOT convertir ni sumar importes de monedas distintas, MUST NOT redondear fracciones exactas y MUST NOT persistir resultados derivados.
+El resumen MUST usar los servicios activos actuales y MUST NOT presentarse como una fotografía histórica del mes consultado. Los estados y motivos de los cálculos MUST conservarse sin que la interfaz decida su validez.
+
+#### Scenario: Resumen con servicios e inversión
+
+- **WHEN** se consulta un mes con servicios activos en ARS y USD y una inversión en ARS
+- **THEN** el sistema devuelve los totales y gastos personales separados por moneda y la inversión con gastos, rendimientos, cobertura y estados derivados con los servicios activos actuales
+
+#### Scenario: Múltiples inversiones en el mismo mes
+
+- **WHEN** existen dos inversiones registradas en el mes consultado
+- **THEN** el sistema devuelve ambas individualmente, sin agregarlas ni rechazarlas por duplicado
+
+#### Scenario: Resumen sin inversiones
+
+- **WHEN** se consulta un mes sin inversiones registradas
+- **THEN** el sistema devuelve una colección vacía de inversiones y los totales de servicios activos vigentes
+
+#### Scenario: Resumen sin servicios activos
+
+- **WHEN** se consulta un mes sin servicios activos
+- **THEN** el sistema devuelve totales y gastos personales en cero por moneda y calcula las inversiones según las reglas vigentes para gastos en cero
+
+#### Scenario: Mes inválido en el resumen
+
+- **WHEN** se consulta el resumen con un mes que no respeta `YYYY-MM`
+- **THEN** el sistema rechaza la consulta e informa el campo `month`
+
+#### Scenario: Resultados no definitivos en el resumen
+
+- **WHEN** el resumen incluye inversiones mientras la fórmula definitiva sigue pendiente
+- **THEN** las rutas definitivas se devuelven como no disponibles y PV-01, PV-02 y PV-03 continúan identificadas como provisionales
 
 ### Requirement: Validar los datos de una inversión
 
