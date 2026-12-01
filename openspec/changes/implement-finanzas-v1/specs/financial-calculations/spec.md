@@ -63,16 +63,16 @@ El sistema SHALL comparar y sumar importes solo cuando estén expresados en la m
 #### Scenario: Comparación de cobertura
 
 - **WHEN** el sistema compara el rendimiento neto con los gastos del mes
-- **THEN** verifica que ambos importes tengan la misma moneda antes de emitir un resultado de cobertura
+- **THEN** usa los totales de gastos de la moneda de la inversión y verifica que no existan gastos no nulos en otras monedas antes de emitir un resultado de cobertura
 
 #### Scenario: Intento de comparar monedas distintas
 
-- **WHEN** el sistema recibe importes de monedas distintas para una misma comparación
-- **THEN** rechaza la comparación e informa que no puede operar con monedas diferentes
+- **WHEN** el dominio recibe un rendimiento neto cuya moneda no coincide con la moneda de los gastos compatibles de la inversión
+- **THEN** rechaza la comparación con un error de moneda y no emite un resultado de cobertura
 
 ### Requirement: Representar importes monetarios con precisión exacta
 
-El sistema SHALL almacenar y operar los importes monetarios sin pérdida de precisión por punto flotante binario. Los importes de origen MUST conservarse exactamente como fueron ingresados, con hasta dos decimales para ARS y USD. Durante la fase 3, la precisión interna MUST conservar las fracciones exactas sin redondeo anticipado y la persistencia MUST NOT almacenar importes derivados redondeados. La presentación MAY mostrar dos decimales solo como formato, sin que ello constituya una política de redondeo aprobada. D-028 sigue pendiente: falta decidir cómo representar resultados fraccionarios y cómo resolver diferencias entre importes individuales mostrados y totales.
+El sistema SHALL almacenar y operar los importes monetarios sin pérdida de precisión por punto flotante binario. Los importes de origen MUST conservarse exactamente como fueron ingresados, con hasta dos decimales para ARS y USD. Durante la fase 3, la precisión interna MUST conservar las fracciones exactas sin redondeo anticipado y la persistencia MUST NOT almacenar importes derivados redondeados. La presentación se rige por D-028.
 
 #### Scenario: Conservación exacta de un importe
 
@@ -81,8 +81,8 @@ El sistema SHALL almacenar y operar los importes monetarios sin pérdida de prec
 
 #### Scenario: División con resultado no entero
 
-- **WHEN** el usuario divide un costo total de 10000,00 entre 3 personas y la política de redondeo no está aprobada
-- **THEN** el sistema no redondea silenciosamente y no presenta el resultado como definitivo
+- **WHEN** el usuario divide un costo total de 10000,00 entre 3 personas
+- **THEN** el sistema no redondea ni trunca silenciosamente y presenta la división exacta según D-028
 
 #### Scenario: Operaciones sucesivas
 
