@@ -870,6 +870,35 @@ mod tests {
         summary
     }
 
+    fn assert_monthly_expenses_match_service_totals(
+        summary: &MonthlySummaryDto,
+        currency_code: &str,
+    ) {
+        let expected = match currency_code {
+            "ARS" => &summary.service_totals.ars.user_share,
+            "USD" => &summary.service_totals.usd.user_share,
+            other => panic!("moneda no soportada en la prueba: {other}"),
+        };
+
+        let matching: Vec<_> = summary
+            .investments
+            .iter()
+            .filter(|investment| investment.record.currency_code == currency_code)
+            .collect();
+        assert!(
+            !matching.is_empty(),
+            "la prueba requiere al menos una inversión en {currency_code}"
+        );
+
+        for investment in matching {
+            assert_eq!(
+                &investment.derived.monthly_expenses, expected,
+                "gastos del mes inconsistentes para la inversión {} en {currency_code}",
+                investment.record.id
+            );
+        }
+    }
+
     fn assert_common_routes(summary: &InvestmentSummaryDto) {
         assert_eq!(summary.record.month, "2026-03");
         assert_eq!(summary.record.currency_code, "ARS");
@@ -1240,9 +1269,49 @@ mod tests {
         )
         .unwrap();
 
+        summary_at(&path, "2026-03").unwrap();
+
+        assert_no_derived_persistence(&path);
+    }
+
+    #[test]
+    fn gastos_del_mes_coinciden_con_gasto_personal_de_servicios_sin_otros_gastos() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = database_path(&directory);
+        // v1: los servicios activos son la única fuente de gastos mensuales.
+        create_service_at(&path, "Servicio compartido ARS", Currency::Ars, "100,00", 3);
+        create_service_at(&path, "Servicio entero ARS", Currency::Ars, "50,00", 1);
+        create_service_at(&path, "Servicio USD", Currency::Usd, "20,00", 2);
+        let frozen = create_service_at(&path, "Congelado", Currency::Ars, "999,00", 1);
+        freeze_service_at(&path, frozen.id());
+
+        create_at(
+            &path,
+            create_input("2026-03", "ARS", "365,00", "100", "365", "65,00"),
+        )
+        .unwrap();
+        create_at(
+            &path,
+            create_input("2026-03", "USD", "365,00", "100", "365", "65,00"),
+        )
+        .unwrap();
+
         let summary = summary_at(&path, "2026-03").unwrap();
 
-        assert_eq!(summary.investments.len(), 1);
-        assert_no_derived_persistence(&path);
+        assert_eq!(
+            summary.service_totals.ars.user_share.numerator_minor,
+            "25000"
+        );
+        assert_eq!(summary.service_totals.ars.user_share.denominator, "3");
+        assert_eq!(summary.service_totals.ars.user_share.currency_code, "ARS");
+        assert_eq!(
+            summary.service_totals.usd.user_share.numerator_minor,
+            "1000"
+        );
+        assert_eq!(summary.service_totals.usd.user_share.denominator, "1");
+        assert_eq!(summary.service_totals.usd.user_share.currency_code, "USD");
+
+        assert_monthly_expenses_match_service_totals(&summary, "ARS");
+        assert_monthly_expenses_match_service_totals(&summary, "USD");
     }
 }
