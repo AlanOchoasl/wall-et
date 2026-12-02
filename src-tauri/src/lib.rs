@@ -1,4 +1,4 @@
-pub mod application;
+﻿pub mod application;
 pub mod commands;
 pub mod domain;
 pub mod infrastructure;
@@ -43,7 +43,9 @@ pub fn run() {
             commands::investments::create_investment,
             commands::investments::update_investment,
             commands::investments::list_investments_by_month,
-            commands::investments::get_monthly_summary
+            commands::investments::get_monthly_summary,
+            commands::settings::get_theme,
+            commands::settings::set_theme
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");

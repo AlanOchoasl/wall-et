@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+﻿import { beforeEach, describe, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 
 import {
@@ -8,10 +8,12 @@ import {
   freezeService,
   getMonthlySummary,
   getServiceTotals,
+  getTheme,
   listActiveServices,
   listFrozenServices,
   listInvestmentsByMonth,
   reactivateService,
+  setTheme,
   updateInvestment,
   updateService,
   type CreateInvestmentInputDto,
@@ -88,6 +90,26 @@ describe("contrato de cobertura", () => {
       "incompatible_currencies",
       "zero_expenses",
     ]);
+  });
+});
+
+describe("tema API", () => {
+  beforeEach(() => {
+    mockedInvoke.mockReset();
+  });
+
+  it("getTheme invoca get_theme", async () => {
+    mockedInvoke.mockResolvedValue("dark");
+
+    await expect(getTheme()).resolves.toBe("dark");
+    expect(mockedInvoke).toHaveBeenCalledWith("get_theme", undefined);
+  });
+
+  it("setTheme invoca set_theme con el valor", async () => {
+    mockedInvoke.mockResolvedValue("light");
+
+    await expect(setTheme("light")).resolves.toBe("light");
+    expect(mockedInvoke).toHaveBeenCalledWith("set_theme", { value: "light" });
   });
 });
 
