@@ -8,7 +8,7 @@ Restricciones que condicionan el diseño:
 - Primera versión en ARS y USD, sin conversión, con servicios mensuales únicamente (D-024, D-025, D-027).
 - Varias reglas financieras están pendientes de aprobación: fórmula definitiva de rendimiento, convención de días y tratamiento impositivo definitivo.
 - El cálculo provisional de demostración (D-017, PV-01 a PV-03) está aprobado, siempre identificado como no definitivo, aislado y reemplazable; la ruta definitiva permanece no disponible.
-- La identidad visual está definida en `design.md`: acento púrpura, glassmorphism moderado, tipografía Inter, tokens de color para tema claro y oscuro.
+- La identidad visual aprobada es Romer Technical Suite (`Design/DarkMode.zip` referencia principal, `Design/Code.zip` secundaria), con modo claro como adaptación completa, tipografía Plus Jakarta Sans/JetBrains Mono y tokens compartidos entre temas.
 - La integración con OpenCode se limita a abrir una terminal externa (D-019, D-020).
 
 ## Goals / Non-Goals
@@ -165,23 +165,25 @@ Ambos niveles usan las mismas definiciones del dominio para evitar divergencias.
 - **Dominio (Rust):** pruebas unitarias de división, totales, exclusión de congelados, derivación de gastos del mes, cobertura y estados de resultados.
 - **Persistencia (Rust):** pruebas de integración con SQLite temporal, incluyendo migraciones y repositorios.
 - **Contrato de comandos (Rust):** pruebas de los DTOs y del mapeo de errores.
-- **Interfaz (TypeScript):** pruebas de formateo, validaciones de formulario y estados de resultados; no se prueban fórmulas porque no existen en la interfaz.
+- **Interfaz (TypeScript):** pruebas de formateo, validaciones de formulario, estados de resultados, tema y navegación; no se prueban fórmulas porque no existen en la interfaz.
 - **Verificación de frontera:** prueba o revisión que confirme que `src/` no contiene cálculos financieros.
 - **Humo manual:** recorrido de alta de servicio, congelación, alta de inversión, cambio de tema y apertura de terminal.
 
 ### D11. Tema y preferencias
 
-- El tema se implementa con variables CSS y un atributo en el elemento raíz (`data-theme`), según los tokens de `design.md`.
-- La preferencia se guarda en `app_setting` y se lee al iniciar antes de renderizar las secciones.
-- Valor inicial: tema claro cuando no hay preferencia.
+- El tema se implementa con variables CSS y un atributo de tema en el elemento raíz (por ejemplo `data-theme`), usando tokens compartidos definidos por la identidad Romer.
+- La preferencia admite exclusivamente claro y oscuro, se guarda en `app_setting` y se lee al iniciar antes de renderizar las secciones.
+- Valor inicial: tema claro cuando no hay preferencia o la preferencia guardada es inválida.
+- El cambio de tema no altera estructura, funcionalidades, datos mostrados ni reglas de negocio.
 
 ### D12. Identidad visual y composición
 
-- Se adoptan los tokens de `design.md`: acento púrpura, superficies translúcidas con fallback sólido, tipografía Inter y cifras tabulares.
-- La composición usa barra superior con marca, selector de tema y acción "Abrir OpenCode"; navegación lateral limitada a Servicios e Inversiones.
-- Los colores semánticos se reservan para estados definidos (cobertura, error, congelado) y nunca comunican estado solo por color.
+- Se adopta Romer Technical Suite como identidad visual: DarkMode.zip referencia principal, Code.zip secundaria; el modo claro es una adaptación completa, no una inversión simple.
+- Tipografía: Plus Jakarta Sans para interfaz y números; JetBrains Mono para etiquetas técnicas y datos tabulares. Cifras tabulares donde aplique.
+- La composición usa shell con sidebar, encabezado y área de contenido; navegación limitada a Servicios e Inversiones. La acción "Abrir OpenCode"/terminal externa queda reservada a fase 8 y no se implementa como chat embebido.
+- Los colores semánticos se reservan para estados definidos (cobertura, error, congelado, éxito/advertencia cuando corresponda) y nunca comunican estado solo por color.
 - Los resultados provisionales se identifican con etiqueta textual, además del tratamiento visual.
-- `design.md` es guía de apariencia; no agrega controles ni funcionalidades.
+- `design.md` es guía de apariencia; no agrega controles ni funcionalidades ni modifica requisitos.
 
 ### D13. Cálculo provisional de demostración (PV-01 a PV-03)
 
@@ -209,7 +211,7 @@ Aprobado por el usuario para una implementación provisional que desbloquea la v
 - **Fórmula provisional no aprobada** → ya resuelto: PV-01 a PV-03 están aprobados como demostración. Riesgo restante: que un resultado provisional se confunda con uno definitivo. Mitigación: etiqueta textual obligatoria y estado `provisional` en los DTOs.
 - **Precisión de TNA** → resuelta por D-023: escala fija de 1 bp = 0,01 pp en `tna_basis_points`, con conversión desde texto decimal en dominio. Riesgo restante: una futura necesidad de mayor resolución exigiría una migración y un cambio de tipo aislado.
 - **Impuestos con semántica abierta** → el campo manual puede necesitar cambiar de importe a alícuota. Mitigación: aislar la conversión en el dominio y prever una migración.
-- **Glassmorphism y legibilidad** → el blur puede reducir contraste o rendimiento. Mitigación: fallback sólido, contraste mínimo 4.5:1 y verificación en ambos temas.
+- **Identidad visual Romer y legibilidad** → la estética técnica de alto contraste puede perder legibilidad en modo claro o en estados semánticos. Mitigación: tokens compartidos, adaptación completa del modo claro, contraste mínimo 4.5:1, foco visible y verificación en ambos temas.
 - **Congelamiento indefinido** → no cubre congelamientos por período si esa decisión cambia. Mitigación: modelo de estado simple y migración futura si se aprueban períodos.
 - **Apertura de terminal multiplataforma** → diferencias entre sistemas operativos. Mitigación: encapsular en un módulo y validar manualmente en Windows, que es el entorno actual.
 - **Sin backups en la primera versión** → pérdida de datos ante fallo. Mitigación: documentar la ubicación de la base y dejar la estrategia como tarea bloqueada.

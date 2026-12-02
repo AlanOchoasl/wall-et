@@ -4,65 +4,63 @@
 >
 > **Este documento no define ni amplía requisitos funcionales.** Las funcionalidades y los comportamientos válidos son únicamente los establecidos en `docs/requisitos.md` y `docs/decisiones.md`. Una acción, control, tarjeta o elemento presente en una referencia visual no debe implementarse como funcionalidad si no está definido allí.
 >
-> Alcance visual: aplicación personal de escritorio, con tema claro y oscuro, organizada alrededor de los módulos Servicios e Inversiones.
+> Identidad visual aprobada: **Romer Technical Suite**. Referencia principal: `Design/DarkMode.zip`; referencia secundaria: `Design/Code.zip`. El modo claro es una adaptación completa de la identidad Romer, no una inversión simple. Alcance visual: aplicación personal de escritorio, con tema claro y oscuro, organizada alrededor de los módulos Servicios e Inversiones.
 
 ---
 
 ## 1. Principios visuales
 
 1. **Datos primero.** La interfaz debe priorizar importes, tablas y comparaciones; evitar elementos decorativos que compitan con la información financiera.
-2. **Glassmorphism moderado.** Usar superficies translúcidas y desenfoque de forma selectiva. La legibilidad de tablas y formularios tiene prioridad sobre el efecto.
-3. **Identidad púrpura.** El púrpura es el acento principal para selección, foco y acciones primarias.
-4. **Dos temas equivalentes.** Tema oscuro y claro deben ofrecer la misma jerarquía, componentes y legibilidad. No tratar el tema claro como una adaptación secundaria.
+2. **Técnica y legible.** Usar superficies sólidas, bordes estructurales, grilla/sutileza técnica y jerarquía clara. La legibilidad de tablas y formularios tiene prioridad sobre el efecto.
+3. **Identidad Romer.** DarkMode.zip define la base visual: contraste alto, canvas oscuro, acentos funcionales y tipografía técnica. El modo claro conserva la misma estructura y jerarquía.
+4. **Dos temas equivalentes.** Tema oscuro y claro deben ofrecer la misma estructura, componentes, funcionalidad e información mostrada. El selector de tema ofrece exclusivamente claro y oscuro.
 5. **Jerarquía clara.** Títulos concisos, etiquetas discretas y cifras con peso visual suficiente.
-6. **Consistencia.** Mantener radios, espaciados, estados y patrones de interacción visual uniformes.
-7. **Sobriedad financiera.** Verde, ámbar y rojo se reservan para comunicar estados o resultados; no usarlos como decoración.
+6. **Consistencia.** Mantener radios, espaciados, estados y patrones de interacción visual uniformes mediante tokens compartidos.
+7. **Sobriedad financiera.** Colores semánticos se reservan para estados definidos por requisitos; no usarlos como decoración ni como único indicador.
 
 ---
 
 ## 2. Paleta de color
 
-### 2.1 Tema oscuro
+### 2.1 Tema oscuro (base Romer)
 
-| Token | Valor | Uso |
+| Token | Valor orientativo | Uso |
 |---|---|---|
-| `--bg-0` | `#0D0E17` | Fondo principal |
-| `--bg-1` | `#12131C` | Superficies sólidas, campos y filas |
-| `--surface` | `rgba(255,255,255,0.045)` | Tarjetas y paneles |
-| `--surface-hover` | `rgba(255,255,255,0.075)` | Hover |
-| `--primary` | `#8A62FF` | Acción primaria y selección |
-| `--primary-soft` | `#A78BFA` | Acentos y foco |
-| `--success` | `#7CFFB2` | Cobertura positiva |
-| `--warning` | `#F59E0B` | Advertencias y estados pendientes |
-| `--danger` | `#EF4444` | Errores y acciones destructivas |
-| `--info` | `#60A5FA` | Información secundaria |
-| `--text-1` | `#FFFFFF` | Títulos y cifras principales |
-| `--text-2` | `rgba(255,255,255,0.72)` | Texto de cuerpo |
-| `--text-3` | `rgba(255,255,255,0.48)` | Etiquetas y texto secundario |
-| `--line` | `rgba(255,255,255,0.08)` | Bordes y divisores |
+| `--canvas` | `#070708` | Fondo principal |
+| `--surface-panel` | `#0D0E11` | Sidebar, encabezado, paneles |
+| `--surface-card` | `#121316` | Tarjetas, tablas, modales |
+| `--border-tech` | `#232426` | Bordes y divisores estructurales |
+| `--text-primary` | `#F0F1F2` | Texto y cifras principales |
+| `--text-muted` | `#9A9DA3` | Texto secundario |
+| `--text-subtle` | `#5A5D64` | Etiquetas técnicas/metadata |
+| `--signal-stream` | `#38BDF8` | Foco, navegación activa, acento informativo |
+| `--telemetry-teal` | `#2DD4BF` | Acento secundario |
+| `--core-action` | `#6366F1` | Acción primaria |
+| `--accent-lime` | `#C4FF44` | Resalte puntual (usar con criterio, no decorativo) |
+| `--status-optimal` | `#10B981` | Éxito/cobertura positiva |
+| `--status-warning` | `#F59E0B` | Advertencia/estado pendiente |
+| `--status-critical` | `#EF4444` | Error/déficit/acción destructiva |
 
-Fondo ambiental opcional: resplandores púrpura y azul muy suaves sobre `--bg-0`. Mantenerlos detrás del contenido y con suficiente uniformidad para que las tablas no pierdan contraste.
+### 2.2 Tema claro (adaptación Romer)
 
-### 2.2 Tema claro
-
-| Token | Valor | Uso |
+| Token | Valor orientativo | Uso |
 |---|---|---|
-| `--bg-0` | `#F5F6FA` | Fondo principal |
-| `--bg-1` | `#FFFFFF` | Superficies sólidas, campos y filas |
-| `--surface` | `rgba(255,255,255,0.78)` | Tarjetas y paneles |
-| `--surface-hover` | `#F0EDFF` | Hover |
-| `--primary` | `#7047E8` | Acción primaria y selección |
-| `--primary-soft` | `#805FE8` | Acentos y foco |
-| `--success` | `#16834B` | Cobertura positiva |
-| `--warning` | `#A86408` | Advertencias y estados pendientes |
-| `--danger` | `#C93636` | Errores y acciones destructivas |
-| `--info` | `#2563A6` | Información secundaria |
-| `--text-1` | `#171827` | Títulos y cifras principales |
-| `--text-2` | `#45475A` | Texto de cuerpo |
-| `--text-3` | `#737589` | Etiquetas y texto secundario |
-| `--line` | `rgba(25,25,45,0.12)` | Bordes y divisores |
+| `--canvas` | `#F3F5F7` | Fondo principal claro |
+| `--surface-panel` | `#FFFFFF` | Sidebar, encabezado, paneles |
+| `--surface-card` | `#FBFCFD` | Tarjetas, tablas, modales |
+| `--border-tech` | `#D6DBE1` | Bordes y divisores estructurales |
+| `--text-primary` | `#161A1F` | Texto y cifras principales |
+| `--text-muted` | `#4F5965` | Texto secundario |
+| `--text-subtle` | `#667180` | Etiquetas técnicas/metadata |
+| `--signal-stream` | `#0A84B8` | Foco, navegación activa, acento informativo |
+| `--telemetry-teal` | `#0F766E` | Acento secundario |
+| `--core-action` | `#4F46E5` | Acción primaria |
+| `--accent-lime` | `#4D7C0F` | Resalte puntual con contraste adecuado |
+| `--status-optimal` | `#15803D` | Éxito/cobertura positiva |
+| `--status-warning` | `#B45309` | Advertencia/estado pendiente |
+| `--status-critical` | `#B91C1C` | Error/déficit/acción destructiva |
 
-En el tema claro, el glass debe ser sutil: superficies casi blancas, sombras suaves y blur discreto. Evitar texto blanco o transparencias que reduzcan el contraste.
+Los valores claros son orientativos y deben ajustarse durante implementación para cumplir contraste y mantener la identidad Romer. El modo claro conserva superficies, bordes, jerarquía y componentes del modo oscuro.
 
 ### 2.3 Colores semánticos
 
@@ -70,29 +68,16 @@ Los colores semánticos se aplican a estados ya definidos por los requisitos, po
 
 ---
 
-## 3. Superficies y glassmorphism
+## 3. Superficies y estructura
 
-Receta orientativa para tema oscuro:
-
-```css
-.surface {
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 20px;
-  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.18);
-  backdrop-filter: blur(20px) saturate(135%);
-}
-```
-
-Receta orientativa para tema claro:
+Receta orientativa:
 
 ```css
 .surface {
-  background: rgba(255, 255, 255, 0.82);
-  border: 1px solid rgba(25, 25, 45, 0.08);
-  border-radius: 20px;
-  box-shadow: 0 8px 28px rgba(35, 30, 70, 0.07);
-  backdrop-filter: blur(16px);
+  background: var(--surface-card);
+  border: 1px solid var(--border-tech);
+  border-radius: 8px;
+  box-shadow: none;
 }
 ```
 
@@ -100,31 +85,31 @@ Niveles de superficie:
 
 | Nivel | Uso visual | Tratamiento |
 |---|---|---|
-| 0 | Fondo de ventana | Color base y gradientes muy suaves |
-| 1 | Tarjetas y paneles | Glass discreto |
-| 2 | Navegación y barra superior | Un poco más opaco y elevado |
-| 3 | Diálogos y menús contextuales, si son necesarios para una operación definida | Fondo opaco, sombra y contraste |
+| 0 | Fondo de ventana | Canvas sólido, grilla técnica muy sutil opcional |
+| 1 | Paneles y sidebar | Superficie panel con borde estructural |
+| 2 | Tarjetas, tablas y formularios | Superficie card con borde estructural |
+| 3 | Diálogos y menús contextuales necesarios | Superficie sólida, sombra moderada y alto contraste |
 
-Usar fallback sólido cuando `backdrop-filter` no esté disponible o cuando afecte el rendimiento. No apilar blur excesivo.
+Evitar glassmorphism pesado. Si se usa transparencia, debe ser mínima y no comprometer legibilidad, rendimiento ni contraste.
 
 ---
 
 ## 4. Tipografía y cifras
 
-- Familia recomendada: **Inter**. Fallback: `system-ui, -apple-system, "Segoe UI", sans-serif`.
-- Pesos: 400, 500 y 600.
+- UI y números: **Plus Jakarta Sans**. Fallback: `system-ui, -apple-system, "Segoe UI", sans-serif`.
+- Etiquetas técnicas, metadata tabular y códigos compactos: **JetBrains Mono**. Fallback: `ui-monospace, SFMono-Regular, Consolas, monospace`.
+- Pesos: 400, 500, 600 y 700 según jerarquía.
 - Usar `font-variant-numeric: tabular-nums` para importes, porcentajes y cifras alineadas.
 - Los importes deben ser fáciles de comparar y mantener alineación consistente en tablas.
 
-| Rol | Peso | Tamaño / interlineado |
-|---|---:|---:|
-| Título de pantalla | 600 | 30–34px / 1.2 |
-| Título de panel | 600 | 18–20px / 1.3 |
-| Cifra destacada | 600 | 30–38px / 1.1 |
-| Cuerpo | 400–500 | 14–15px / 1.5 |
-| Etiqueta de campo | 500 | 13px / 1.4 |
-| Caption | 400 | 12px / 1.4 |
-| Encabezado de tabla | 500–600 | 12–13px / 1.4 |
+| Rol | Familia | Peso | Tamaño / interlineado |
+|---|---|---:|---:|
+| Título de pantalla | Plus Jakarta Sans | 700 | 30–36px / 1.2 |
+| Título de panel | Plus Jakarta Sans | 600 | 18–20px / 1.3 |
+| Cifra destacada | Plus Jakarta Sans | 700 | 28–36px / 1.1 |
+| Cuerpo | Plus Jakarta Sans | 400–500 | 14–15px / 1.5 |
+| Etiqueta de campo | Plus Jakarta Sans / JetBrains Mono según contexto | 500 | 12–13px / 1.4 |
+| Encabezado de tabla / metadata | JetBrains Mono | 500 | 11–12px / 1.4 |
 
 Evitar títulos excesivamente grandes que resten espacio útil a las tablas.
 
@@ -136,7 +121,7 @@ Evitar títulos excesivamente grandes que resten espacio útil a las tablas.
 - Escala: 4, 8, 12, 16, 20, 24, 32 y 40px.
 - Padding de paneles: 20–24px.
 - Separación entre paneles: 16–20px.
-- Radios: 8px (elementos pequeños), 12px (inputs y botones), 18–20px (tarjetas), 999px (píldoras).
+- Radios: 6px (elementos pequeños), 8px (inputs, botones, tarjetas), 999px (píldoras cuando aplique).
 - Márgenes laterales de escritorio: 24–32px.
 - Aprovechar el ancho de la ventana para las tablas; permitir scroll horizontal antes que comprimir ilegiblemente columnas.
 
@@ -150,20 +135,19 @@ Composición recomendada:
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
-│ Marca / nombre                 Tema       Abrir OpenCode     │
+│ Sidebar          Encabezado de sección          Tema         │
 ├───────────────┬──────────────────────────────────────────────┤
-│ Navegación    │ Título de la sección                         │
-│               │                                              │
-│ Servicios     │ Contenido del módulo seleccionado            │
-│ Inversiones   │                                              │
+│ Marca         │ Título / contexto                            │
+│ Servicios     │                                              │
+│ Inversiones   │ Contenido del módulo seleccionado            │
 │               │                                              │
 └───────────────┴──────────────────────────────────────────────┘
 ```
 
 - Navegación principal limitada a los módulos **Servicios** e **Inversiones**.
-- La acción de tema claro/oscuro corresponde al requisito de apariencia.
-- El botón **Abrir OpenCode** representa únicamente la acción definida en los requisitos: abrir una terminal externa en el directorio del proyecto. No diseñar un chat embebido.
-- No agregar buscador global, notificaciones, perfil, espacios/cuentas, reportes, favoritos ni accesos a módulos no definidos.
+- La acción de tema claro/oscuro corresponde al requisito de apariencia y ofrece solo claro/oscuro.
+- La acción "Abrir OpenCode"/terminal externa pertenece a fase 8; no debe representarse como chat embebido ni como integración IA en fase 7.
+- No agregar buscador global, notificaciones, perfil, espacios/cuentas, reportes, favoritos, dashboard general, dividir gastos ni accesos a módulos no definidos.
 - No asumir que un elemento de una referencia visual debe convertirse en una acción funcional.
 - Mantener el contenido como área principal y evitar paneles laterales decorativos que reduzcan el espacio de las tablas.
 
@@ -171,10 +155,10 @@ Composición recomendada:
 
 ## 7. Navegación
 
-- Sidebar de escritorio de aproximadamente 220–240px.
+- Sidebar de escritorio de aproximadamente 220–240px (o variante compacta), con borde estructural.
 - Marca compacta en la parte superior.
 - Dos ítems: **Servicios** e **Inversiones**.
-- Ítem activo con fondo ligeramente destacado, texto de alto contraste y acento púrpura.
+- Ítem activo con fondo ligeramente destacado, texto de alto contraste e indicador/acento Romer.
 - Íconos lineales simples, de 18–20px.
 - El colapso de la sidebar es opcional y exclusivamente visual; no debe introducir accesos o destinos adicionales.
 - Si el espacio disponible es reducido, priorizar la visibilidad del contenido y la legibilidad de las tablas.
@@ -187,10 +171,10 @@ Composición recomendada:
 
 | Variante | Apariencia |
 |---|---|
-| Primario | Fondo púrpura, texto blanco, radio 12px, altura 40–44px |
-| Secundario | Superficie suave con borde discreto y texto de acento |
+| Primario | Fondo `--core-action`, texto de alto contraste, radio 8px, altura 40–44px |
+| Secundario | Superficie panel/card con borde estructural y texto principal |
 | Ghost | Sin fondo sólido; aparece al hover |
-| Destructivo | Tratamiento rojo moderado, reservado para eliminar |
+| Destructivo | Tratamiento rojo/critical moderado, reservado para eliminar |
 | Icono | Área de 36–40px, icono centrado y tooltip accesible si corresponde |
 
 Los botones solo deben aparecer cuando representen operaciones definidas en los requisitos. El estilo no autoriza a crear acciones adicionales.
@@ -201,7 +185,7 @@ Los botones solo deben aparecer cuando representen operaciones definidas en los 
 - Fondo sólido o de baja transparencia.
 - Borde de 1px y radio 10–12px.
 - Etiqueta siempre visible; no depender únicamente del placeholder.
-- Foco con borde púrpura y anillo sutil.
+- Foco con borde/acento `--signal-stream` y anillo sutil visible.
 - Error con borde semántico y mensaje breve junto al campo.
 - Alinear etiquetas, campos numéricos y ayudas para facilitar la carga de datos.
 
@@ -267,7 +251,7 @@ Prioridad visual:
 
 La tabla debe representar los datos definidos en requisitos: servicio, costo total, personas que comparten, mi parte y notas. Las acciones de edición, congelación y eliminación pueden ubicarse en una columna compacta. La acción de alta puede ubicarse junto al título de la sección y la edición puede presentarse como acción por fila del mismo diálogo de formulario.
 
-No incluir renovación anual ni controles de reparto desigual. La parte personal es un valor calculado y debe distinguirse visualmente de los datos editables. El formulario incluye el selector explícito ARS/USD con ARS como valor predeterminado.
+No incluir controles de reparto desigual ni funcionalidades no definidas. La renovación es un dato/atributo funcional solo si está respaldado por requisitos vigentes; no introducir comportamiento de renovación anual. La parte personal es un valor calculado y debe distinguirse visualmente de los datos editables. El formulario incluye el selector explícito ARS/USD con ARS como valor predeterminado.
 
 ### 9.2 Inversiones
 
@@ -285,7 +269,7 @@ No agregar gráficos históricos, proyecciones, cotizaciones ni métricas de inv
 
 ### 9.3 Acción OpenCode
 
-El botón puede ubicarse en la barra superior, con icono de terminal y etiqueta **Abrir OpenCode** o **Abrir terminal**. Debe comunicar que abre una aplicación externa. No representarlo como un chat, asistente integrado o editor de datos financieros.
+La apertura de terminal externa para OpenCode es alcance de fase 8. Si se reserva espacio visual futuro, debe comunicar apertura externa y no representarse como chat, asistente integrado ni editor de datos financieros. No implementar esta funcionalidad en fase 7.
 
 ---
 
@@ -327,21 +311,16 @@ El movimiento es decorativo y no debe cambiar reglas ni resultados de negocio.
 
 ## 13. Tokens CSS de referencia
 
-Los tokens se pueden adaptar a la estrategia de estilos elegida por el proyecto.
+Los tokens se pueden adaptar a la estrategia de estilos elegida por el proyecto. Los nombres son orientativos; la implementación debe centralizarlos y evitar hardcodes.
 
 ```css
 :root {
-  --primary: #7047E8;
-  --primary-soft: #805FE8;
-  --success: #16834B;
-  --warning: #A86408;
-  --danger: #C93636;
-  --info: #2563A6;
+  --font-ui: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
 
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 20px;
-  --r-pill: 999px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-pill: 999px;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -349,32 +328,42 @@ Los tokens se pueden adaptar a la estrategia de estilos elegida por el proyecto.
   --space-4: 16px;
   --space-5: 20px;
   --space-6: 24px;
-
-  --font: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg-0: #0D0E17;
-  --bg-1: #12131C;
-  --surface: rgba(255,255,255,0.045);
-  --surface-hover: rgba(255,255,255,0.075);
-  --text-1: #FFFFFF;
-  --text-2: rgba(255,255,255,0.72);
-  --text-3: rgba(255,255,255,0.48);
-  --line: rgba(255,255,255,0.08);
+  --canvas: #070708;
+  --surface-panel: #0D0E11;
+  --surface-card: #121316;
+  --border-tech: #232426;
+  --text-primary: #F0F1F2;
+  --text-muted: #9A9DA3;
+  --text-subtle: #5A5D64;
+  --signal-stream: #38BDF8;
+  --telemetry-teal: #2DD4BF;
+  --core-action: #6366F1;
+  --accent-lime: #C4FF44;
+  --status-optimal: #10B981;
+  --status-warning: #F59E0B;
+  --status-critical: #EF4444;
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --bg-0: #F5F6FA;
-  --bg-1: #FFFFFF;
-  --surface: rgba(255,255,255,0.82);
-  --surface-hover: #F0EDFF;
-  --text-1: #171827;
-  --text-2: #45475A;
-  --text-3: #737589;
-  --line: rgba(25,25,45,0.12);
+  --canvas: #F3F5F7;
+  --surface-panel: #FFFFFF;
+  --surface-card: #FBFCFD;
+  --border-tech: #D6DBE1;
+  --text-primary: #161A1F;
+  --text-muted: #4F5965;
+  --text-subtle: #667180;
+  --signal-stream: #0A84B8;
+  --telemetry-teal: #0F766E;
+  --core-action: #4F46E5;
+  --accent-lime: #4D7C0F;
+  --status-optimal: #15803D;
+  --status-warning: #B45309;
+  --status-critical: #B91C1C;
 }
 ```
 
@@ -385,29 +374,29 @@ Los tokens se pueden adaptar a la estrategia de estilos elegida por el proyecto.
 **Hacer**
 - Mantener coherencia entre tema claro y oscuro.
 - Dar prioridad a la lectura y comparación de tablas.
-- Usar púrpura para foco, selección y acciones principales.
+- Usar tokens Romer compartidos para foco, selección y acciones principales.
 - Mantener importes alineados y con cifras tabulares.
-- Usar glass de forma moderada y con fallback sólido.
+- Usar superficies sólidas/bordes estructurales con fallback simple.
 - Etiquetar explícitamente resultados provisionales.
 
 **Evitar**
-- Incorporar buscador global, notificaciones, perfil, espacios, reportes o gráficos históricos por imitación de una referencia.
+- Incorporar dashboard, dividir gastos, buscador global, notificaciones, reportes o gráficos históricos por imitación de Stitch.
 - Agregar botones o controles cuya funcionalidad no esté definida.
 - Mostrar servicios congelados como activos o sumarlos a los totales.
 - Representar cálculos provisionales como definitivos.
-- Introducir cotizaciones, conversión de moneda o historial en la interfaz inicial.
+- Introducir cotizaciones, conversión de moneda, integración IA o funcionalidades de fase 8 en fase 7.
 - Sacrificar contraste por transparencias, blur o efectos decorativos.
 
 ---
 
 ## 15. Checklist visual
 
-- [ ] Tema claro y oscuro coherentes.
+- [ ] Tema claro y oscuro coherentes con identidad Romer compartida.
 - [ ] Navegación limitada a Servicios e Inversiones.
 - [ ] Tablas legibles y adaptables al ancho de la ventana.
 - [ ] Formularios con etiquetas, foco y validación visual.
 - [ ] Totales de servicios claramente diferenciados.
 - [ ] Resultados provisionales de inversiones identificados como tales.
-- [ ] Acción OpenCode representada como apertura de terminal externa.
+- [ ] Sin dashboard, dividir gastos, gráficos, buscador, notificaciones ni integración IA.
 - [ ] Contraste, teclado y movimiento reducido verificados.
 - [ ] Ningún elemento visual interpretado como requisito funcional nuevo.
