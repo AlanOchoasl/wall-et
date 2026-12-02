@@ -16,10 +16,12 @@ La primera versión debe proporcionar una base funcional y clara sobre la cual i
 - Funcionamiento local.
 - Alcance inicial intermedio, priorizando las funciones esenciales.
 - Monedas de trabajo: pesos argentinos (ARS) y dólares estadounidenses (USD), sin conversión entre ellas.
-- Tema claro y oscuro.
+- Tema oscuro predeterminado y tema claro alternativo, con preferencia persistida localmente y aplicación antes del primer render; preferencia ausente o inválida resuelve a tema oscuro.
+- Navegación de fase 7: pantalla de Inicio (landing minimalista, no dashboard financiero) y dos módulos funcionales: Suscripciones y servicios y Cauciones bursátiles.
 - Gestión de servicios mensuales.
 - Gestión básica de inversiones en cauciones con datos ingresados manualmente.
-- Botón para abrir una terminal externa en el directorio del proyecto y ejecutar OpenCode.
+- Botón para abrir una terminal externa en el directorio del proyecto y ejecutar OpenCode (fase 8 según alcance vigente).
+- Dividir gastos queda fuera de fase 7 y en backlog; cualquier presencia visual futura debe estar deshabilitada y sin acciones ficticias.
 - Diseño preparado para poder ampliar el producto más adelante, sin implementar ahora conversión de monedas ni gestión histórica. D-024 admite ARS y USD desde v1; la conversión sigue fuera de alcance.
 
 ## 3. Requisitos funcionales
@@ -152,10 +154,17 @@ Este botón no representa una integración de chat dentro de la aplicación ni c
 
 La posibilidad de que OpenCode consulte o modifique servicios e inversiones mediante operaciones controladas queda reservada para una etapa posterior.
 
-### RF-05 — Apariencia
+### RF-05 — Apariencia y navegación
 
-- Ofrecer tema claro y tema oscuro.
+- Ofrecer tema oscuro predeterminado y tema claro alternativo.
+- Permitir solo las opciones claro y oscuro.
+- Persistir la preferencia de tema localmente.
+- Aplicar el tema antes del primer render, evitando parpadeos.
+- Si no existe preferencia o la preferencia es inválida, iniciar con tema oscuro.
 - Mantener legibilidad de tablas, formularios, totales e indicadores en ambos temas.
+- La navegación funcional de fase 7 incluye Inicio, Suscripciones y servicios y Cauciones bursátiles.
+- Inicio es una landing minimalista: presenta la aplicación y ofrece accesos a los módulos funcionales; no es dashboard financiero ni incluye indicadores, gráficos, actividad reciente o métricas inventadas/no respaldadas.
+- Las funcionalidades futuras pueden tener presencia visual deshabilitada, sin navegación, interacción, operaciones ni acciones ficticias. Dividir gastos queda fuera de fase 7 y en backlog.
 
 ## 4. Requisitos no funcionales
 
@@ -177,6 +186,8 @@ La posibilidad de que OpenCode consulte o modifique servicios e inversiones medi
 - Importación automática de movimientos bancarios.
 - Editor de fórmulas de estilo Excel.
 - División desigual de gastos compartidos.
+- Módulo funcional de Dividir gastos (dominio, persistencia, cálculos, comandos e interfaz funcional) en fase 7; queda en backlog.
+- Dashboard financiero, KPIs/gráficos/actividad reciente inventados en Inicio.
 - Chat de IA embebido.
 - Integración avanzada para que OpenCode modifique datos financieros mediante una API local.
 - Aplicación móvil terminada.
@@ -190,6 +201,10 @@ Aunque no se implementan ahora, el diseño debe evitar bloquear:
 4. Fórmula definitiva de rendimiento, impuestos y convención de días para cauciones.
 5. Operaciones controladas para que OpenCode consulte y modifique datos de la aplicación.
 6. Incorporación de otros tipos de gastos.
+7. Módulo Dividir gastos (dominio, persistencia, cálculos, comandos e interfaz funcional), con reglas de reparto/liquidación por definir.
+8. Resumen/Inicio ampliado con métricas o gráficos solo cuando estén respaldados por datos reales y requisitos aprobados.
+9. Ampliaciones de cauciones (cartera, cotizaciones, gráficos con datos reales) sujetas a nuevas decisiones.
+10. Resumen por WhatsApp u otras integraciones externas, sujetas a decisiones de privacidad, confirmación y alcance.
 
 ## 7. Cuestiones para definir durante futuras iteraciones
 

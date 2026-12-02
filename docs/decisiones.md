@@ -11,7 +11,7 @@ Este documento separa decisiones confirmadas, límites de la primera versión y 
 | D-003 | Alcance | Primera versión intermedia y acotada, orientada a establecer una base funcional. |
 | D-004 | Moneda inicial (supersedida por D-024) | Trabajar exclusivamente en pesos argentinos (ARS) en la primera versión. |
 | D-005 | Conversión de monedas | Queda fuera del alcance actual; se mantiene abierta como posible extensión futura. La coexistencia de ARS y USD en la primera versión no habilita conversión entre ellas. |
-| D-006 | Apariencia | Tema claro y oscuro. |
+| D-006 | Apariencia | Tema oscuro predeterminado y tema claro alternativo. El selector ofrece solo claro/oscuro; la preferencia se persiste localmente y se aplica antes del primer render. Si la preferencia está ausente o es inválida, la aplicación inicia en tema oscuro. |
 | D-007 | Servicios compartidos | División siempre en partes iguales. |
 | D-008 | Cantidad de personas | El número de personas incluye al usuario. |
 | D-009 | Mi parte | Cálculo automático: costo total dividido por cantidad de personas. |
@@ -38,6 +38,7 @@ Este documento separa decisiones confirmadas, límites de la primera versión y 
 | D-030 | Moneda durante la edición | En el modal de edición, el selector ARS/USD permanece visible pero deshabilitado y conserva la moneda original del servicio. La edición envía los datos de origen sin `currencyCode`; la moneda no se modifica desde esta pantalla. |
 | D-031 | Texto y estados de cobertura | La cobertura de la primera versión tiene cuatro resultados: `Cubierto`, `Déficit de: [importe exacto]`, `Gastos en cero` y `Monedas incompatibles`. El déficit muestra el código de moneda y conserva la fracción exacta según D-028. `Gastos en cero` se usa cuando no hay gastos activos en ninguna moneda. `Monedas incompatibles` se usa cuando hay gastos no nulos en otra moneda o en ambas monedas; no emite veredicto, no calcula déficit y no convierte ni compara parcialmente los importes. El sufijo `(disponible)` se reserva para `Cubierto` y `Déficit` cuando el estado general es disponible; los estados sin veredicto conservan la etiqueta provisional o no disponible de la ruta correspondiente. |
 | D-032 | Resumen mensual | El resumen mensual es una consulta puntual y de solo lectura. Usa los servicios activos actuales para derivar los gastos del mes de las inversiones del mes solicitado; no representa una fotografía histórica de los servicios activos en ese mes. No persiste resultados derivados, no impone unicidad de inversión por mes, no agrupa inversiones en un total, no convierte monedas y conserva las fracciones exactas según D-028, que prevalece sobre la tarea pendiente 11.5. Los resultados y sus estados se reutilizan de los cálculos existentes; la interfaz no decide validez financiera. La actualización automática (6.3), la verificación de consistencia (6.4), el historial (11.7) y la navegación (7.4) quedan fuera de esta decisión. |
+| D-033 | Navegación de fase 7 | La navegación funcional de fase 7 incluye Inicio y dos módulos funcionales: Suscripciones y servicios y Cauciones bursátiles. Inicio es una landing minimalista, no un dashboard financiero; no incluye indicadores, gráficos, actividad reciente ni métricas inventadas/no respaldadas. Dividir gastos queda fuera de fase 7 y en backlog. Las funcionalidades futuras pueden tener presencia visual deshabilitada, sin navegación, interacción, operaciones ni acciones ficticias. |
 
 > Nota histórica: D-004 conserva su texto original y quedó supersedida por D-024. D-005 permanece vigente.
 
@@ -52,6 +53,10 @@ Los siguientes temas están deliberadamente fuera de la primera versión, no son
 5. Integración controlada para que OpenCode consulte y modifique datos financieros.
 6. Incorporación de otras categorías de gastos.
 7. Versión móvil.
+8. Módulo Dividir gastos: dominio, persistencia, cálculos, comandos e interfaz funcional; fuera de fase 7.
+9. Resumen/Inicio ampliado con métricas o gráficos respaldados por datos reales y requisitos aprobados.
+10. Ampliaciones de cauciones (cartera, cotizaciones, gráficos con datos reales).
+11. Resumen por WhatsApp u otras integraciones externas, sujetas a decisiones de privacidad, confirmación y alcance.
 
 ## Comportamientos provisionales de demostración
 
