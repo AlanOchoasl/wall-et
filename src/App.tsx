@@ -1,24 +1,23 @@
 ﻿import { useEffect, useRef, useState } from "react";
 
 import { ServicesScreen } from "./features/services/ServicesScreen";
-import { getAppStatus, getTheme, setTheme, type AppStatus, type ThemePreference } from "./shared/api";
+import { getAppStatus, setTheme, type AppStatus, type ThemePreference } from "./shared/api";
 
 function applyTheme(theme: ThemePreference): void {
   document.documentElement.dataset.theme = theme;
 }
 
-function normalizeTheme(value: unknown): ThemePreference {
-  return value === "light" ? "light" : "dark";
-}
+type AppProps = {
+  initialTheme: ThemePreference;
+};
 
-export function App() {
+export function App({ initialTheme }: AppProps) {
   const [status, setStatus] = useState<AppStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [theme, setThemeState] = useState<ThemePreference>("dark");
+  const [theme, setThemeState] = useState<ThemePreference>(initialTheme);
   const [themeError, setThemeError] = useState<string | null>(null);
   const [themeSaving, setThemeSaving] = useState(false);
-  const hasUserSelectedTheme = useRef(false);
-  const latestTheme = useRef<ThemePreference>("dark");
+  const latestTheme = useRef<ThemePreference>(initialTheme);
 
   useEffect(() => {
     latestTheme.current = theme;
@@ -48,33 +47,11 @@ export function App() {
     };
   }, []);
 
-  useEffect(() => {
-    let active = true;
-
-    getTheme()
-      .then((value) => {
-        if (!active || hasUserSelectedTheme.current) {
-          return;
-        }
-        const nextTheme = normalizeTheme(value);
-        setThemeState(nextTheme);
-        applyTheme(nextTheme);
-      })
-      .catch(() => {
-        // Ausente/inválida/fallo de lectura: conservar dark
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
   async function handleThemeChange(nextTheme: ThemePreference): Promise<void> {
     if (nextTheme === latestTheme.current || themeSaving) {
       return;
     }
 
-    hasUserSelectedTheme.current = true;
     setThemeState(nextTheme);
     applyTheme(nextTheme);
     setThemeError(null);
@@ -83,7 +60,6 @@ export function App() {
     try {
       const saved = await setTheme(nextTheme);
       if (saved !== nextTheme) {
-        // backend normaliza; reflejar valor real persistido sin revertir a tema previo distinto
         setThemeState(saved);
         applyTheme(saved);
       }

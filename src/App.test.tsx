@@ -2,11 +2,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "./App";
-import { getAppStatus, getTheme, setTheme } from "./shared/api";
+import { getAppStatus, setTheme } from "./shared/api";
 
 vi.mock("./shared/api", () => ({
   getAppStatus: vi.fn(),
-  getTheme: vi.fn(),
   setTheme: vi.fn(),
 }));
 
@@ -15,15 +14,12 @@ vi.mock("./features/services/ServicesScreen", () => ({
 }));
 
 const mockedGetAppStatus = vi.mocked(getAppStatus);
-const mockedGetTheme = vi.mocked(getTheme);
 const mockedSetTheme = vi.mocked(setTheme);
 
 describe("App", () => {
   beforeEach(() => {
     mockedGetAppStatus.mockReset();
-    mockedGetTheme.mockReset();
     mockedSetTheme.mockReset();
-    mockedGetTheme.mockResolvedValue("dark");
   });
 
   it("muestra el estado inicial de la aplicación", async () => {
@@ -35,7 +31,7 @@ describe("App", () => {
       currencyCode: "ARS",
     });
 
-    render(<App />);
+    render(<App initialTheme="dark" />);
 
     expect(
       screen.getByRole("heading", { name: "App de Finanzas" }),
@@ -55,7 +51,7 @@ describe("App", () => {
       currencyCode: "ARS",
     });
 
-    render(<App />);
+    render(<App initialTheme="dark" />);
 
     expect(screen.getByRole("button", { name: "Oscuro" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Claro" })).toBeInTheDocument();
@@ -64,7 +60,7 @@ describe("App", () => {
   it("muestra un error si el estado no se puede cargar", async () => {
     mockedGetAppStatus.mockRejectedValue(new Error("fallo de conexión"));
 
-    render(<App />);
+    render(<App initialTheme="dark" />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "fallo de conexión",
@@ -74,7 +70,7 @@ describe("App", () => {
   it("muestra el estado de carga antes de resolver", () => {
     mockedGetAppStatus.mockReturnValue(new Promise(() => {}));
 
-    render(<App />);
+    render(<App initialTheme="dark" />);
 
     expect(screen.getByText("Cargando estado…")).toBeInTheDocument();
   });
