@@ -1,4 +1,4 @@
-import { invokeCommand } from "./commands";
+﻿import { invokeCommand } from "./commands";
 
 export type CurrencyCode = "ARS" | "USD";
 
@@ -146,8 +146,18 @@ export type AppStatus = {
   currencyCode: string;
 };
 
+export type ThemePreference = "dark" | "light";
+
 export function getAppStatus(): Promise<AppStatus> {
   return invokeCommand<AppStatus>("get_app_status");
+}
+
+export function getTheme(): Promise<ThemePreference> {
+  return invokeCommand<ThemePreference>("get_theme");
+}
+
+export function setTheme(value: ThemePreference): Promise<ThemePreference> {
+  return invokeCommand<ThemePreference>("set_theme", { value });
 }
 
 export function createService(
