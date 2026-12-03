@@ -266,16 +266,18 @@ No incluir controles de reparto desigual ni funcionalidades no definidas. La ren
 ### 9.3 Cauciones bursátiles
 
 Prioridad visual:
-1. Título **Cauciones bursátiles**.
-2. Tabla de inversiones asociadas a cada mes.
-3. Campos de entrada y resultados calculados claramente diferenciados.
-4. Indicador de cobertura de gastos.
+1. Título **Cauciones bursátiles** y selector de ejercicio anual (año vigente por defecto; selección de otros años sin implicar modificación/eliminación de datos).
+2. Tabla anual de 12 filas (enero-diciembre, orden cronológico), una fila por mes; meses vacíos visibles y conservan posición.
+3. Cada fila mensual agrupa las cauciones del mes; puede contener múltiples operaciones consultables/editables.
+4. Campos de entrada y resultados calculados claramente diferenciados; resultados derivados solo lectura, con estados vigentes.
+5. Acciones manuales independientes: **Exportar PDF** y **Limpiar ejercicio** (esta última con confirmación explícita antes de ejecutar). Exportar genera un resumen anual del estado actual, no archivado/historial.
+6. Indicador/estado de cobertura según datos y reglas vigentes.
 
-La tabla debe representar los datos definidos en requisitos: mes, moneda, capital invertido, TNA, plazo en días, impuestos, rendimiento bruto, gastos del mes, rendimiento neto y resultado de cobertura.
+La tabla debe representar los datos definidos en requisitos: período/mes del ejercicio, moneda, capital invertido, TNA, plazo en días, impuestos, rendimiento bruto, gastos del mes, rendimiento neto y resultado de cobertura. El PDF anual, cuando se implemente, contiene encabezado `Wall-et`, año del ejercicio y doce filas mensuales en orden cronológico (incluyendo vacíos), con columnas: mes, capital invertido, TNA, plazo, rendimiento bruto, gastos mensuales, rendimiento neto y cobertura de gastos. Si un mes tiene múltiples cauciones, se representan individualmente dentro del mes con esos campos, sin totales, promedios, agregaciones ni indicadores no definidos. Exportar no modifica ni elimina datos y puede repetirse.
 
-El formulario incluye el selector explícito ARS/USD con ARS como valor predeterminado. Los datos ingresados manualmente deben distinguirse de los resultados calculados. La apariencia no debe sugerir que los resultados provisionales son definitivos.
+El alta se inicia desde el contexto/fila del mes; el mes queda fijo/read-only en el formulario de alta desde fila y no es editable al modificar una inversión existente. En edición, la interfaz no expone el mes y el contrato/backend rechazan explícitamente cualquier actualización que incluya `month`, aunque coincida con el original (D-037). El formulario incluye selector explícito ARS/USD con ARS como valor predeterminado. Los datos ingresados manualmente deben distinguirse de los resultados calculados. La apariencia no debe sugerir que los resultados provisionales son definitivos.
 
-No agregar gráficos históricos, proyecciones, cotizaciones, cartera avanzada ni métricas de inversión no definidas.
+No agregar gráficos históricos, proyecciones, cotizaciones, cartera avanzada, archivado/historial interno, recuperación de registros eliminados ni métricas de inversión no definidas.
 
 ### 9.4 Funcionalidades futuras deshabilitadas
 

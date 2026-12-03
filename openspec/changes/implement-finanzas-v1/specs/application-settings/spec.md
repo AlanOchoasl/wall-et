@@ -32,6 +32,8 @@ El sistema SHALL permitir elegir entre tema claro y tema oscuro. El selector de 
 
 La navegación principal SHALL ofrecer Inicio y dos módulos funcionales: Suscripciones y servicios y Cauciones bursátiles. Inicio MUST ser una landing minimalista que presente la aplicación y ofrezca accesos a los módulos funcionales; MUST NOT ser un dashboard financiero ni incorporar indicadores, gráficos, actividad reciente o métricas inventadas/no respaldadas por datos y requisitos aprobados. El sistema MUST NOT agregar buscadores, notificaciones, gráficos históricos, reportes, integración con IA ni módulos funcionales adicionales en fase 7.
 
+El shell de navegación MUST mantener montadas las pantallas funcionales al cambiar de sección (keep-alive), preservando estado local visible cuando no haya una invalidación explícita. Al regresar a Cauciones bursátiles, el sistema MUST refrescar su resumen/datos derivados para reflejar cambios realizados en Servicios; este refresco no debe recalcular reglas financieras en UI.
+
 #### Scenario: Secciones funcionales disponibles
 
 - **WHEN** el usuario observa la navegación principal
@@ -50,7 +52,12 @@ La navegación principal SHALL ofrecer Inicio y dos módulos funcionales: Suscri
 #### Scenario: Acceso a inversiones
 
 - **WHEN** el usuario selecciona Cauciones bursátiles
-- **THEN** el sistema muestra la tabla de inversiones con sus datos de origen y resultados derivados
+- **THEN** el sistema muestra la tabla anual de Cauciones bursátiles del ejercicio seleccionado, con sus filas mensuales, datos de origen y resultados derivados
+
+#### Scenario: Navegación keep-alive y refresco al regresar
+
+- **WHEN** el usuario modifica servicios y luego regresa a Cauciones bursátiles sin recargar la aplicación
+- **THEN** la pantalla de Cauciones bursátiles vuelve a consultar/refrescar sus datos necesarios y muestra gastos/cobertura coherentes con el estado actual de servicios, manteniendo la navegación entre secciones sin desmontar el shell
 
 ### Requirement: Tratar funcionalidades futuras como deshabilitadas
 

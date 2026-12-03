@@ -8,9 +8,11 @@ Permite registrar inversiones en cauciones asociadas a un mes, capturar sus dato
 
 El sistema SHALL permitir crear una inversión indicando mes, moneda ARS o USD seleccionable explícitamente, capital invertido, TNA, plazo en días e impuestos. La moneda predeterminada MUST ser ARS y MUST persistirse en cada inversión. No se realizan conversiones entre monedas. Todos los campos numéricos de entrada MUST comenzar en cero al abrir un formulario de alta. La inversión MUST quedar asociada al mes indicado.
 
+En Cauciones bursátiles, el alta se inicia desde una fila/período mensual del ejercicio anual seleccionado. El sistema MUST recibir el mes desde esa fila o período y MUST NOT requerir que el usuario lo ingrese manualmente. El mes enviado por UI/contrato MUST validarse en backend/dominio/persistencia y solo se acepta si corresponde al período permitido por la operación.
+
 #### Scenario: Alta exitosa
 
-- **WHEN** el usuario ingresa mes 2026-03, capital 1000000,00, TNA 30, plazo 30 días e impuestos 0,00 y guarda
+- **WHEN** el usuario inicia un alta desde la fila de 2026-03, ingresa capital 1000000,00, TNA 30, plazo 30 días e impuestos 0,00 y guarda
 - **THEN** el sistema crea la inversión asociada a 2026-03 con sus datos de origen
 
 #### Scenario: Formulario de alta con valores iniciales en cero
@@ -28,24 +30,34 @@ El sistema SHALL permitir crear una inversión indicando mes, moneda ARS o USD s
 - **WHEN** el usuario selecciona USD e ingresa los datos en dólares y guarda
 - **THEN** la inversión queda registrada en USD, se muestra con ese código de moneda y no se convierte su importe
 
-#### Scenario: Mes obligatorio
+#### Scenario: Mes provisto por la fila o período
 
-- **WHEN** el usuario intenta guardar una inversión sin indicar mes
-- **THEN** el sistema rechaza la operación e informa que el mes es obligatorio
+- **WHEN** el usuario inicia un alta desde una fila mensual
+- **THEN** el formulario usa el mes de esa fila, no exige ingreso manual del mes y el sistema persiste la inversión en ese mes
 
-#### Scenario: Mes con formato inválido
+#### Scenario: Mes inválido o inconsistente
 
-- **WHEN** el usuario intenta guardar una inversión con un mes que no respeta el formato año-mes
-- **THEN** el sistema rechaza la operación e informa el formato admitido
+- **WHEN** el contrato recibe un mes vacío, con formato inválido o inconsistente con el período permitido por la operación
+- **THEN** el sistema rechaza la operación, no persiste cambios e informa el error de validación del campo `month`
 
 ### Requirement: Editar datos de origen de una inversión
 
-El sistema SHALL permitir modificar mes, capital, TNA, plazo e impuestos de una inversión existente. Los valores derivados (rendimiento bruto, gastos del mes, rendimiento neto y cobertura) MUST NOT ser editables y MUST recalcularse al cambiar cualquier dato de origen.
+El sistema SHALL permitir modificar capital, TNA, plazo e impuestos de una inversión existente. El mes/período de la inversión MUST quedar fijado al crearse y MUST NOT modificarse en edición. Política A (D-037): cualquier solicitud de actualización que incluya el campo `month` MUST rechazarse explícitamente, incluso cuando el valor enviado coincida con el mes original. La interfaz de edición MUST NOT exponer el campo `month`, el contrato de actualización MUST omitirlo y ninguna capa MUST aplicarlo ni persistirlo. Esta restricción MUST aplicarse en UI, contrato, backend, dominio y persistencia. Los valores derivados (rendimiento bruto, gastos del mes, rendimiento neto y cobertura) MUST NOT ser editables y MUST recalcularse al cambiar cualquier dato de origen.
 
 #### Scenario: Edición del capital
 
 - **WHEN** el usuario modifica el capital de una inversión
-- **THEN** el sistema guarda el nuevo capital y recalcula los resultados derivados
+- **THEN** el sistema guarda el nuevo capital, conserva el mes original y recalcula los resultados derivados
+
+#### Scenario: Intento de editar el mes
+
+- **WHEN** el usuario o un contrato intenta modificar el mes de una inversión existente
+- **THEN** el sistema rechaza la operación, conserva la inversión sin cambios y no persiste un mes distinto
+
+#### Scenario: Intento de reenviar el mismo mes
+
+- **WHEN** una solicitud de actualización incluye `month` con el mismo valor que el mes original de la inversión
+- **THEN** el sistema rechaza la operación explícitamente por D-037, conserva la inversión sin cambios y no aplica ni persiste el campo `month`
 
 #### Scenario: Intento de editar un resultado
 
@@ -226,21 +238,70 @@ El sistema SHALL validar los datos antes de persistir cualquier alta o edición.
 - **WHEN** el usuario ingresa TNA "25,50" y guarda la inversión
 - **THEN** el sistema persiste 2550 basis points y muestra el valor como 25,50 %, sin usar punto flotante binario
 
-### Requirement: Presentar la tabla de inversiones
+### Requirement: Presentar la tabla anual de Cauciones bursátiles
 
-El sistema SHALL mostrar las inversiones en una tabla donde cada fila representa una inversión asociada a un mes e incluye mes, moneda, capital, TNA, plazo, impuestos, rendimiento bruto, gastos del mes, rendimiento neto y cobertura. Los campos derivados MUST mostrarse de solo lectura y MUST identificarse como no disponibles en la ruta definitiva cuando corresponda.
+En la sección Cauciones bursátiles, el sistema SHALL mostrar una tabla de ejercicio anual enero-diciembre con exactamente 12 filas, una por mes, para el ejercicio seleccionado. Cada fila MUST representar el período mensual y agrupar todas las cauciones pertenecientes a ese mes. El sistema MUST permitir múltiples inversiones en el mismo mes. La fila mensual MUST permitir consultar y editar las operaciones de ese mes; el alta iniciada desde la fila usa el mes de la fila como período fijo. Cualquier actualización que incluya `month` MUST rechazarse explícitamente, incluso si coincide con el original (D-037).
 
-#### Scenario: Fila con resultados definitivos no disponibles
+Los campos derivados MUST mostrarse de solo lectura y MUST identificarse como no disponibles en la ruta definitiva cuando corresponda. Los cálculos y agregaciones mensuales MUST reutilizar la lógica financiera existente del dominio/aplicación; la interfaz MUST NOT introducir cálculos financieros nuevos ni persistir valores derivados.
 
-- **WHEN** existe una inversión con datos de origen válidos y se evalúa la ruta definitiva mientras las decisiones financieras siguen pendientes
-- **THEN** la fila muestra los datos de origen y muestra rendimiento bruto, rendimiento neto y cobertura como no disponibles en esa ruta
+#### Scenario: Tabla anual con 12 filas
 
-#### Scenario: Fila con resultados provisionales
+- **WHEN** el usuario abre Cauciones bursátiles para un ejercicio
+- **THEN** la tabla muestra exactamente 12 filas, una por cada mes de enero a diciembre, en orden cronológico
 
-- **WHEN** existe una inversión y hay un cálculo provisional aprobado pero no la fórmula definitiva
-- **THEN** la fila muestra los resultados identificados como provisionales y no como definitivos
+#### Scenario: Mes con múltiples inversiones
 
-#### Scenario: Fila con datos de origen incompletos
+- **WHEN** un mes tiene más de una inversión registrada
+- **THEN** la fila mensual agrupa todas las inversiones del mes, permite consultarlas y editarlas individualmente, y no rechaza la operación por duplicado de mes
 
-- **WHEN** existe una inversión guardada con capital 0,00 y plazo 0
-- **THEN** la fila muestra los valores de origen y el estado de los resultados derivados según las reglas aprobadas, sin inventar un rendimiento
+#### Scenario: Mes sin información
+
+- **WHEN** un mes del ejercicio no tiene inversiones registradas
+- **THEN** la fila mensual se muestra vacía/sin datos operativos, conserva su posición en la tabla y no impide exportar o limpiar el ejercicio
+
+#### Scenario: Resultados derivados en la tabla
+
+- **WHEN** la fila mensual muestra inversiones con cálculos disponibles, provisionales o no disponibles
+- **THEN** los resultados derivados se presentan como solo lectura, con sus estados/motivos vigentes, sin que la interfaz recalcule reglas financieras
+
+### Requirement: Exportar el resumen anual de Cauciones a PDF
+
+El sistema SHALL permitir exportar a PDF el estado actual de la tabla anual de Cauciones bursátiles en cualquier momento. La exportación MUST funcionar aunque el ejercicio esté incompleto o no tenga inversiones. El PDF MUST contener el encabezado `Wall-et`, el año del ejercicio y doce filas mensuales en orden cronológico, con meses vacíos representados. Las columnas MUST ser: mes, capital invertido, TNA, plazo, rendimiento bruto, gastos mensuales, rendimiento neto y cobertura de gastos.
+
+Cuando un mes tenga múltiples cauciones, el PDF MUST representarlas individualmente dentro de ese mes reutilizando esas mismas columnas/campos, sin introducir totales, promedios, agregaciones ni indicadores no definidos. La exportación MUST reutilizar datos y cálculos ya existentes, MUST NOT modificar ni eliminar datos, y MUST permitir generar varios PDF durante el mismo ejercicio. El PDF MUST representar un resumen anual del estado actual, no archivado ni historial interno. La UI MUST NOT calcular valores financieros para el PDF.
+
+#### Scenario: Exportación con ejercicio incompleto
+
+- **WHEN** el usuario exporta un ejercicio con 0, 1, varios o 12 meses con información
+- **THEN** el sistema genera un PDF con encabezado `Wall-et`, año del ejercicio, 12 filas mensuales en orden cronológico, columnas `mes, capital invertido, TNA, plazo, rendimiento bruto, gastos mensuales, rendimiento neto, cobertura de gastos` y deja representados los meses sin datos
+
+#### Scenario: Múltiples cauciones en el mismo mes
+
+- **WHEN** un mes del ejercicio contiene múltiples cauciones
+- **THEN** el PDF representa cada caución individualmente dentro de ese mes con las mismas columnas, sin totales, promedios, agregaciones ni indicadores no definidos
+
+#### Scenario: Exportación no destructiva
+
+- **WHEN** el usuario exporta el ejercicio anual una o varias veces
+- **THEN** los datos persistidos no cambian, no se eliminan registros y no se crea archivado histórico interno
+
+### Requirement: Limpiar la tabla anual del ejercicio seleccionado
+
+El sistema SHALL permitir limpiar manualmente la tabla anual del ejercicio seleccionado. La acción de limpiar MUST ser independiente de exportar, MUST solicitar confirmación explícita antes de ejecutarse y, al confirmarse, MUST eliminar de forma definitiva las inversiones pertenecientes al ejercicio seleccionado. El sistema MUST NOT realizar limpieza automática al finalizar el año y MUST NOT ofrecer recuperación ni archivado histórico interno en esta versión.
+
+La limpieza MUST limitarse estrictamente al ejercicio seleccionado y no debe afectar inversiones de otros ejercicios.
+
+#### Scenario: Confirmación antes de limpiar
+
+- **WHEN** el usuario solicita limpiar el ejercicio seleccionado
+- **THEN** el sistema pide confirmación explícita y no elimina datos si el usuario cancela
+
+#### Scenario: Limpieza definitiva del ejercicio
+
+- **WHEN** el usuario confirma la limpieza del ejercicio seleccionado
+- **THEN** el sistema elimina definitivamente las inversiones del ejercicio seleccionado y la tabla anual queda sin datos operativos en sus 12 filas
+
+#### Scenario: Limpieza acotada al ejercicio
+
+- **WHEN** existen inversiones en otros ejercicios
+- **THEN** la limpieza elimina solo las del ejercicio seleccionado y conserva intactas las de los demás ejercicios
