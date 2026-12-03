@@ -1,4 +1,14 @@
-﻿Convención: cada tarea indica dependencias, criterio de aceptación y requisitos que implementa. Las tareas de la sección 11 están bloqueadas por decisiones pendientes y no deben ejecutarse hasta su aprobación.
+Convención: cada tarea indica dependencias, criterio de aceptación y requisitos que implementa. Las tareas de la sección 11 están bloqueadas por decisiones pendientes y no deben ejecutarse hasta su aprobación.
+
+## Estado de seguimiento
+
+- **Rama de trabajo:** `feature/fase-7-preferencias-visuales-temas`
+- **Último commit documental (fase 7 reconciliada):** `392de082f660a75d3232a5bc93b9ae40c3e4683b` — `docs: reconcile phase 7 requirements and OpenSpec`
+- **Corte de actualización:** 2026-12-03. Refleja estado real observado en Git/código/OpenSpec; no se modificó código ni otros documentos OpenSpec.
+- **Completado con evidencia:** secciones 1-6; 7.0-7.3 (commits `4fdc645`, `a1022cd`, `e6de7bb`/`b97410c`; artefactos de tema/preferencia presentes en Git).
+- **Pendiente:** 7.A-7.I, secciones 8-10, y sección 11 bloqueada salvo 11.1 (resuelta) y 11.8 (superada por decisión).
+- **Reconciliación documental fase 7:** cerrada por `392de08` (D-037/D-038, 7.A-7.I definidas, dependencias `8.3->7.A` y `9.6->7.I`, 11.8 SUPERADA). No implica implementación de 7.A-7.I.
+- **Regla:** una tarea solo se marca `[x]` con evidencia de implementación y validación; tareas resueltas/superadas por decisión se anotan explícitamente.
 
 ## 1. Preparación e infraestructura del proyecto
 
