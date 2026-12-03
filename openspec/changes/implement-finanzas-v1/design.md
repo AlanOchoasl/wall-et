@@ -78,7 +78,7 @@ La carpeta `shared` incluye el cliente tipado de comandos y utilidades de format
 - Los errores se modelan como un tipo serializable con código y mensaje, y opcionalmente el campo afectado, para que el formulario asocie el mensaje al campo correcto.
 - No se exponen comandos genéricos de SQL ni de sistema de archivos.
 
-Operaciones previstas (nombres ilustrativos, contrato definitivo en implementación): listar/crear/editar/eliminar/congelar/reactivar servicios; listar congelados; obtener totales de servicios; listar/crear/editar inversiones; obtener resumen mensual; leer y guardar preferencias; abrir terminal.
+Operaciones previstas (nombres ilustrativos, contrato definitivo en implementación): listar/crear/editar/eliminar/congelar/reactivar servicios; listar congelados; obtener totales de servicios; listar/crear inversiones; editar inversiones sin `month` (rechazo explícito si se incluye, D-037); consultar ejercicio anual por año; exportar PDF anual de Cauciones; limpiar ejercicio anual con confirmación; obtener resumen mensual; leer y guardar preferencias; abrir terminal.
 
 ### D5. Persistencia con SQLite y migraciones versionadas
 
@@ -129,7 +129,7 @@ Notas:
 - La columna `tna_basis_points` representa la TNA como entero escalado; la escala exacta quedó definida en D-023: 1 bp = 0,01 pp (25,50 % = 2550 bp). La conversión desde texto decimal se hace en dominio, sin punto flotante.
 - `tax_minor` almacena el importe ingresado; su interpretación definitiva (importe absoluto o base para una alícuota) queda bloqueada hasta la decisión impositiva. Si la decisión exige una alícuota, se agregará una migración.
 - No se incorpora tabla de historial ni de auditoría en la primera versión.
-- La unicidad de una inversión por mes no se impone como restricción de esquema mientras no se decida; el caso de uso esperado es una inversión por mes.
+- No se impone unicidad por mes: un ejercicio anual puede contener múltiples inversiones en el mismo mes. La tabla anual agrupa por fila mensual y el mes queda fijo tras el alta; la edición no permite cambiarlo. Política A/D-037: cualquier payload de actualización que incluya `month` se rechaza explícitamente aunque coincida con el original; contratos/DTOs de update omiten `month`.
 - `currency_code` admite `"ARS"` o `"USD"` y se persiste en cada servicio e inversión (D-024, D-027). El esquema ya contiene la columna, por lo que no se requiere una nueva migración. No se realizan conversiones ni se suman o comparan importes de monedas distintas.
 
 ### D6. Importes monetarios

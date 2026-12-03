@@ -78,11 +78,13 @@ Los importes se expresan en ARS o USD; cada servicio conserva su moneda y los to
 
 La aplicación permitirá cargar inversiones en cauciones y visualizar un resultado comparativo con los gastos.
 
-Cada fila representa una inversión asociada a un mes.
+Las inversiones se organizan por ejercicio anual (enero-diciembre). Al ingresar a Cauciones bursátiles, el sistema selecciona por defecto el año vigente; el usuario puede cambiar a otros ejercicios. Cada ejercicio conserva sus propias inversiones; cambiar de ejercicio no modifica ni elimina información.
+
+La tabla anual muestra exactamente 12 filas, una por mes, en orden cronológico. Cada fila representa el período mensual y puede agrupar múltiples inversiones/cauciones de ese mes. Las filas sin información se muestran vacías y conservan su posición.
 
 #### Datos de la tabla
 
-- Mes.
+- Mes/período del ejercicio (fila mensual fija).
 - Moneda (ARS o USD, con selector explícito y valor predeterminado ARS).
 - Capital invertido.
 - TNA.
@@ -99,6 +101,8 @@ Cada fila representa una inversión asociada a un mes.
 - El usuario ingresa manualmente el capital y los parámetros de la inversión, incluyendo TNA, plazo e impuestos.
 - No se precargan tasas, plazos ni porcentajes impositivos como valores reales.
 - La moneda se selecciona explícitamente; no se convierte automáticamente entre ARS y USD.
+- El alta se inicia desde la fila del mes correspondiente; el mes queda fijo al período de esa fila y no se ingresa manualmente.
+- En edición, el mes/período no es modificable. La restricción aplica en UI, contrato, backend, dominio y persistencia.
 - Los resultados calculados no se editan directamente: se modifican los datos de origen.
 
 #### Cálculo provisional
@@ -106,6 +110,16 @@ Cada fila representa una inversión asociada a un mes.
 La fórmula financiera definitiva, la convención de días y el tratamiento impositivo quedan fuera de esta etapa de definición. El usuario aprobó PV-01 a PV-03 para una implementación provisional, identificada como tal y reemplazable; esas fórmulas no sustituyen a la ruta definitiva, que sigue pendiente de las decisiones correspondientes.
 
 Los resultados provisionales sirven para comprobar la interfaz y el flujo de datos; no deben presentarse como cálculos financieros exactos.
+
+#### Exportación PDF
+
+El sistema permite exportar a PDF el estado actual de la tabla anual en cualquier momento, aunque el ejercicio esté incompleto o no tenga inversiones. El PDF contiene el encabezado `Wall-et`, el año del ejercicio y las doce filas mensuales en orden cronológico, con los meses vacíos representados. Sus columnas son: mes, capital invertido, TNA, plazo, rendimiento bruto, gastos mensuales, rendimiento neto y cobertura de gastos.
+
+Cuando un mes tiene múltiples cauciones, cada una se presenta individualmente dentro de ese mes con esos mismos campos, sin totales, promedios, agregaciones ni indicadores no definidos. El PDF reutiliza los datos y resultados derivados existentes; la interfaz no calcula valores para el documento. Exportar no modifica ni elimina datos y puede realizarse varias veces durante el mismo ejercicio. El PDF es un resumen anual del estado actual, no un archivado ni un historial interno.
+
+#### Limpieza del ejercicio
+
+El sistema permite limpiar manualmente la tabla del ejercicio seleccionado. Exportar y limpiar son acciones independientes. La limpieza solicita confirmación explícita; al confirmar, elimina definitivamente las inversiones del ejercicio seleccionado, sin recuperación ni archivado histórico. No hay limpieza automática al finalizar el año. La limpieza afecta exclusivamente el ejercicio seleccionado.
 
 #### Cobertura
 
@@ -131,7 +145,7 @@ El sistema debe permitir consultar un mes mediante su identificador `YYYY-MM` y 
 
 - el mes solicitado, validado con las reglas existentes;
 - los totales de servicios activos y el gasto personal, separados por ARS y USD, conservando las fracciones exactas según D-028 y excluyendo servicios congelados;
-- todas las inversiones registradas en ese mes, individualmente, sin agregarlas ni imponer unicidad;
+- todas las inversiones registradas en ese mes, individualmente, sin agregarlas ni imponer unicidad por fila mensual; la tabla anual permite múltiples inversiones por mes;
 - para cada inversión, sus datos originales, moneda, capital, TNA, plazo, impuestos, gastos del mes, rendimiento bruto, rendimiento neto, cobertura y los estados y motivos de cada cálculo.
 
 Los totales de servicios se obtienen una sola vez por consulta y se reutilizan para derivar todas las inversiones. No se suman importes de monedas distintas, no se realizan conversiones, no se redondean fracciones exactas y no se persisten resultados derivados.
