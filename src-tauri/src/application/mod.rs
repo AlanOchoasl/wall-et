@@ -1,4 +1,4 @@
-pub mod app_status;
+﻿pub mod app_status;
 pub mod error;
 pub mod investment_dtos;
 pub mod investment_queries;
@@ -9,3 +9,4 @@ pub mod service_dtos;
 pub mod service_repository;
 pub mod service_use_cases;
 pub mod settings_repository;
+pub mod theme;

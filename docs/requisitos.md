@@ -16,10 +16,12 @@ La primera versión debe proporcionar una base funcional y clara sobre la cual i
 - Funcionamiento local.
 - Alcance inicial intermedio, priorizando las funciones esenciales.
 - Monedas de trabajo: pesos argentinos (ARS) y dólares estadounidenses (USD), sin conversión entre ellas.
-- Tema claro y oscuro.
+- Tema oscuro predeterminado y tema claro alternativo, con preferencia persistida localmente y aplicación antes del primer render; preferencia ausente o inválida resuelve a tema oscuro.
+- Navegación de fase 7: pantalla de Inicio (landing minimalista, no dashboard financiero) y dos módulos funcionales: Suscripciones y servicios y Cauciones bursátiles.
 - Gestión de servicios mensuales.
 - Gestión básica de inversiones en cauciones con datos ingresados manualmente.
-- Botón para abrir una terminal externa en el directorio del proyecto y ejecutar OpenCode.
+- Botón para abrir una terminal externa en el directorio del proyecto y ejecutar OpenCode (fase 8 según alcance vigente).
+- Dividir gastos queda fuera de fase 7 y en backlog; cualquier presencia visual futura debe estar deshabilitada y sin acciones ficticias.
 - Diseño preparado para poder ampliar el producto más adelante, sin implementar ahora conversión de monedas ni gestión histórica. D-024 admite ARS y USD desde v1; la conversión sigue fuera de alcance.
 
 ## 3. Requisitos funcionales
@@ -76,11 +78,13 @@ Los importes se expresan en ARS o USD; cada servicio conserva su moneda y los to
 
 La aplicación permitirá cargar inversiones en cauciones y visualizar un resultado comparativo con los gastos.
 
-Cada fila representa una inversión asociada a un mes.
+Las inversiones se organizan por ejercicio anual (enero-diciembre). Al ingresar a Cauciones bursátiles, el sistema selecciona por defecto el año vigente; el usuario puede cambiar a otros ejercicios. Cada ejercicio conserva sus propias inversiones; cambiar de ejercicio no modifica ni elimina información.
+
+La tabla anual muestra exactamente 12 filas, una por mes, en orden cronológico. Cada fila representa el período mensual y puede agrupar múltiples inversiones/cauciones de ese mes. Las filas sin información se muestran vacías y conservan su posición.
 
 #### Datos de la tabla
 
-- Mes.
+- Mes/período del ejercicio (fila mensual fija).
 - Moneda (ARS o USD, con selector explícito y valor predeterminado ARS).
 - Capital invertido.
 - TNA.
@@ -97,6 +101,8 @@ Cada fila representa una inversión asociada a un mes.
 - El usuario ingresa manualmente el capital y los parámetros de la inversión, incluyendo TNA, plazo e impuestos.
 - No se precargan tasas, plazos ni porcentajes impositivos como valores reales.
 - La moneda se selecciona explícitamente; no se convierte automáticamente entre ARS y USD.
+- El alta se inicia desde la fila del mes correspondiente; el mes queda fijo al período de esa fila y no se ingresa manualmente.
+- En edición, el mes/período no es modificable. La restricción aplica en UI, contrato, backend, dominio y persistencia.
 - Los resultados calculados no se editan directamente: se modifican los datos de origen.
 
 #### Cálculo provisional
@@ -104,6 +110,16 @@ Cada fila representa una inversión asociada a un mes.
 La fórmula financiera definitiva, la convención de días y el tratamiento impositivo quedan fuera de esta etapa de definición. El usuario aprobó PV-01 a PV-03 para una implementación provisional, identificada como tal y reemplazable; esas fórmulas no sustituyen a la ruta definitiva, que sigue pendiente de las decisiones correspondientes.
 
 Los resultados provisionales sirven para comprobar la interfaz y el flujo de datos; no deben presentarse como cálculos financieros exactos.
+
+#### Exportación PDF
+
+El sistema permite exportar a PDF el estado actual de la tabla anual en cualquier momento, aunque el ejercicio esté incompleto o no tenga inversiones. El PDF contiene el encabezado `Wall-et`, el año del ejercicio y las doce filas mensuales en orden cronológico, con los meses vacíos representados. Sus columnas son: mes, capital invertido, TNA, plazo, rendimiento bruto, gastos mensuales, rendimiento neto y cobertura de gastos.
+
+Cuando un mes tiene múltiples cauciones, cada una se presenta individualmente dentro de ese mes con esos mismos campos, sin totales, promedios, agregaciones ni indicadores no definidos. El PDF reutiliza los datos y resultados derivados existentes; la interfaz no calcula valores para el documento. Exportar no modifica ni elimina datos y puede realizarse varias veces durante el mismo ejercicio. El PDF es un resumen anual del estado actual, no un archivado ni un historial interno.
+
+#### Limpieza del ejercicio
+
+El sistema permite limpiar manualmente la tabla del ejercicio seleccionado. Exportar y limpiar son acciones independientes. La limpieza solicita confirmación explícita; al confirmar, elimina definitivamente las inversiones del ejercicio seleccionado, sin recuperación ni archivado histórico. No hay limpieza automática al finalizar el año. La limpieza afecta exclusivamente el ejercicio seleccionado.
 
 #### Cobertura
 
@@ -129,7 +145,7 @@ El sistema debe permitir consultar un mes mediante su identificador `YYYY-MM` y 
 
 - el mes solicitado, validado con las reglas existentes;
 - los totales de servicios activos y el gasto personal, separados por ARS y USD, conservando las fracciones exactas según D-028 y excluyendo servicios congelados;
-- todas las inversiones registradas en ese mes, individualmente, sin agregarlas ni imponer unicidad;
+- todas las inversiones registradas en ese mes, individualmente, sin agregarlas ni imponer unicidad por fila mensual; la tabla anual permite múltiples inversiones por mes;
 - para cada inversión, sus datos originales, moneda, capital, TNA, plazo, impuestos, gastos del mes, rendimiento bruto, rendimiento neto, cobertura y los estados y motivos de cada cálculo.
 
 Los totales de servicios se obtienen una sola vez por consulta y se reutilizan para derivar todas las inversiones. No se suman importes de monedas distintas, no se realizan conversiones, no se redondean fracciones exactas y no se persisten resultados derivados.
@@ -152,10 +168,17 @@ Este botón no representa una integración de chat dentro de la aplicación ni c
 
 La posibilidad de que OpenCode consulte o modifique servicios e inversiones mediante operaciones controladas queda reservada para una etapa posterior.
 
-### RF-05 — Apariencia
+### RF-05 — Apariencia y navegación
 
-- Ofrecer tema claro y tema oscuro.
+- Ofrecer tema oscuro predeterminado y tema claro alternativo.
+- Permitir solo las opciones claro y oscuro.
+- Persistir la preferencia de tema localmente.
+- Aplicar el tema antes del primer render, evitando parpadeos.
+- Si no existe preferencia o la preferencia es inválida, iniciar con tema oscuro.
 - Mantener legibilidad de tablas, formularios, totales e indicadores en ambos temas.
+- La navegación funcional de fase 7 incluye Inicio, Suscripciones y servicios y Cauciones bursátiles.
+- Inicio es una landing minimalista: presenta la aplicación y ofrece accesos a los módulos funcionales; no es dashboard financiero ni incluye indicadores, gráficos, actividad reciente o métricas inventadas/no respaldadas.
+- Las funcionalidades futuras pueden tener presencia visual deshabilitada, sin navegación, interacción, operaciones ni acciones ficticias. Dividir gastos queda fuera de fase 7 y en backlog.
 
 ## 4. Requisitos no funcionales
 
@@ -177,6 +200,8 @@ La posibilidad de que OpenCode consulte o modifique servicios e inversiones medi
 - Importación automática de movimientos bancarios.
 - Editor de fórmulas de estilo Excel.
 - División desigual de gastos compartidos.
+- Módulo funcional de Dividir gastos (dominio, persistencia, cálculos, comandos e interfaz funcional) en fase 7; queda en backlog.
+- Dashboard financiero, KPIs/gráficos/actividad reciente inventados en Inicio.
 - Chat de IA embebido.
 - Integración avanzada para que OpenCode modifique datos financieros mediante una API local.
 - Aplicación móvil terminada.
@@ -190,6 +215,10 @@ Aunque no se implementan ahora, el diseño debe evitar bloquear:
 4. Fórmula definitiva de rendimiento, impuestos y convención de días para cauciones.
 5. Operaciones controladas para que OpenCode consulte y modifique datos de la aplicación.
 6. Incorporación de otros tipos de gastos.
+7. Módulo Dividir gastos (dominio, persistencia, cálculos, comandos e interfaz funcional), con reglas de reparto/liquidación por definir.
+8. Resumen/Inicio ampliado con métricas o gráficos solo cuando estén respaldados por datos reales y requisitos aprobados.
+9. Ampliaciones de cauciones (cartera, cotizaciones, gráficos con datos reales) sujetas a nuevas decisiones.
+10. Resumen por WhatsApp u otras integraciones externas, sujetas a decisiones de privacidad, confirmación y alcance.
 
 ## 7. Cuestiones para definir durante futuras iteraciones
 

@@ -9,6 +9,8 @@ Restricciones que condicionan el diseño:
 - Varias reglas financieras están pendientes de aprobación: fórmula definitiva de rendimiento, convención de días y tratamiento impositivo definitivo.
 - El cálculo provisional de demostración (D-017, PV-01 a PV-03) está aprobado, siempre identificado como no definitivo, aislado y reemplazable; la ruta definitiva permanece no disponible.
 - La identidad visual aprobada es Romer Technical Suite (`Design/DarkMode.zip` referencia principal, `Design/Code.zip` secundaria), con modo claro como adaptación completa, tipografía Plus Jakarta Sans/JetBrains Mono y tokens compartidos entre temas.
+- La navegación de fase 7 contempla Inicio (landing minimalista, no dashboard financiero) y dos módulos funcionales: Suscripciones y servicios y Cauciones bursátiles. Dividir gastos queda fuera de fase 7 y en backlog; cualquier presencia visual futura debe estar deshabilitada y sin acciones ficticias.
+- El tema predeterminado es oscuro, el tema claro es alternativo, la preferencia se persiste localmente y se aplica antes del primer render; la preferencia ausente o inválida resuelve a tema oscuro.
 - La integración con OpenCode se limita a abrir una terminal externa (D-019, D-020).
 
 ## Goals / Non-Goals
@@ -76,7 +78,7 @@ La carpeta `shared` incluye el cliente tipado de comandos y utilidades de format
 - Los errores se modelan como un tipo serializable con código y mensaje, y opcionalmente el campo afectado, para que el formulario asocie el mensaje al campo correcto.
 - No se exponen comandos genéricos de SQL ni de sistema de archivos.
 
-Operaciones previstas (nombres ilustrativos, contrato definitivo en implementación): listar/crear/editar/eliminar/congelar/reactivar servicios; listar congelados; obtener totales de servicios; listar/crear/editar inversiones; obtener resumen mensual; leer y guardar preferencias; abrir terminal.
+Operaciones previstas (nombres ilustrativos, contrato definitivo en implementación): listar/crear/editar/eliminar/congelar/reactivar servicios; listar congelados; obtener totales de servicios; listar/crear inversiones; editar inversiones sin `month` (rechazo explícito si se incluye, D-037); consultar ejercicio anual por año; exportar PDF anual de Cauciones; limpiar ejercicio anual con confirmación; obtener resumen mensual; leer y guardar preferencias; abrir terminal.
 
 ### D5. Persistencia con SQLite y migraciones versionadas
 
@@ -127,7 +129,7 @@ Notas:
 - La columna `tna_basis_points` representa la TNA como entero escalado; la escala exacta quedó definida en D-023: 1 bp = 0,01 pp (25,50 % = 2550 bp). La conversión desde texto decimal se hace en dominio, sin punto flotante.
 - `tax_minor` almacena el importe ingresado; su interpretación definitiva (importe absoluto o base para una alícuota) queda bloqueada hasta la decisión impositiva. Si la decisión exige una alícuota, se agregará una migración.
 - No se incorpora tabla de historial ni de auditoría en la primera versión.
-- La unicidad de una inversión por mes no se impone como restricción de esquema mientras no se decida; el caso de uso esperado es una inversión por mes.
+- No se impone unicidad por mes: un ejercicio anual puede contener múltiples inversiones en el mismo mes. La tabla anual agrupa por fila mensual y el mes queda fijo tras el alta; la edición no permite cambiarlo. Política A/D-037: cualquier payload de actualización que incluya `month` se rechaza explícitamente aunque coincida con el original; contratos/DTOs de update omiten `month`.
 - `currency_code` admite `"ARS"` o `"USD"` y se persiste en cada servicio e inversión (D-024, D-027). El esquema ya contiene la columna, por lo que no se requiere una nueva migración. No se realizan conversiones ni se suman o comparan importes de monedas distintas.
 
 ### D6. Importes monetarios
@@ -165,25 +167,41 @@ Ambos niveles usan las mismas definiciones del dominio para evitar divergencias.
 - **Dominio (Rust):** pruebas unitarias de división, totales, exclusión de congelados, derivación de gastos del mes, cobertura y estados de resultados.
 - **Persistencia (Rust):** pruebas de integración con SQLite temporal, incluyendo migraciones y repositorios.
 - **Contrato de comandos (Rust):** pruebas de los DTOs y del mapeo de errores.
-- **Interfaz (TypeScript):** pruebas de formateo, validaciones de formulario, estados de resultados, tema y navegación; no se prueban fórmulas porque no existen en la interfaz.
+- **Interfaz (TypeScript):** pruebas de formateo, validaciones de formulario, estados de resultados, tema, navegación e Inicio/estados deshabilitados; no se prueban fórmulas porque no existen en la interfaz.
 - **Verificación de frontera:** prueba o revisión que confirme que `src/` no contiene cálculos financieros.
-- **Humo manual:** recorrido de alta de servicio, congelación, alta de inversión, cambio de tema y apertura de terminal.
+- **Humo manual:** recorrido de alta de servicio, congelación, alta de inversión, cambio de tema, navegación Inicio/Suscripciones/Cauciones y apertura de terminal.
 
 ### D11. Tema y preferencias
 
 - El tema se implementa con variables CSS y un atributo de tema en el elemento raíz (por ejemplo `data-theme`), usando tokens compartidos definidos por la identidad Romer.
 - La preferencia admite exclusivamente claro y oscuro, se guarda en `app_setting` y se lee al iniciar antes de renderizar las secciones.
-- Valor inicial: tema claro cuando no hay preferencia o la preferencia guardada es inválida.
+- Valor inicial: tema oscuro cuando no hay preferencia o la preferencia guardada es inválida. La política de recuperación no debe bloquear el arranque ni afectar datos financieros.
 - El cambio de tema no altera estructura, funcionalidades, datos mostrados ni reglas de negocio.
+- La preferencia se aplica antes del primer render para evitar parpadeo de tema.
 
 ### D12. Identidad visual y composición
 
-- Se adopta Romer Technical Suite como identidad visual: DarkMode.zip referencia principal, Code.zip secundaria; el modo claro es una adaptación completa, no una inversión simple.
+- Se adopta Romer Technical Suite como identidad visual: `Design/DarkMode.zip` referencia principal, `Design/Code.zip` referencia secundaria; el modo claro es una adaptación completa, no una inversión simple.
 - Tipografía: Plus Jakarta Sans para interfaz y números; JetBrains Mono para etiquetas técnicas y datos tabulares. Cifras tabulares donde aplique.
-- La composición usa shell con sidebar, encabezado y área de contenido; navegación limitada a Servicios e Inversiones. La acción "Abrir OpenCode"/terminal externa queda reservada a fase 8 y no se implementa como chat embebido.
+- La composición usa shell con sidebar, encabezado y área de contenido. La navegación funcional de fase 7 contempla **Inicio** (landing minimalista, no dashboard financiero) y dos módulos funcionales: **Suscripciones y servicios** y **Cauciones bursátiles**.
+- **Dividir gastos** queda fuera de fase 7 y en backlog. Si tiene presencia visual futura, debe mostrarse deshabilitado, sin navegación, interacción, operaciones ni acciones ficticias. No se crean dominio, persistencia, cálculos, comandos ni UI funcional para Dividir gastos en fase 7.
+- La acción "Abrir OpenCode"/terminal externa queda reservada a fase 8 y no se implementa como chat embebido.
 - Los colores semánticos se reservan para estados definidos (cobertura, error, congelado, éxito/advertencia cuando corresponda) y nunca comunican estado solo por color.
 - Los resultados provisionales se identifican con etiqueta textual, además del tratamiento visual.
 - `design.md` es guía de apariencia; no agrega controles ni funcionalidades ni modifica requisitos.
+
+### D12.1 Referencias de Stitch y uso canónico
+
+- **Fuente principal**: `Design/DarkMode.zip`, carpeta `stitch_website_importer/`.
+  - Canónicas de composición Romer: `resumen_general_wall_et/` (referencia visual de Inicio/landing, no dashboard financiero), `suscripciones_y_servicios_wall_et/`, `cauciones_burs_tiles_wall_et/`.
+  - `dividir_gastos_wall_et/` es referencia visual de backlog/futuro deshabilitado; no autoriza implementación funcional en fase 7.
+  - Las variantes `*_sidebar_extendida_wall_et/` son referencias de layout alternativo; no agregan destinos ni funcionalidades.
+  - `wall_et_romer_technical_suite/DESIGN.md` es referencia canónica de tokens/identidad.
+- **Fuente secundaria**: `Design/Code.zip`, carpeta `stitch_website_importer/`.
+  - `code_1.html` ≈ Resumen/Inicio, `code.html` ≈ Suscripciones y servicios, `code_2.html` ≈ Cauciones bursátiles, `code_3.html` ≈ Dividir gastos; `design.md` resume tokens. Se usa solo como apoyo secundario cuando DarkMode no cubre un detalle.
+- **Inconsistencias a corregir al implementar**: nomenclatura mixta (Servicios vs Suscripciones, Inversiones vs Cauciones), presencia de métricas/gráficos/actividad reciente en Resumen que no deben convertirse en dashboard, elementos de Dividir gastos que implican dominio inexistente, diferencias de densidad/espaciado entre exportaciones, y cualquier control visual sin requisito aprobado.
+- **Componentes compartidos**: shell (sidebar, header, área de contenido), selector de tema, cards/paneles, tablas, formularios/modales, badges de estado, mensajes de validación/error/vacío/carga, botones y estados disabled.
+- **Concepto inicial**: `Concepto inicial - App de Finanzas.md` no está disponible localmente en el workspace; se usa la descripción funcional aprobada por el usuario y se documenta la limitación.
 
 ### D13. Cálculo provisional de demostración (PV-01 a PV-03)
 
