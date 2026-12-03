@@ -1,83 +1,28 @@
+﻿import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
 
 import { App } from "./App";
-import {
-  createService,
-  getAppStatus,
-  getServiceTotals,
-  listActiveServices,
-  listFrozenServices,
-  reactivateService,
-  updateService,
-  type ServiceRecordDto,
-  type ServiceTotalsDto,
-} from "./shared/api";
+import { getAppStatus, setTheme } from "./shared/api";
 
 vi.mock("./shared/api", () => ({
-  createService: vi.fn(),
   getAppStatus: vi.fn(),
-  getServiceTotals: vi.fn(),
-  listActiveServices: vi.fn(),
-  listFrozenServices: vi.fn(),
-  reactivateService: vi.fn(),
-  updateService: vi.fn(),
+  setTheme: vi.fn(),
+}));
+
+vi.mock("./features/services/ServicesScreen", () => ({
+  ServicesScreen: () => <div data-testid="services-screen" />,
 }));
 
 const mockedGetAppStatus = vi.mocked(getAppStatus);
-const mockedGetServiceTotals = vi.mocked(getServiceTotals);
-const mockedListActiveServices = vi.mocked(listActiveServices);
-const mockedListFrozenServices = vi.mocked(listFrozenServices);
-const mockedReactivateService = vi.mocked(reactivateService);
-
-const activeService: ServiceRecordDto = {
-  id: "00000000-0000-4000-8000-000000000001",
-  name: "Luz",
-  totalCost: { minorUnits: "10000", currencyCode: "ARS" },
-  myShare: {
-    numeratorMinor: "10000",
-    denominator: "3",
-    currencyCode: "ARS",
-  },
-  sharedPeopleCount: 3,
-  notes: null,
-  status: "active",
-  createdAt: "2026-11-23T12:00:00.000Z",
-  updatedAt: "2026-11-23T12:00:00.000Z",
-};
-
-const zeroTotals: ServiceTotalsDto = {
-  ars: {
-    totalCost: { minorUnits: "0", currencyCode: "ARS" },
-    userShare: {
-      numeratorMinor: "0",
-      denominator: "1",
-      currencyCode: "ARS",
-    },
-  },
-  usd: {
-    totalCost: { minorUnits: "0", currencyCode: "USD" },
-    userShare: {
-      numeratorMinor: "0",
-      denominator: "1",
-      currencyCode: "USD",
-    },
-  },
-};
+const mockedSetTheme = vi.mocked(setTheme);
 
 describe("App", () => {
   beforeEach(() => {
     mockedGetAppStatus.mockReset();
-    mockedGetServiceTotals.mockReset();
-    mockedGetServiceTotals.mockResolvedValue(zeroTotals);
-    mockedListActiveServices.mockReset();
-    mockedListActiveServices.mockResolvedValue([]);
-    mockedListFrozenServices.mockReset();
-    mockedListFrozenServices.mockResolvedValue([]);
-    mockedReactivateService.mockReset();
+    mockedSetTheme.mockReset();
   });
 
-  it("muestra el título de la aplicación", () => {
+  it("muestra el estado inicial de la aplicación", async () => {
     mockedGetAppStatus.mockResolvedValue({
       appName: "App de Finanzas",
       version: "0.1.0",
@@ -86,37 +31,18 @@ describe("App", () => {
       currencyCode: "ARS",
     });
 
-    render(<App />);
+    render(<App initialTheme="dark" />);
 
     expect(
       screen.getByRole("heading", { name: "App de Finanzas" }),
     ).toBeInTheDocument();
-  });
-
-  it("muestra el estado informado por el backend", async () => {
-    mockedGetAppStatus.mockResolvedValue({
-      appName: "App de Finanzas",
-      version: "0.1.0",
-      databaseReady: true,
-      schemaVersion: 1,
-      currencyCode: "ARS",
-    });
-
-    render(<App />);
-
-    expect(await screen.findByText("lista (esquema 1)")).toBeInTheDocument();
+    expect(await screen.findByText("0.1.0")).toBeInTheDocument();
+    expect(screen.getByText("lista (esquema 1)")).toBeInTheDocument();
     expect(screen.getByText("ARS")).toBeInTheDocument();
+    expect(screen.getByTestId("services-screen")).toBeInTheDocument();
   });
 
-  it("muestra un mensaje cuando el comando falla", async () => {
-    mockedGetAppStatus.mockRejectedValue(new Error("sin conexión"));
-
-    render(<App />);
-
-    expect(await screen.findByRole("alert")).toHaveTextContent("sin conexión");
-  });
-
-  it("muestra la pantalla de Servicios con los datos activos", async () => {
+  it("muestra el selector de tema con opciones claro y oscuro", async () => {
     mockedGetAppStatus.mockResolvedValue({
       appName: "App de Finanzas",
       version: "0.1.0",
@@ -124,21 +50,28 @@ describe("App", () => {
       schemaVersion: 1,
       currencyCode: "ARS",
     });
-    mockedListActiveServices.mockResolvedValue([activeService]);
 
-    render(<App />);
+    render(<App initialTheme="dark" />);
 
-    expect(
-      await screen.findByRole("heading", { name: "Servicios" }),
-    ).toBeInTheDocument();
-    expect(await screen.findByText("Luz")).toBeInTheDocument();
-    expect(
-      await screen.findByText("Costo total de servicios activos"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Mi gasto")).toBeInTheDocument();
-    expect(mockedListActiveServices).toHaveBeenCalledTimes(1);
-    expect(mockedGetServiceTotals).toHaveBeenCalledTimes(1);
-    expect(createService).not.toHaveBeenCalled();
-    expect(updateService).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Oscuro" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Claro" })).toBeInTheDocument();
+  });
+
+  it("muestra un error si el estado no se puede cargar", async () => {
+    mockedGetAppStatus.mockRejectedValue(new Error("fallo de conexión"));
+
+    render(<App initialTheme="dark" />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "fallo de conexión",
+    );
+  });
+
+  it("muestra el estado de carga antes de resolver", () => {
+    mockedGetAppStatus.mockReturnValue(new Promise(() => {}));
+
+    render(<App initialTheme="dark" />);
+
+    expect(screen.getByText("Cargando estado…")).toBeInTheDocument();
   });
 });

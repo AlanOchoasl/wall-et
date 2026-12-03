@@ -37,7 +37,7 @@ Responsable de:
 - Preferencias visuales y tema.
 - Acción para abrir una terminal externa en el directorio del proyecto.
 
-La presentación no debe contener fórmulas financieras ni reglas de negocio críticas.
+La presentación no debe contener fórmulas financieras ni reglas de negocio críticas. El shell de navegación mantiene montadas las secciones funcionales para preservar estado de navegación; al regresar a Cauciones, la presentación solicita refresco de datos derivados necesarios, sin recalcular reglas financieras en UI.
 
 ### Aplicación
 
@@ -47,6 +47,9 @@ Coordina los casos de uso:
 - Crear y modificar inversiones.
 - Consultar resultados provisionales de rendimiento y cobertura.
 - Consultar un resumen mensual de servicios e inversiones sin persistir resultados derivados.
+- Consultar el ejercicio anual de Cauciones (enero-diciembre, 12 meses) agrupando múltiples inversiones por mes, sin persistir resultados derivados y reutilizando la derivación financiera existente.
+- Exportar el estado actual del ejercicio anual de Cauciones a PDF (encabezado `Wall-et`, año, doce meses con meses vacíos y columnas: mes, capital invertido, TNA, plazo, rendimiento bruto, gastos mensuales, rendimiento neto y cobertura de gastos), sin modificar ni eliminar datos; múltiples cauciones por mes se listan individualmente en ese mes.
+- Limpiar manualmente las inversiones del ejercicio anual seleccionado, con confirmación explícita y alcance limitado a ese año.
 - Abrir una terminal externa desde la aplicación.
 
 ### Dominio
@@ -113,6 +116,10 @@ La congelación es indefinida hasta que el usuario reactive el servicio. Los dat
 - `updated_at`
 
 Los campos de entrada comienzan en cero. La TNA persistida se expresa como entero en basis points en `tna_basis_points` (D-023); la conversión desde texto decimal se realiza en dominio. Los resultados de rendimiento y cobertura se calculan y no se editan directamente. La capa de aplicación obtiene una sola vez los totales de servicios activos por moneda y los entrega al dominio, que evalúa la cobertura sin reparar el cálculo en la interfaz. El resumen mensual reutiliza esa misma derivación para todas las inversiones del mes consultado; usa los servicios activos actuales y no constituye un snapshot histórico.
+
+El ejercicio anual de Cauciones (enero-diciembre) agrupa inversiones por mes; se permiten múltiples inversiones por mes y no se impone unicidad. El alta fija el `month` desde el contexto/fila mensual; la edición no permite modificar `month` (política A, D-037): cualquier payload de actualización que incluya `month` se rechaza explícitamente aunque sea igual al original. Esta inmutabilidad debe imponerse en UI, contrato/DTO, comando, caso de uso, dominio y persistencia/repositorio (omitir `month` en actualizaciones). La consulta anual devuelve 12 meses en orden cronológico, con meses vacíos cuando corresponda, sin persistir derivados.
+
+La exportación PDF y la limpieza son operaciones independientes. La exportación genera un resumen del estado actual del ejercicio (encabezado `Wall-et`, año, 12 meses en orden cronológico con vacíos; columnas: mes, capital invertido, TNA, plazo, rendimiento bruto, gastos mensuales, rendimiento neto y cobertura de gastos) sin mutar datos; múltiples cauciones por mes se representan individualmente sin totales/agregados ni indicadores no definidos. La limpieza elimina definitivamente, tras confirmación explícita, solo inversiones del ejercicio seleccionado, dentro de una operación transaccional acotada por año; no existe archivado, recuperación ni limpieza automática.
 
 Las fórmulas PV-01 a PV-03 están aprobadas solo para la ruta provisional; no representan la fórmula financiera definitiva, que sigue pendiente de las decisiones correspondientes. El cálculo provisional debe poder reemplazarse sin modificar la estructura de presentación ni duplicar lógica.
 

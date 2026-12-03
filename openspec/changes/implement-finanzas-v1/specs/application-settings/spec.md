@@ -1,51 +1,91 @@
 ## Purpose
 
-Define las preferencias visuales y la estructura de navegación de la aplicación, limitada a Servicios e Inversiones, con tema claro y oscuro persistente, identidad visual Romer Technical Suite compartida y presentación legible de tablas y formularios.
+Define las preferencias visuales y la estructura de navegación de la aplicación, con Inicio (landing minimalista) y dos módulos funcionales (Suscripciones y servicios, Cauciones bursátiles), tema oscuro predeterminado con alternativa clara persistente, identidad visual Romer Technical Suite compartida y presentación legible de tablas y formularios.
 
 ## ADDED Requirements
 
 ### Requirement: Ofrecer tema claro y oscuro
 
-El sistema SHALL permitir elegir entre tema claro y tema oscuro. El selector de tema MUST ofrecer exclusivamente esas dos opciones. El tema elegido MUST aplicarse a toda la interfaz mediante tokens visuales compartidos y MUST persistir entre ejecuciones. Si no existe una preferencia guardada, el sistema MUST iniciar con el tema claro.
+El sistema SHALL permitir elegir entre tema claro y tema oscuro. El selector de tema MUST ofrecer exclusivamente esas dos opciones. El tema elegido MUST aplicarse a toda la interfaz mediante tokens visuales compartidos y MUST persistir entre ejecuciones. Si no existe una preferencia guardada o la preferencia guardada es inválida, el sistema MUST iniciar con el tema oscuro.
 
 #### Scenario: Cambio de tema
 
-- **WHEN** el usuario selecciona el tema oscuro
-- **THEN** toda la interfaz cambia al tema oscuro de inmediato
+- **WHEN** el usuario selecciona el tema claro
+- **THEN** toda la interfaz cambia al tema claro de inmediato
 
 #### Scenario: Persistencia del tema
 
 - **WHEN** el usuario elige un tema, cierra y vuelve a abrir la aplicación
 - **THEN** la aplicación inicia con el tema elegido
 
-#### Scenario: Sin preferencia guardada
+#### Scenario: Sin preferencia guardada o inválida
 
-- **WHEN** la aplicación se ejecuta por primera vez sin preferencia de tema
-- **THEN** inicia con el tema claro
+- **WHEN** la aplicación se ejecuta sin preferencia de tema o con una preferencia inválida
+- **THEN** inicia con el tema oscuro
 
 #### Scenario: Opciones de tema limitadas
 
 - **WHEN** el usuario abre el selector de tema
 - **THEN** ve únicamente las opciones claro y oscuro
 
-### Requirement: Limitar la navegación a Servicios e Inversiones
+### Requirement: Definir navegación funcional de fase 7
 
-La navegación principal SHALL ofrecer únicamente las secciones Servicios e Inversiones. El sistema MUST NOT incluir buscadores, notificaciones, gráficos históricos, reportes ni módulos adicionales en la primera versión.
+La navegación principal SHALL ofrecer Inicio y dos módulos funcionales: Suscripciones y servicios y Cauciones bursátiles. Inicio MUST ser una landing minimalista que presente la aplicación y ofrezca accesos a los módulos funcionales; MUST NOT ser un dashboard financiero ni incorporar indicadores, gráficos, actividad reciente o métricas inventadas/no respaldadas por datos y requisitos aprobados. El sistema MUST NOT agregar buscadores, notificaciones, gráficos históricos, reportes, integración con IA ni módulos funcionales adicionales en fase 7.
 
-#### Scenario: Secciones disponibles
+El shell de navegación MUST mantener montadas las pantallas funcionales al cambiar de sección (keep-alive), preservando estado local visible cuando no haya una invalidación explícita. Al regresar a Cauciones bursátiles, el sistema MUST refrescar su resumen/datos derivados para reflejar cambios realizados en Servicios; este refresco no debe recalcular reglas financieras en UI.
+
+#### Scenario: Secciones funcionales disponibles
 
 - **WHEN** el usuario observa la navegación principal
-- **THEN** ve únicamente las secciones Servicios e Inversiones
+- **THEN** ve Inicio, Suscripciones y servicios y Cauciones bursátiles como secciones funcionales
+
+#### Scenario: Acceso a Inicio
+
+- **WHEN** el usuario selecciona Inicio
+- **THEN** el sistema muestra una landing minimalista con presentación de la aplicación y accesos a Suscripciones y servicios y Cauciones bursátiles
 
 #### Scenario: Acceso a servicios
 
-- **WHEN** el usuario selecciona Servicios
+- **WHEN** el usuario selecciona Suscripciones y servicios
 - **THEN** el sistema muestra la tabla de servicios activos, la vista de congelados y los totales
 
 #### Scenario: Acceso a inversiones
 
-- **WHEN** el usuario selecciona Inversiones
-- **THEN** el sistema muestra la tabla de inversiones con sus datos de origen y resultados derivados
+- **WHEN** el usuario selecciona Cauciones bursátiles
+- **THEN** el sistema muestra la tabla anual de Cauciones bursátiles del ejercicio seleccionado, con sus filas mensuales, datos de origen y resultados derivados
+
+#### Scenario: Navegación keep-alive y refresco al regresar
+
+- **WHEN** el usuario modifica servicios y luego regresa a Cauciones bursátiles sin recargar la aplicación
+- **THEN** la pantalla de Cauciones bursátiles vuelve a consultar/refrescar sus datos necesarios y muestra gastos/cobertura coherentes con el estado actual de servicios, manteniendo la navegación entre secciones sin desmontar el shell
+
+### Requirement: Tratar funcionalidades futuras como deshabilitadas
+
+Las funcionalidades futuras MAY tener presencia visual en la aplicación, pero MUST aparecer deshabilitadas. MUST NOT permitir navegación, interacción, operaciones ni acciones ficticias. Dividir gastos MUST quedar fuera de fase 7 y MUST NOT contar con dominio, persistencia, cálculos, comandos ni interfaz funcional en esta fase.
+
+#### Scenario: Presencia visual deshabilitada
+
+- **WHEN** una funcionalidad futura aparece en la interfaz
+- **THEN** se muestra deshabilitada, sin navegación, sin interacción y sin acciones ficticias
+
+#### Scenario: Dividir gastos fuera de fase 7
+
+- **WHEN** el usuario revisa el alcance funcional de fase 7
+- **THEN** no encuentra una implementación funcional de Dividir gastos
+
+### Requirement: Aplicar el tema antes del primer render
+
+El sistema SHALL determinar y aplicar el tema antes del primer render de la interfaz. MUST evitar parpadeos de tema. Si no existe preferencia válida, MUST aplicar el tema oscuro.
+
+#### Scenario: Tema aplicado antes del render
+
+- **WHEN** la aplicación inicia con una preferencia de tema válida
+- **THEN** la interfaz se renderiza directamente con ese tema sin parpadeo visible
+
+#### Scenario: Preferencia ausente o inválida al iniciar
+
+- **WHEN** la aplicación inicia sin preferencia válida
+- **THEN** la interfaz se renderiza con tema oscuro sin parpadeo visible
 
 ### Requirement: Presentar tablas y formularios legibles
 

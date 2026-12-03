@@ -4,7 +4,7 @@
 >
 > **Este documento no define ni amplía requisitos funcionales.** Las funcionalidades y los comportamientos válidos son únicamente los establecidos en `docs/requisitos.md` y `docs/decisiones.md`. Una acción, control, tarjeta o elemento presente en una referencia visual no debe implementarse como funcionalidad si no está definido allí.
 >
-> Identidad visual aprobada: **Romer Technical Suite**. Referencia principal: `Design/DarkMode.zip`; referencia secundaria: `Design/Code.zip`. El modo claro es una adaptación completa de la identidad Romer, no una inversión simple. Alcance visual: aplicación personal de escritorio, con tema claro y oscuro, organizada alrededor de los módulos Servicios e Inversiones.
+> Identidad visual aprobada: **Romer Technical Suite**. Referencia principal: `Design/DarkMode.zip`; referencia secundaria: `Design/Code.zip`. El modo claro es una adaptación completa de la identidad Romer, no una inversión simple. Alcance visual de fase 7: aplicación personal de escritorio, con tema oscuro predeterminado y claro alternativo, organizada alrededor de Inicio (landing minimalista) y dos módulos funcionales: Suscripciones y servicios y Cauciones bursátiles. Dividir gastos queda fuera de fase 7; cualquier presencia visual futura debe mostrarse deshabilitada y sin acciones ficticias.
 
 ---
 
@@ -13,7 +13,7 @@
 1. **Datos primero.** La interfaz debe priorizar importes, tablas y comparaciones; evitar elementos decorativos que compitan con la información financiera.
 2. **Técnica y legible.** Usar superficies sólidas, bordes estructurales, grilla/sutileza técnica y jerarquía clara. La legibilidad de tablas y formularios tiene prioridad sobre el efecto.
 3. **Identidad Romer.** DarkMode.zip define la base visual: contraste alto, canvas oscuro, acentos funcionales y tipografía técnica. El modo claro conserva la misma estructura y jerarquía.
-4. **Dos temas equivalentes.** Tema oscuro y claro deben ofrecer la misma estructura, componentes, funcionalidad e información mostrada. El selector de tema ofrece exclusivamente claro y oscuro.
+4. **Dos temas equivalentes.** Tema oscuro y claro deben ofrecer la misma estructura, componentes, funcionalidad e información mostrada. El selector de tema ofrece exclusivamente claro y oscuro. El tema oscuro es el predeterminado; el claro es la alternativa. La preferencia se persiste localmente y se aplica antes del primer render. Si la preferencia está ausente o es inválida, se usa tema oscuro.
 5. **Jerarquía clara.** Títulos concisos, etiquetas discretas y cifras con peso visual suficiente.
 6. **Consistencia.** Mantener radios, espaciados, estados y patrones de interacción visual uniformes mediante tokens compartidos.
 7. **Sobriedad financiera.** Colores semánticos se reservan para estados definidos por requisitos; no usarlos como decoración ni como único indicador.
@@ -138,18 +138,20 @@ Composición recomendada:
 │ Sidebar          Encabezado de sección          Tema         │
 ├───────────────┬──────────────────────────────────────────────┤
 │ Marca         │ Título / contexto                            │
-│ Servicios     │                                              │
-│ Inversiones   │ Contenido del módulo seleccionado            │
-│               │                                              │
+│ Inicio        │                                              │
+│ Suscripciones │ Contenido de la sección seleccionada         │
+│ Cauciones     │                                              │
+│ [Futuro]      │                                              │
 └───────────────┴──────────────────────────────────────────────┘
 ```
 
-- Navegación principal limitada a los módulos **Servicios** e **Inversiones**.
-- La acción de tema claro/oscuro corresponde al requisito de apariencia y ofrece solo claro/oscuro.
+- Navegación funcional de fase 7: **Inicio**, **Suscripciones y servicios** y **Cauciones bursátiles**.
+- **Inicio** es una landing minimalista: presenta la aplicación y ofrece accesos a los módulos funcionales. No es un dashboard financiero; no incluye indicadores, gráficos, actividad reciente ni métricas inventadas o no respaldadas por datos/requisitos aprobados.
+- Las funcionalidades futuras pueden tener presencia visual, pero deben aparecer deshabilitadas, sin navegación, interacción, operaciones ni acciones ficticias. **Dividir gastos** queda fuera de fase 7 y en backlog.
+- La acción de tema claro/oscuro corresponde al requisito de apariencia y ofrece solo claro/oscuro. El tema oscuro es predeterminado.
 - La acción "Abrir OpenCode"/terminal externa pertenece a fase 8; no debe representarse como chat embebido ni como integración IA en fase 7.
-- No agregar buscador global, notificaciones, perfil, espacios/cuentas, reportes, favoritos, dashboard general, dividir gastos ni accesos a módulos no definidos.
+- No agregar buscador global, notificaciones, perfil, espacios/cuentas, reportes, favoritos, dashboard financiero, asset allocation, gráficos históricos ni accesos funcionales no definidos.
 - No asumir que un elemento de una referencia visual debe convertirse en una acción funcional.
-- Mantener el contenido como área principal y evitar paneles laterales decorativos que reduzcan el espacio de las tablas.
 
 ---
 
@@ -157,8 +159,9 @@ Composición recomendada:
 
 - Sidebar de escritorio de aproximadamente 220–240px (o variante compacta), con borde estructural.
 - Marca compacta en la parte superior.
-- Dos ítems: **Servicios** e **Inversiones**.
+- Ítems funcionales: **Inicio**, **Suscripciones y servicios** y **Cauciones bursátiles**.
 - Ítem activo con fondo ligeramente destacado, texto de alto contraste e indicador/acento Romer.
+- Los ítems futuros deshabilitados, si se muestran, deben verse claramente no disponibles, no recibir foco operativo ni disparar navegación/acciones.
 - Íconos lineales simples, de 18–20px.
 - El colapso de la sidebar es opcional y exclusivamente visual; no debe introducir accesos o destinos adicionales.
 - Si el espacio disponible es reducido, priorizar la visibilidad del contenido y la legibilidad de las tablas.
@@ -239,10 +242,17 @@ Cuando una operación definida requiera confirmación, usar un diálogo centrado
 
 Esta sección orienta la composición visual de las funcionalidades existentes. No agrega operaciones ni reglas de negocio.
 
-### 9.1 Servicios
+### 9.1 Inicio
+
+- Landing minimalista, no dashboard financiero.
+- Presenta brevemente la aplicación y ofrece accesos claros a **Suscripciones y servicios** y **Cauciones bursátiles**.
+- Puede incluir identidad visual Romer, texto introductorio corto y acciones de acceso a módulos funcionales.
+- No incluir KPIs, gráficos, actividad reciente, saldos agregados inventados, alertas ni métricas no respaldadas por requisitos/datos aprobados.
+
+### 9.2 Suscripciones y servicios
 
 Prioridad visual:
-1. Título **Servicios**.
+1. Título **Suscripciones y servicios** (o etiqueta funcional equivalente coherente con navegación).
 2. Resumen del costo total de servicios activos.
 3. Resumen de **Mi gasto**.
 4. Tabla de servicios activos.
@@ -253,21 +263,29 @@ La tabla debe representar los datos definidos en requisitos: servicio, costo tot
 
 No incluir controles de reparto desigual ni funcionalidades no definidas. La renovación es un dato/atributo funcional solo si está respaldado por requisitos vigentes; no introducir comportamiento de renovación anual. La parte personal es un valor calculado y debe distinguirse visualmente de los datos editables. El formulario incluye el selector explícito ARS/USD con ARS como valor predeterminado.
 
-### 9.2 Inversiones
+### 9.3 Cauciones bursátiles
 
 Prioridad visual:
-1. Título **Inversiones**.
-2. Tabla de inversiones asociadas a cada mes.
-3. Campos de entrada y resultados calculados claramente diferenciados.
-4. Indicador de cobertura de gastos.
+1. Título **Cauciones bursátiles** y selector de ejercicio anual (año vigente por defecto; selección de otros años sin implicar modificación/eliminación de datos).
+2. Tabla anual de 12 filas (enero-diciembre, orden cronológico), una fila por mes; meses vacíos visibles y conservan posición.
+3. Cada fila mensual agrupa las cauciones del mes; puede contener múltiples operaciones consultables/editables.
+4. Campos de entrada y resultados calculados claramente diferenciados; resultados derivados solo lectura, con estados vigentes.
+5. Acciones manuales independientes: **Exportar PDF** y **Limpiar ejercicio** (esta última con confirmación explícita antes de ejecutar). Exportar genera un resumen anual del estado actual, no archivado/historial.
+6. Indicador/estado de cobertura según datos y reglas vigentes.
 
-La tabla debe representar los datos definidos en requisitos: mes, moneda, capital invertido, TNA, plazo en días, impuestos, rendimiento bruto, gastos del mes, rendimiento neto y resultado de cobertura.
+La tabla debe representar los datos definidos en requisitos: período/mes del ejercicio, moneda, capital invertido, TNA, plazo en días, impuestos, rendimiento bruto, gastos del mes, rendimiento neto y resultado de cobertura. El PDF anual, cuando se implemente, contiene encabezado `Wall-et`, año del ejercicio y doce filas mensuales en orden cronológico (incluyendo vacíos), con columnas: mes, capital invertido, TNA, plazo, rendimiento bruto, gastos mensuales, rendimiento neto y cobertura de gastos. Si un mes tiene múltiples cauciones, se representan individualmente dentro del mes con esos campos, sin totales, promedios, agregaciones ni indicadores no definidos. Exportar no modifica ni elimina datos y puede repetirse.
 
-El formulario incluye el selector explícito ARS/USD con ARS como valor predeterminado. Los datos ingresados manualmente deben distinguirse de los resultados calculados. La apariencia no debe sugerir que los resultados provisionales son definitivos.
+El alta se inicia desde el contexto/fila del mes; el mes queda fijo/read-only en el formulario de alta desde fila y no es editable al modificar una inversión existente. En edición, la interfaz no expone el mes y el contrato/backend rechazan explícitamente cualquier actualización que incluya `month`, aunque coincida con el original (D-037). El formulario incluye selector explícito ARS/USD con ARS como valor predeterminado. Los datos ingresados manualmente deben distinguirse de los resultados calculados. La apariencia no debe sugerir que los resultados provisionales son definitivos.
 
-No agregar gráficos históricos, proyecciones, cotizaciones ni métricas de inversión no definidas.
+No agregar gráficos históricos, proyecciones, cotizaciones, cartera avanzada, archivado/historial interno, recuperación de registros eliminados ni métricas de inversión no definidas.
 
-### 9.3 Acción OpenCode
+### 9.4 Funcionalidades futuras deshabilitadas
+
+- **Dividir gastos** está fuera de fase 7 y en backlog. Si aparece visualmente, solo como elemento deshabilitado, sin navegación, interacción, operaciones ni acciones ficticias.
+- No representar dominio, saldos, liquidaciones, participantes ni flujos de datos inexistentes.
+- Otras ampliaciones futuras (cartera/cotizaciones, gráficos con datos reales, WhatsApp, integración avanzada OpenCode, etc.) permanecen en backlog salvo aprobación y especificación.
+
+### 9.5 Acción OpenCode
 
 La apertura de terminal externa para OpenCode es alcance de fase 8. Si se reserva espacio visual futuro, debe comunicar apertura externa y no representarse como chat, asistente integrado ni editor de datos financieros. No implementar esta funcionalidad en fase 7.
 
@@ -372,15 +390,17 @@ Los tokens se pueden adaptar a la estrategia de estilos elegida por el proyecto.
 ## 14. Reglas rápidas
 
 **Hacer**
-- Mantener coherencia entre tema claro y oscuro.
-- Dar prioridad a la lectura y comparación de tablas.
+- Mantener coherencia entre tema claro y oscuro, con tema oscuro predeterminado.
+- Dar prioridad a la lectura y comparación de tablas en los módulos funcionales.
 - Usar tokens Romer compartidos para foco, selección y acciones principales.
 - Mantener importes alineados y con cifras tabulares.
 - Usar superficies sólidas/bordes estructurales con fallback simple.
 - Etiquetar explícitamente resultados provisionales.
+- Mostrar funcionalidades futuras solo como deshabilitadas, sin acciones ficticias.
 
 **Evitar**
-- Incorporar dashboard, dividir gastos, buscador global, notificaciones, reportes o gráficos históricos por imitación de Stitch.
+- Convertir Inicio en dashboard financiero o agregar KPIs/gráficos/actividad reciente inventados.
+- Implementar Dividir gastos en fase 7 o simular su dominio/UI funcional.
 - Agregar botones o controles cuya funcionalidad no esté definida.
 - Mostrar servicios congelados como activos o sumarlos a los totales.
 - Representar cálculos provisionales como definitivos.
@@ -391,12 +411,23 @@ Los tokens se pueden adaptar a la estrategia de estilos elegida por el proyecto.
 
 ## 15. Checklist visual
 
-- [ ] Tema claro y oscuro coherentes con identidad Romer compartida.
-- [ ] Navegación limitada a Servicios e Inversiones.
+- [ ] Tema oscuro predeterminado, tema claro alternativo, persistencia y aplicación temprana documentadas para implementación posterior.
+- [ ] Navegación funcional limitada a Inicio, Suscripciones y servicios y Cauciones bursátiles.
+- [ ] Inicio presentado como landing minimalista, sin dashboard financiero.
+- [ ] Funcionalidades futuras visibles solo como deshabilitadas y sin acciones ficticias; Dividir gastos fuera de fase 7.
 - [ ] Tablas legibles y adaptables al ancho de la ventana.
 - [ ] Formularios con etiquetas, foco y validación visual.
 - [ ] Totales de servicios claramente diferenciados.
 - [ ] Resultados provisionales de inversiones identificados como tales.
-- [ ] Sin dashboard, dividir gastos, gráficos, buscador, notificaciones ni integración IA.
 - [ ] Contraste, teclado y movimiento reducido verificados.
 - [ ] Ningún elemento visual interpretado como requisito funcional nuevo.
+
+---
+
+## 16. Referencias de Stitch y trazabilidad visual
+
+- **Principal (`Design/DarkMode.zip`)**: `stitch_website_importer/wall_et_romer_technical_suite/DESIGN.md` (tokens/identidad canónica). Pantallas canónicas: `resumen_general_wall_et/` para composición de Inicio/landing (no dashboard), `suscripciones_y_servicios_wall_et/`, `cauciones_burs_tiles_wall_et/`. `dividir_gastos_wall_et/` es referencia visual de backlog/futuro deshabilitado.
+- **Secundario (`Design/Code.zip`)**: `stitch_website_importer/design.md`, `code_1.html` (Resumen/Inicio), `code.html` (Suscripciones y servicios), `code_2.html` (Cauciones bursátiles), `code_3.html` (Dividir gastos, backlog). Se usa para apoyo puntual.
+- **Variantes sidebar extendida**: referencia de layout alternativo; no agregan funcionalidades ni destinos.
+- **Inconsistencias detectadas**: Resumen en Stitch incluye métricas/gráficos tipo dashboard; en fase 7 debe reducirse a landing minimalista. Nomenclatura mixta entre exportaciones; se normaliza a Inicio, Suscripciones y servicios, Cauciones bursátiles. Dividir gastos contiene UI de dominio inexistente; queda deshabilitado/backlog. Posibles controles/íconos decorativos sin requisito deben ignorarse.
+- **Concepto inicial**: `Concepto inicial - App de Finanzas.md` no está disponible localmente en el workspace; se usa la descripción funcional aprobada por el usuario y se documenta la limitación.

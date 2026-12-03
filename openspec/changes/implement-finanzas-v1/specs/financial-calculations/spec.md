@@ -53,7 +53,12 @@ El sistema SHALL producir el mismo resultado para los mismos datos de origen y l
 
 ### Requirement: Comparar únicamente importes de la misma moneda
 
-El sistema SHALL comparar y sumar importes solo cuando estén expresados en la misma moneda. En la primera versión los importes pueden estar en ARS o USD. El sistema MUST NOT convertir monedas, sumar importes de monedas distintas ni comparar una inversión con gastos de otra moneda; los totales MUST calcularse por moneda.
+El sistema SHALL comparar y sumar importes solo cuando estén expresados en la misma moneda. En la primera versión los importes pueden estar en ARS o USD. El sistema MUST NOT convertir monedas, sumar importes de monedas distintas ni comparar una inversión con gastos de otra moneda; los totales MUST calcularse por moneda. Para el ejercicio anual de Cauciones, cualquier agrupación por mes con múltiples inversiones MUST reutilizar estos mismos cálculos por inversión/moneda sin introducir totales, promedios ni agregados nuevos no aprobados.
+
+#### Scenario: Agrupación mensual en tabla anual
+
+- **WHEN** un mes contiene múltiples inversiones en la misma moneda
+- **THEN** la lógica financiera existente se reutiliza por inversión, no se imponen unicidad ni agregaciones nuevas no aprobadas, y no se persisten valores derivados
 
 #### Scenario: Suma de totales por moneda
 
