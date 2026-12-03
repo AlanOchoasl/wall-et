@@ -9,6 +9,8 @@ import { InvestmentsTable } from "./InvestmentsTable";
 
 export type InvestmentsScreenProps = {
   month: string;
+  refreshToken?: number;
+  enabled?: boolean;
 };
 
 function errorMessage(reason: unknown, fallback: string): string {
@@ -22,7 +24,11 @@ type RequestState = {
   loading: boolean;
 };
 
-export function InvestmentsScreen({ month }: InvestmentsScreenProps) {
+export function InvestmentsScreen({
+  month,
+  refreshToken = 0,
+  enabled = true,
+}: InvestmentsScreenProps) {
   const [request, setRequest] = useState<RequestState>({
     month,
     summary: null,
@@ -31,6 +37,10 @@ export function InvestmentsScreen({ month }: InvestmentsScreenProps) {
   });
 
   useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+
     let current = true;
 
     getMonthlySummary(month)
@@ -58,10 +68,16 @@ export function InvestmentsScreen({ month }: InvestmentsScreenProps) {
     return () => {
       current = false;
     };
-  }, [month]);
+  }, [month, refreshToken, enabled]);
 
-  const visibleRequest =
-    request.month === month
+  const visibleRequest = !enabled
+    ? {
+        month,
+        summary: null,
+        error: null,
+        loading: false,
+      }
+    : request.month === month
       ? request
       : {
           month,

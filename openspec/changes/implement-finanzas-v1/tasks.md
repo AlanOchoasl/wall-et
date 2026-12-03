@@ -3,13 +3,13 @@ Convención: cada tarea indica dependencias, criterio de aceptación y requisito
 ## Estado de seguimiento
 
 - **Rama de trabajo:** `feature/fase-7-preferencias-visuales-temas`
-- **HEAD actual:** `c4eed07f20c9dbb58b714f5fa714459e3b128f12` — `Update tasks.md`
+- **HEAD actual (antes de commit de cierre 7.A):** `7d2e59f87c79be2f91cb4726fb35303c7b37cf40` — `docs: repair phase 7 task tracking`
 - **Reconciliación documental de referencia:** `392de082f660a75d3232a5bc93b9ae40c3e4683b` — `docs: reconcile phase 7 requirements and OpenSpec`
-- **Corte de actualización:** 2026-12-03. Reparación documental local (sin commit) para revertir regresión introducida por `aa5a452`/`c4eed07` en este archivo; no modifica código ni otros documentos.
-- **Completado con evidencia:** fases 1-4; 5.1-5.7; 6.1-6.4; 7.0-7.3 (commits/artefactos verificados en Git).
-- **Pendiente:** 7.A-7.I (definidas por reconciliación, sin implementación iniciada), fases 8-10.
+- **Corte de actualización:** 2026-12-03. Se cierra documentalmente 7.A (sin implementar 7.B+). Correcciones posteriores de auditoría incluidas en el commit de cierre de 7.A.
+- **Completado con evidencia:** fases 1-4; 5.1-5.7; 6.1-6.4; 7.0-7.3; 7.A (validado con `npm run test`, `npm run typecheck`, `npm run lint`, `git diff --check`; ver auditorías de lectura en la sesión).
+- **Pendiente:** 7.B-7.I, fases 8-10.
 - **Sección 11:** 11.1 RESUELTA; 11.8 SUPERADA (fuera de bloqueadas por D-034/D-037/D-038); demás tareas bloqueadas conservan su estado real.
-- **Regla:** una tarea solo se marca `[x]` con evidencia de implementación y validación; 7.A-7.I permanecen pendientes porque `392de08` cerró reconciliación documental, no implementación.
+- **Regla:** una tarea solo se marca `[x]` con evidencia de implementación y validación.
 
 ## 1. Preparación e infraestructura del proyecto
 
@@ -79,7 +79,7 @@ Alcance funcional de fase 7: pantalla de **Inicio** (landing minimalista, no das
 - [x] 7.2 Implementar selector de tema y persistencia — Depende de: 3.7, 7.1. Aceptación: el selector ofrece solo claro y oscuro, el cambio se aplica de inmediato y la preferencia persiste tras reiniciar mediante el mecanismo existente; una preferencia ausente o inválida resuelve a tema oscuro según la política documentada. Requisitos: application-settings (tema y persistencia).
 - [x] 7.3 Aplicar el tema antes del primer render — Depende de: 7.2. Aceptación: el tema guardado se inicializa antes de mostrar la interfaz, no hay parpadeo de tema y el valor predeterminado es oscuro cuando no existe preferencia válida. Requisitos: application-settings (tema).
 
-- [ ] 7.A Shell de navegación funcional y keep-alive
+- [x] 7.A Shell de navegación funcional y keep-alive
   - **Objetivo:** Entregar el shell de fase 7 con navegación funcional y preservación de estado de pantalla.
   - **Alcance:** Sidebar/encabezado y rutas/secciones Inicio, Suscripciones y servicios y Cauciones bursátiles. Inicio como landing minimalista (presentación + accesos), sin dashboard/KPIs/métricas/gráficos/actividad reciente inventada. Mantener montadas las pantallas funcionales al navegar (keep-alive). Dividir gastos solo puede aparecer visualmente deshabilitado, sin navegación, interacción, operaciones ni acciones ficticias. No implementar fase 8/OpenCode.
   - **Archivos/capas probables:** `src/app/*`, `src/features/*`, `src/shared/*`, componentes de layout/navegación; sin cambios en `src-tauri/`, `Cargo.toml`, `package.json`, configs Tauri.
@@ -87,6 +87,7 @@ Alcance funcional de fase 7: pantalla de **Inicio** (landing minimalista, no das
   - **Criterios de aceptación:** (1) Navegación visible solo a Inicio, Suscripciones y servicios y Cauciones bursátiles. (2) Inicio no muestra métricas/KPIs/gráficos/actividad reciente inventados. (3) Cambiar de sección no desmonta pantallas funcionales y preserva estado local visible. (4) Elementos futuros deshabilitados no reciben foco operativo ni ejecutan acciones. (5) No existen módulos funcionales adicionales ni flujos de Dividir gastos.
   - **Pruebas requeridas:** pruebas de render/navegación de frontend para secciones, keep-alive y estado deshabilitado; verificación manual de navegación; `git diff --check`.
   - **Riesgos / condiciones de detención:** si aparece necesidad de agregar módulo/ruta funcional fuera de alcance, métricas inventadas o lógica de negocio en UI, detenerse y consultar.
+  - **Evidencia de cierre:** shell/sidebar/header en `src/app/*`, `HomeScreen`, `CaucionesScreen` wrapper, navegación por estado en `App.tsx`, keep-alive con secciones montadas/ocultas, Cauciones con mes provisional `YYYY-MM` y refresco diferido por `refreshToken+enabled` sin consulta inicial en Inicio. Validado: `npm run test` (20 files, 190 tests), `npm run typecheck`, `npm run lint`, `git diff --check` (warnings CRLF/LF). Observaciones residuales de cobertura: no hay test de estado local interno real de Cauciones durante keep-alive; integración de shell usa mocks en tests principales.
 
 - [ ] 7.B Ejercicio anual de Cauciones y consulta por año
   - **Objetivo:** Modelar Cauciones como ejercicio anual enero-diciembre con selección de año y datos propios por ejercicio.

@@ -230,4 +230,23 @@ describe("InvestmentsScreen", () => {
       screen.getByRole("region", { name: "Totales de servicios activos" }),
     ).toBeInTheDocument();
   });
+
+  it("vuelve a consultar cuando cambia refreshToken", async () => {
+    mockedGetMonthlySummary
+      .mockResolvedValueOnce(monthlySummary("2026-03", "550000"))
+      .mockResolvedValueOnce(monthlySummary("2026-03", "700000"));
+
+    const { rerender } = render(
+      <InvestmentsScreen month="2026-03" refreshToken={0} />,
+    );
+
+    expect(await screen.findByText("ARS 5500,00")).toBeInTheDocument();
+    expect(mockedGetMonthlySummary).toHaveBeenCalledTimes(1);
+
+    rerender(<InvestmentsScreen month="2026-03" refreshToken={1} />);
+
+    expect(await screen.findByText("ARS 7000,00")).toBeInTheDocument();
+    expect(mockedGetMonthlySummary).toHaveBeenCalledTimes(2);
+    expect(mockedGetMonthlySummary).toHaveBeenLastCalledWith("2026-03");
+  });
 });
