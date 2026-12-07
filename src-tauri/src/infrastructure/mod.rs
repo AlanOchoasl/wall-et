@@ -4,3 +4,4 @@ pub mod migrations;
 pub mod pdf_renderer;
 pub mod service_repository;
 pub mod settings_repository;
+pub mod terminal;
