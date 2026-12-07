@@ -218,13 +218,19 @@ pub fn get_annual_summary(
 #[tauri::command]
 pub fn clear_annual_investments(state: State<'_, AppState>, year: String) -> Result<u64, AppError> {
     let connection = database::open(&state.database_path)?;
-    let deleted = investment_queries::clear_annual_investments(
-        &connection,
-        &INVESTMENT_REPOSITORY,
-        year.as_str(),
-    )
-    .map_err(map_investment_error)?;
-    Ok(deleted)
+    clear_annual_investments_with(&connection, &INVESTMENT_REPOSITORY, year.as_str())
+}
+
+fn clear_annual_investments_with<I>(
+    connection: &Connection,
+    repository: &I,
+    year: &str,
+) -> Result<u64, AppError>
+where
+    I: InvestmentRepository + ?Sized,
+{
+    investment_queries::clear_annual_investments(connection, repository, year)
+        .map_err(map_investment_error)
 }
 
 fn build_annual_export(connection: &Connection, year: &str) -> Result<(u16, Vec<u8>), AppError> {
@@ -1594,5 +1600,61 @@ mod tests {
 
         assert_monthly_expenses_match_service_totals(&summary, "ARS");
         assert_monthly_expenses_match_service_totals(&summary, "USD");
+    }
+
+    #[test]
+    fn limpiar_ejercicio_devuelve_la_cantidad_y_conserva_los_demas() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = database_path(&directory);
+        for month in ["2025-12", "2026-01", "2026-12"] {
+            create_at(
+                &path,
+                create_input(month, "ARS", "365,00", "100", "365", "65,00"),
+            )
+            .unwrap();
+        }
+        let connection = database::open(&path).unwrap();
+
+        for expected in [2, 0] {
+            let deleted =
+                clear_annual_investments_with(&connection, &INVESTMENT_REPOSITORY, "2026").unwrap();
+            assert_eq!(
+                serde_json::to_value(deleted).unwrap(),
+                serde_json::json!(expected)
+            );
+        }
+
+        assert_eq!(list_at(&path, "2025-12").unwrap().len(), 1);
+    }
+
+    #[test]
+    fn limpiar_ejercicio_informa_errores_de_ano_y_de_persistencia() {
+        let connection = database::open_in_memory().unwrap();
+
+        let invalid =
+            clear_annual_investments_with(&connection, &INVESTMENT_REPOSITORY, "26").unwrap_err();
+        assert_eq!(invalid.code, "validation");
+        assert_eq!(invalid.field.as_deref(), Some("year"));
+
+        let failure =
+            clear_annual_investments_with(&connection, &FailingInvestmentRepository, "2026")
+                .unwrap_err();
+        assert_eq!(failure.code, "persistence");
+        assert!(failure.field.is_none());
+    }
+
+    #[test]
+    fn resultado_de_exportacion_serializa_el_contrato_de_la_interfaz() {
+        assert_eq!(
+            serde_json::to_value(ExportAnnualSummaryResultDto::Exported {
+                path: "cauciones-2026.pdf".to_owned()
+            })
+            .unwrap(),
+            serde_json::json!({ "outcome": "exported", "path": "cauciones-2026.pdf" })
+        );
+        assert_eq!(
+            serde_json::to_value(ExportAnnualSummaryResultDto::Cancelled).unwrap(),
+            serde_json::json!({ "outcome": "cancelled" })
+        );
     }
 }

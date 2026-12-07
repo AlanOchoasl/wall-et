@@ -1,4 +1,6 @@
-﻿use tauri::State;
+use std::path::Path;
+
+use tauri::State;
 
 use crate::AppState;
 use crate::application::error::AppError;
@@ -10,12 +12,62 @@ const REPOSITORY: SqliteSettingsRepository = SqliteSettingsRepository;
 
 #[tauri::command]
 pub fn get_theme(state: State<'_, AppState>) -> Result<String, AppError> {
-    let connection = database::open(&state.database_path)?;
-    theme::get_theme(&connection, &REPOSITORY).map_err(theme::map_theme_error)
+    get_theme_at(&state.database_path)
 }
 
 #[tauri::command]
 pub fn set_theme(state: State<'_, AppState>, value: String) -> Result<String, AppError> {
-    let connection = database::open(&state.database_path)?;
-    theme::set_theme(&connection, &REPOSITORY, value.as_str()).map_err(theme::map_theme_error)
+    set_theme_at(&state.database_path, value.as_str())
+}
+
+fn get_theme_at(database_path: &Path) -> Result<String, AppError> {
+    let connection = database::open(database_path)?;
+    theme::get_theme(&connection, &REPOSITORY).map_err(theme::map_theme_error)
+}
+
+fn set_theme_at(database_path: &Path, value: &str) -> Result<String, AppError> {
+    let connection = database::open(database_path)?;
+    theme::set_theme(&connection, &REPOSITORY, value).map_err(theme::map_theme_error)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tema_inicia_oscuro_y_persiste_entre_conexiones() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = database::resolve_path(directory.path());
+
+        assert_eq!(get_theme_at(&path).unwrap(), "dark");
+        assert_eq!(set_theme_at(&path, "light").unwrap(), "light");
+        assert_eq!(get_theme_at(&path).unwrap(), "light");
+    }
+
+    #[test]
+    fn tema_invalido_devuelve_campo_theme_y_conserva_el_anterior() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = database::resolve_path(directory.path());
+        set_theme_at(&path, "light").unwrap();
+
+        let error = set_theme_at(&path, "sepia").unwrap_err();
+
+        assert_eq!(error.code, "validation");
+        assert_eq!(error.field.as_deref(), Some("theme"));
+        assert_eq!(get_theme_at(&path).unwrap(), "light");
+    }
+
+    #[test]
+    fn base_inaccesible_devuelve_persistencia_sin_campo() {
+        // Un directorio no puede abrirse como base de datos.
+        let directory = tempfile::tempdir().unwrap();
+
+        for error in [
+            get_theme_at(directory.path()).unwrap_err(),
+            set_theme_at(directory.path(), "light").unwrap_err(),
+        ] {
+            assert_eq!(error.code, "persistence");
+            assert!(error.field.is_none());
+        }
+    }
 }
