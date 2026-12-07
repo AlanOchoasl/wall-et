@@ -32,15 +32,16 @@ export function AppShell({
 
   return (
     <div className="app-layout">
-      <Sidebar activeSection={activeSection} onNavigate={onNavigate} />
+      <Sidebar
+        activeSection={activeSection}
+        onNavigate={onNavigate}
+        theme={theme}
+        themeSaving={themeSaving}
+        onThemeChange={onThemeChange}
+      />
 
       <div className="app-layout__main">
-        <Header
-          sectionTitle={sectionTitle}
-          theme={theme}
-          themeSaving={themeSaving}
-          onThemeChange={onThemeChange}
-        />
+        <Header sectionTitle={sectionTitle} />
 
         <main className="app-layout__content" id="main-content" tabIndex={-1}>
           {themeError ? (

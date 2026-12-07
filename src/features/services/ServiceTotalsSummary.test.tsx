@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import type { ServiceTotalsDto } from "../../shared/api";
+import type { ServiceRecordDto, ServiceTotalsDto } from "../../shared/api";
 import { ServiceTotalsSummary } from "./ServiceTotalsSummary";
 
 const totals: ServiceTotalsDto = {
@@ -48,7 +48,7 @@ const zeroTotals: ServiceTotalsDto = {
 
 describe("ServiceTotalsSummary", () => {
   it("muestra un estado de carga accesible", () => {
-    render(<ServiceTotalsSummary totals={null} error={null} />);
+    render(<ServiceTotalsSummary services={[]} totals={null} error={null} />);
 
     expect(
       screen.getByRole("region", { name: "Totales de servicios activos" }),
@@ -58,7 +58,7 @@ describe("ServiceTotalsSummary", () => {
 
   it("muestra el error en un alert accesible", () => {
     render(
-      <ServiceTotalsSummary totals={totals} error="sin conexión totales" />,
+      <ServiceTotalsSummary services={[]} totals={totals} error="sin conexión totales" />,
     );
 
     expect(screen.getByRole("alert")).toHaveTextContent(
@@ -68,28 +68,38 @@ describe("ServiceTotalsSummary", () => {
   });
 
   it("muestra etiquetas distintas y montos redondeados por moneda", () => {
-    render(<ServiceTotalsSummary totals={totals} error={null} />);
+    render(<ServiceTotalsSummary services={[]} totals={totals} error={null} />);
 
     const region = within(
       screen.getByRole("region", { name: "Totales de servicios activos" }),
     );
     expect(
-      region.getByText("Costo total de servicios activos"),
+      region.getByText("Costo total"),
     ).toBeInTheDocument();
     expect(region.getByText("Mi gasto")).toBeInTheDocument();
-    expect(region.getByText("ARS 16000,00")).toBeInTheDocument();
-    expect(region.getByText("USD 20,00")).toBeInTheDocument();
-    expect(region.getByText("ARS 66,67")).toBeInTheDocument();
-    expect(region.getByText("USD 10,00")).toBeInTheDocument();
+    expect(region.getByText("$16.000,00")).toBeInTheDocument();
+    expect(region.getByText("En dólares: US$ 20,00")).toBeInTheDocument();
+    expect(region.getByText("$66,67")).toBeInTheDocument();
+    expect(region.getByText("En dólares: US$ 10,00")).toBeInTheDocument();
   });
 
   it("muestra ambos totales en cero cuando no hay servicios activos", () => {
-    render(<ServiceTotalsSummary totals={zeroTotals} error={null} />);
+    render(<ServiceTotalsSummary services={[]} totals={zeroTotals} error={null} />);
 
     const region = within(
       screen.getByRole("region", { name: "Totales de servicios activos" }),
     );
-    expect(region.getAllByText("ARS 0,00")).toHaveLength(2);
-    expect(region.getAllByText("USD 0,00")).toHaveLength(2);
+    expect(region.getAllByText("$0,00")).toHaveLength(2);
+    expect(region.getAllByText("En dólares: US$ 0,00")).toHaveLength(2);
+  });
+
+  it("cuenta los servicios activos y los compartidos", () => {
+    const services = [1, 2, 4].map((sharedPeopleCount) => ({
+      sharedPeopleCount,
+    })) as ServiceRecordDto[];
+    render(<ServiceTotalsSummary totals={totals} error={null} services={services} />);
+
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByText("Compartidos: 2")).toBeInTheDocument();
   });
 });

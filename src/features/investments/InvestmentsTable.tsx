@@ -1,9 +1,11 @@
 import type { AnnualMonthSummaryDto } from "../../shared/api";
 import type { InvestmentSummaryDto } from "../../shared/api";
-import { formatExactMoney, formatMoney } from "../../shared/moneyDisplay";
+import { Icon } from "../../shared/Icon";
+import { formatExactMoney, formatMoney, formatSignedMoney } from "../../shared/moneyDisplay";
 import {
+  currentMonthCode,
   formatCoverageOutcome,
-  formatMonthLabel,
+  formatMonthName,
   formatTna,
 } from "./formatInvestmentDisplay";
 
@@ -67,16 +69,23 @@ export function InvestmentsTable({
         </thead>
         <tbody>
           {months.map((month) => {
-            const monthLabel = formatMonthLabel(month.month);
+            const monthLabel = (
+              <>
+                {formatMonthName(month.month)}
+                {month.month === currentMonthCode() ? (
+                  <span className="current-tag">Actual</span>
+                ) : null}
+              </>
+            );
             if (month.investments.length === 0) {
               return (
                 <tr key={month.month} className="investments-table__month-empty">
                   <th scope="row">{monthLabel}</th>
-                  <td colSpan={COLUMN_COUNT - 1} className="investments-table__empty">Sin inversiones</td>
-                  <td>
+                  <td colSpan={COLUMN_COUNT - 2} className="investments-table__empty">Sin inversiones</td>
+                  <td colSpan={2}>
                     <button
                       type="button"
-                      className="button button--secondary"
+                      className="button button--secondary button--compact"
                       onClick={() => onAdd?.(month.month)}
                     >
                       Agregar caución
@@ -91,44 +100,50 @@ export function InvestmentsTable({
               return (
               <tr key={record.id}>
                 <th scope="row">{index === 0 ? monthLabel : ""}</th>
-                <td className="investments-table__number">
+                <td className="investments-table__number cell-strong">
                   {formatMoney(record.capital)}
                 </td>
-                <td className="investments-table__number">
+                <td className="investments-table__number cell-mono cell-lime">
                   {formatTna(record.tna)}
                 </td>
-                <td className="investments-table__number">{record.termDays}</td>
-                <td className="investments-table__number">
+                <td className="investments-table__number cell-mono">{record.termDays}</td>
+                <td className="investments-table__number cell-muted">
                   {formatExactMoney(derived.costs)}
-                  {record.taxes ? " (ajustada)" : null}
+                  {record.taxes ? <span className="cell-note">(ajustada)</span> : null}
                 </td>
-                <td className="investments-table__number">
+                <td className="investments-table__number cell-strong">
                   {formatExactMoney(derived.grossYield)}
                 </td>
-                <td className="investments-table__number">
+                <td className="investments-table__number cell-muted">
                   {formatExactMoney(derived.monthlyExpenses)}
                 </td>
-                <td className="investments-table__number">
-                  {formatExactMoney(derived.netYield)}
+                <td
+                  className={`investments-table__number ${derived.netYield.roundedMinor.startsWith("-") ? "cell-error" : "cell-success"}`}
+                >
+                  {formatSignedMoney(derived.netYield)}
                 </td>
-                <td className="investments-table__number">
+                <td className="investments-table__number" data-coverage={derived.coverage.outcome}>
                   {formatCoverageOutcome(derived.coverage)}
                 </td>
                 <td>
                   <div className="investments-table__actions">
                     <button
                       type="button"
-                      className="button button--secondary button--compact"
+                      className="icon-button"
+                      aria-label="Editar"
+                      title="Editar"
                       onClick={() => onEdit?.(investment)}
                     >
-                      Editar
+                      <Icon name="edit" />
                     </button>
                     <button
                       type="button"
-                      className="button button--danger button--compact"
+                      className="icon-button icon-button--danger"
+                      aria-label="Eliminar"
+                      title="Eliminar"
                       onClick={() => onDelete?.(investment)}
                     >
-                      Eliminar
+                      <Icon name="trash" />
                     </button>
                   </div>
                 </td>

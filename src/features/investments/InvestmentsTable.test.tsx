@@ -49,7 +49,7 @@ const usdInvestment: InvestmentSummaryDto = {
 function annualMonths(items: InvestmentSummaryDto[]): AnnualMonthSummaryDto[] {
   return Array.from({ length: 12 }, (_, index) => {
     const month = `2026-${String(index + 1).padStart(2, "0")}`;
-    return { month, investments: items.filter((item) => item.record.month === month) };
+    return { month, result: null, investments: items.filter((item) => item.record.month === month) };
   });
 }
 
@@ -80,7 +80,7 @@ describe("InvestmentsTable", () => {
 
     const table = screen.getByRole("table", { name: "Inversiones" });
     expect(within(table).getAllByRole("rowheader")).toHaveLength(12);
-    expect(within(table).getByRole("rowheader", { name: /Enero.*2026/ })).toBeInTheDocument();
+    expect(within(table).getByRole("rowheader", { name: /^Enero/ })).toBeInTheDocument();
     expect(within(table).getAllByText("Sin inversiones")).toHaveLength(11);
   });
 
@@ -92,9 +92,9 @@ describe("InvestmentsTable", () => {
     render(<InvestmentsTable months={annualMonths([arsInvestment, secondArs])} />);
 
     const table = within(screen.getByRole("table", { name: "Inversiones" }));
-    expect(table.getByText("ARS 100000,00")).toBeInTheDocument();
-    expect(table.getByText("ARS 200000,00")).toBeInTheDocument();
-    expect(table.getAllByRole("rowheader", { name: /Enero.*2026/ })).toHaveLength(1);
+    expect(table.getByText("$100.000,00")).toBeInTheDocument();
+    expect(table.getByText("$200.000,00")).toBeInTheDocument();
+    expect(table.getAllByRole("rowheader", { name: /^Enero/ })).toHaveLength(1);
   });
 
   it("conserva ARS/USD, resultados y acciones por fila", () => {
@@ -102,11 +102,11 @@ describe("InvestmentsTable", () => {
 
     const table = screen.getByRole("table", { name: "Inversiones" });
     const body = within(table);
-    expect(body.getByText("ARS 100000,00")).toBeInTheDocument();
-    expect(body.getByText("USD 2000,00")).toBeInTheDocument();
+    expect(body.getByText("$100.000,00")).toBeInTheDocument();
+    expect(body.getByText("US$ 2.000,00")).toBeInTheDocument();
     expect(body.getByText("25,50 %")).toBeInTheDocument();
     expect(body.getByText("5,00 %")).toBeInTheDocument();
-    expect(body.getByText("ARS 365,00")).toBeInTheDocument();
+    expect(body.getByText("$365,00")).toBeInTheDocument();
     expect(within(table).getAllByRole("button", { name: "Editar" })).toHaveLength(2);
   });
 
@@ -147,11 +147,11 @@ describe("InvestmentsTable", () => {
     render(<InvestmentsTable months={annualMonths([arsInvestment, usdInvestment])} />);
 
     const table = within(screen.getByRole("table", { name: "Inversiones" }));
-    expect(table.getByText("ARS 5500,00")).toBeInTheDocument();
-    expect(table.getByText("ARS 500,00 (ajustada)")).toBeInTheDocument();
-    expect(table.getByText("USD 0,00")).toBeInTheDocument();
-    expect(table.getByText("ARS -100,00")).toBeInTheDocument();
-    expect(table.getByText("Déficit de: ARS 1500,00")).toBeInTheDocument();
+    expect(table.getByText("$5.500,00")).toBeInTheDocument();
+    expect(table.getByText("(ajustada)").parentElement).toHaveTextContent("$500,00(ajustada)");
+    expect(table.getByText("US$ 0,00")).toBeInTheDocument();
+    expect(table.getByText("-$100,00")).toBeInTheDocument();
+    expect(table.getByText("Déficit de: $1.500,00")).toBeInTheDocument();
     expect(table.getByText("Cubierto")).toBeInTheDocument();
   });
 

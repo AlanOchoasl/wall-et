@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 // únicas operaciones aritméticas admitidas en la interfaz: años, meses, foco,
 // columnas, contadores de recarga y lectura de la cantidad de personas.
 const ALLOWED = new Set([
-  "COLUMN_COUNT - 1",
+  "COLUMN_COUNT - 2",
   "Math.max(current + 1, Number.isNaN(selected) ? current : selected)",
   "Math.min(current - 5, Number.isNaN(selected) ? current : selected)",
   "Number(monthNumber)",
