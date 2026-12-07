@@ -277,13 +277,26 @@ El alta se inicia desde el contexto/fila del mes; el mes queda fijo/read-only en
 
 No agregar gráficos históricos, proyecciones, cotizaciones, cartera avanzada, archivado/historial interno, recuperación de registros eliminados ni métricas de inversión no definidas.
 
-### 9.4 Funcionalidades futuras deshabilitadas
+### 9.4 Composición vigente (D-044)
+
+Esta sección prevalece sobre las descripciones anteriores de menú, encabezado, selector de tema y tablas.
+
+- **Menú:** panel flotante de 72px con borde y radio de 24px; expandido mide 240px y muestra los nombres. Sección activa en cian. Interruptor de tema al pie.
+- **Encabezado:** ruta `WALL-ET // SECCIÓN`, fecha y **Abrir terminal**. El título grande va en cada pantalla, con una línea descriptiva.
+- **Fondo:** grilla técnica de 32px, muy sutil.
+- **Tarjetas:** tres por pantalla, con etiqueta monoespaciada, cifra grande, detalle y un punto de color.
+- **Tabla de Cauciones:** TNA en verde lima; plazo, impuestos y gastos en gris claro; capital y bruto destacados; neto y cobertura en verde, o en rojo si son negativos o hay déficit. El mes en curso lleva la marca `Actual`.
+- **Tabla de Servicios:** punto de color decorativo por fila, personas en una etiqueta y "Mi parte" destacada.
+- **Acciones de fila:** botones con ícono, nombre accesible y ayuda al pasar el mouse.
+- **Tema claro:** misma composición, con verdes y cianes más oscuros para mantener el contraste.
+
+### 9.5 Funcionalidades futuras deshabilitadas
 
 - **Dividir gastos** está fuera de fase 7 y en backlog. Si aparece visualmente, solo como elemento deshabilitado, sin navegación, interacción, operaciones ni acciones ficticias.
 - No representar dominio, saldos, liquidaciones, participantes ni flujos de datos inexistentes.
 - Otras ampliaciones futuras (cartera/cotizaciones, gráficos con datos reales, WhatsApp, integración avanzada OpenCode, etc.) permanecen en backlog salvo aprobación y especificación.
 
-### 9.5 Acción OpenCode
+### 9.6 Acción OpenCode
 
 La apertura de terminal externa para OpenCode es alcance de fase 8. El encabezado muestra el botón secundario compacto **Abrir terminal** junto al selector de tema (D-040), visible desde todas las secciones; si falla, el error aparece debajo del botón. Debe comunicar apertura externa y no representarse como chat, asistente integrado ni editor de datos financieros.
 

@@ -1,17 +1,22 @@
-import type { ServiceTotalsDto } from "../../shared/api";
+import type { ServiceRecordDto, ServiceTotalsDto } from "../../shared/api";
+import { StatCard } from "../../shared/StatCard";
 import { formatExactMoney, formatMoney } from "./formatServiceDisplay";
 
 type ServiceTotalsSummaryProps = {
   totals: ServiceTotalsDto | null;
   error: string | null;
+  services: ServiceRecordDto[] | null;
 };
 
 export function ServiceTotalsSummary({
   totals,
   error,
+  services,
 }: ServiceTotalsSummaryProps) {
+  const shared = services?.filter((service) => service.sharedPeopleCount > 1);
+
   return (
-    <section className="service-totals" aria-label="Totales de servicios activos" aria-busy={!error && !totals ? "true" : undefined}>
+    <section aria-label="Totales de servicios activos" aria-busy={!error && !totals ? "true" : undefined}>
       {error ? (
         <p className="feedback feedback--error" role="alert">No se pudieron cargar los totales: {error}</p>
       ) : null}
@@ -19,29 +24,26 @@ export function ServiceTotalsSummary({
       {!error && !totals ? <p className="feedback feedback--status" role="status">Cargando totales…</p> : null}
 
       {!error && totals ? (
-        <>
-          <dl className="service-totals__group">
-            <dt className="service-totals__label">
-              Costo total de servicios activos
-            </dt>
-            <dd className="service-totals__value">
-              {formatMoney(totals.ars.totalCost)}
-            </dd>
-            <dd className="service-totals__value">
-              {formatMoney(totals.usd.totalCost)}
-            </dd>
-          </dl>
-
-          <dl className="service-totals__group">
-            <dt className="service-totals__label">Mi gasto</dt>
-            <dd className="service-totals__value">
-              {formatExactMoney(totals.ars.userShare)}
-            </dd>
-            <dd className="service-totals__value">
-              {formatExactMoney(totals.usd.userShare)}
-            </dd>
-          </dl>
-        </>
+        <dl className="stat-cards">
+          <StatCard
+            label="Mi gasto"
+            value={formatExactMoney(totals.ars.userShare)}
+            detail={`En dólares: ${formatExactMoney(totals.usd.userShare)}`}
+            dot="warning"
+          />
+          <StatCard
+            label="Costo total"
+            value={formatMoney(totals.ars.totalCost)}
+            detail={`En dólares: ${formatMoney(totals.usd.totalCost)}`}
+            dot="info"
+          />
+          <StatCard
+            label="Servicios activos"
+            value={services ? String(services.length) : "—"}
+            detail={shared ? `Compartidos: ${shared.length}` : "Cargando…"}
+            dot="success"
+          />
+        </dl>
       ) : null}
     </section>
   );

@@ -1,4 +1,5 @@
 import type { ServiceRecordDto } from "../../shared/api";
+import { Icon } from "../../shared/Icon";
 import {
   formatExactMoney,
   formatMoney,
@@ -42,38 +43,40 @@ export function FrozenServicesTable({
           {services.map((service) => (
             <tr key={service.id}>
               <th scope="row">{service.name}</th>
-              <td>{service.totalCost.currencyCode}</td>
-              <td className="services-table__number">
+              <td className="cell-mono">{service.totalCost.currencyCode}</td>
+              <td className="services-table__number cell-muted">
                 {formatMoney(service.totalCost)}
               </td>
               <td className="services-table__number">
-                {service.sharedPeopleCount}
+                <span className="pill">{service.sharedPeopleCount}</span>
               </td>
-              <td className="services-table__number">
+              <td className="services-table__number cell-strong">
                 {formatExactMoney(service.myShare)}
               </td>
-              <td>{formatNotes(service.notes)}</td>
-              <td>{formatServiceStatus(service.status)}</td>
+              <td className="cell-muted cell-notes">{formatNotes(service.notes)}</td>
+              <td className="cell-mono">{formatServiceStatus(service.status)}</td>
               <td>
                 <div className="services-table__actions">
                   <button
                     type="button"
-                    className="button button--secondary button--compact"
+                    className="icon-button"
+                    title="Reactivar"
                     aria-label={`Reactivar ${service.name}`}
                     aria-busy={reactivatingId === service.id ? "true" : undefined}
                     disabled={reactivatingId !== null}
                     onClick={() => onReactivate(service)}
                   >
-                    {reactivatingId === service.id ? "Reactivando…" : "Reactivar"}
+                    <Icon name="restore" />
                   </button>
                   <button
                     type="button"
-                    className="button button--danger button--compact"
+                    className="icon-button icon-button--danger"
+                    title="Eliminar"
                     aria-label={`Eliminar ${service.name}`}
                     disabled={reactivatingId !== null}
                     onClick={() => onDelete(service)}
                   >
-                    Eliminar
+                    <Icon name="trash" />
                   </button>
                 </div>
               </td>

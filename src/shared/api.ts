@@ -128,14 +128,25 @@ export type MonthlySummaryDto = {
   investments: InvestmentSummaryDto[];
 };
 
+/** Cauciones en pesos de un mes frente a los gastos (D-044). */
+export type MonthResultDto = {
+  netYield: ExactMoneyDto;
+  coverage: CoverageOutcomeDto;
+  /** Neto menos gastos; nulo cuando la cobertura no emite veredicto. */
+  balance: ExactMoneyDto | null;
+};
+
 export type AnnualMonthSummaryDto = {
   month: string;
+  result: MonthResultDto | null;
   investments: InvestmentSummaryDto[];
 };
 
 export type AnnualSummaryDto = {
   year: string;
   serviceTotals: ServiceTotalsDto;
+  /** TNA ponderada por capital; nula sin cauciones en pesos. */
+  averageTna: string | null;
   months: AnnualMonthSummaryDto[];
 };
 

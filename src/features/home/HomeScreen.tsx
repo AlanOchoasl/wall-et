@@ -16,8 +16,7 @@ export function HomeScreen({
   return (
     <section className="home-screen" aria-labelledby="home-title">
       <div className="home-screen__intro panel">
-        <p className="home-screen__eyebrow">Inicio</p>
-        <h2 id="home-title">Tu espacio personal de finanzas</h2>
+        <h1 id="home-title">Tu espacio personal de finanzas</h1>
         <p className="home-screen__description">
           Wall-et reúne tus suscripciones y cauciones en un solo lugar para que
           puedas consultarlas y gestionarlas con claridad.
@@ -42,7 +41,7 @@ export function HomeScreen({
       </div>
 
       <section className="panel home-screen__status" aria-label="Estado de la aplicación" aria-busy={!status && !statusError ? "true" : undefined}>
-        <h3 className="home-screen__status-title">Estado de la aplicación</h3>
+        <h2 className="home-screen__status-title">Estado de la aplicación</h2>
 
         {statusError ? <p className="feedback feedback--error" role="alert">{statusError}</p> : null}
 

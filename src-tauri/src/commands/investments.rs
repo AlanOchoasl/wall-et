@@ -1406,6 +1406,51 @@ mod tests {
     }
 
     #[test]
+    fn resumen_anual_resume_las_cauciones_en_pesos() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = database_path(&directory);
+        for (month, currency, tna) in [
+            ("2026-01", "ARS", "100"),
+            ("2026-01", "ARS", "50"),
+            ("2026-02", "USD", "10"),
+        ] {
+            create_at(
+                &path,
+                create_input(month, currency, "365,00", tna, "365", "65,00"),
+            )
+            .unwrap();
+        }
+        let summary = || annual_summary_at(&path, "2026").unwrap();
+        // Netos de enero: 300,00 y 117,50.
+        let january = |summary: &AnnualSummaryDto| summary.months[0].result.clone().unwrap();
+        let balance = |summary: &AnnualSummaryDto| {
+            january(summary)
+                .balance
+                .map(|balance| balance.rounded_minor)
+        };
+
+        let without_expenses = summary();
+        assert_eq!(without_expenses.average_tna.as_deref(), Some("75,00"));
+        assert_eq!(january(&without_expenses).net_yield.rounded_minor, "41750");
+        assert_eq!(balance(&without_expenses), None);
+        assert!(without_expenses.months[1].result.is_none());
+
+        create_service_at(&path, "Luz", Currency::Ars, "400,00", 1);
+        assert_eq!(balance(&summary()).as_deref(), Some("1750"));
+
+        create_service_at(&path, "Gas", Currency::Ars, "100,00", 1);
+        assert_eq!(balance(&summary()).as_deref(), Some("-8250"));
+
+        create_service_at(&path, "Hosting", Currency::Usd, "1,00", 1);
+        let incompatible = summary();
+        assert_eq!(balance(&incompatible), None);
+        assert_eq!(
+            january(&incompatible).coverage,
+            CoverageOutcomeDto::IncompatibleCurrencies
+        );
+    }
+
+    #[test]
     fn resumen_anual_propaga_error_de_formato_del_ano() {
         let directory = tempfile::tempdir().unwrap();
         let path = database_path(&directory);

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -29,11 +29,12 @@ const mockedSetTheme = vi.mocked(setTheme);
 function annualSummary(year: string): AnnualSummaryDto {
   return {
     year,
+    averageTna: null,
     serviceTotals: {
       ars: { totalCost: { minorUnits: "0", currencyCode: "ARS" }, userShare: { numeratorMinor: "0", denominator: "1", roundedMinor: "0", currencyCode: "ARS" } },
       usd: { totalCost: { minorUnits: "0", currencyCode: "USD" }, userShare: { numeratorMinor: "0", denominator: "1", roundedMinor: "0", currencyCode: "USD" } },
     },
-    months: Array.from({ length: 12 }, (_, index) => ({ month: `${year}-${String(index + 1).padStart(2, "0")}`, investments: [] })),
+    months: Array.from({ length: 12 }, (_, index) => ({ month: `${year}-${String(index + 1).padStart(2, "0")}`, result: null, investments: [] })),
   };
 }
 
@@ -84,5 +85,17 @@ describe("App shell 7.A", () => {
     expect(screen.queryByRole("button", { name: /OpenCode/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/Dividir gastos/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/OpenCode/i)).not.toBeInTheDocument();
+  });
+
+  it("empieza con el menú contraído y muestra los nombres al expandirlo", async () => {
+    const user = userEvent.setup();
+    render(<App initialTheme="dark" />);
+    const navigation = within(screen.getByRole("navigation", { name: "Navegación principal" }));
+
+    expect(navigation.queryByText("Suscripciones")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Expandir menú" }));
+    expect(navigation.getByText("Suscripciones")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Contraer menú" }));
+    expect(navigation.queryByText("Suscripciones")).not.toBeInTheDocument();
   });
 });

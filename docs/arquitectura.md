@@ -49,6 +49,7 @@ Coordina los casos de uso:
 - Consultar y modificar las tarifas de cauciones.
 - Consultar un resumen mensual de servicios e inversiones sin persistir resultados derivados.
 - Consultar el ejercicio anual de Cauciones (enero-diciembre, 12 meses) agrupando múltiples inversiones por mes, sin persistir resultados derivados y reutilizando la derivación financiera existente.
+- Calcular para las tarjetas del ejercicio la TNA ponderada, y por mes el neto y su diferencia con los gastos, solo en pesos (D-044). La interfaz elige qué mes mostrar, sin calcular.
 - Exportar el estado actual del ejercicio anual de Cauciones a PDF (encabezado `Wall-et`, año, doce bloques mensuales con meses vacíos; el mes identifica el bloque y no es columna; siete columnas financieras: capital invertido, TNA, plazo, rendimiento bruto, gastos mensuales, rendimiento neto y cobertura de gastos), sin modificar ni eliminar datos; múltiples cauciones por mes se listan individualmente en ese bloque.
 - Eliminar una caución por identificador (`delete_investment`), tras la confirmación en la interfaz; si no existe, devuelve `not_found` (D-043).
 - Limpiar manualmente las inversiones del ejercicio anual seleccionado, con confirmación explícita, alcance limitado a ese año, operación idempotente y devolución de la cantidad eliminada; si no hay inversiones, informa que no había inversiones para eliminar.

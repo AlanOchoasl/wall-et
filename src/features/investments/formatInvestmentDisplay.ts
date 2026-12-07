@@ -12,6 +12,17 @@ export function formatMonthLabel(month: string): string {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
+/** Nombre del mes sin el año: "Enero". */
+export function formatMonthName(month: string): string {
+  return formatMonthLabel(month).split(" ")[0];
+}
+
+export function currentMonthCode(): string {
+  const today = new Date();
+  const month = new Intl.DateTimeFormat("es-AR", { month: "2-digit" }).format(today);
+  return `${today.getFullYear()}-${month}`;
+}
+
 export function formatTna(tna: string): string {
   return `${tna} %`;
 }
