@@ -1657,4 +1657,82 @@ mod tests {
             serde_json::json!({ "outcome": "cancelled" })
         );
     }
+
+    #[test]
+    fn mismos_datos_producen_los_mismos_resultados_sin_depender_del_orden() {
+        let services = [
+            ("Luz", Currency::Ars, "100,00", 3),
+            ("Gas", Currency::Ars, "50,00", 7),
+            ("Agua", Currency::Ars, "0,01", 2),
+        ];
+        let summary_with = |reversed: bool| {
+            let directory = tempfile::tempdir().unwrap();
+            let path = database_path(&directory);
+            let mut ordered = services.to_vec();
+            if reversed {
+                ordered.reverse();
+            }
+            for (name, currency, cost, people) in ordered {
+                create_service_at(&path, name, currency, cost, people);
+            }
+            create_at(
+                &path,
+                create_input("2026-03", "ARS", "1234,56", "33,33", "31", "7,89"),
+            )
+            .unwrap();
+
+            let first = summary_at(&path, "2026-03").unwrap();
+            for _ in 0..5 {
+                assert_eq!(summary_at(&path, "2026-03").unwrap(), first);
+            }
+            (first.service_totals, first.investments[0].derived.clone())
+        };
+
+        assert_eq!(summary_with(false), summary_with(true));
+    }
+
+    #[test]
+    fn cada_dato_de_origen_de_la_inversion_actualiza_los_derivados() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = database_path(&directory);
+        create_service_at(&path, "Principal", Currency::Ars, "100,00", 1);
+        let original = create_at(
+            &path,
+            create_input("2026-03", "ARS", "365,00", "100", "365", "65,00"),
+        )
+        .unwrap();
+
+        // (capital, TNA, plazo, impuestos) -> (bruto, neto) en centavos.
+        for (capital, tna, term_days, taxes, gross, net) in [
+            ("730,00", "100", "365", "65,00", "73000", "66500"),
+            ("365,00", "50", "365", "65,00", "18250", "11750"),
+            ("365,00", "100", "730", "65,00", "73000", "66500"),
+            ("365,00", "100", "365", "100,00", "36500", "26500"),
+            ("365,00", "50", "365", "100,00", "18250", "8250"),
+        ] {
+            update_at(
+                &path,
+                &original.record.id,
+                update_input(capital, tna, term_days, taxes),
+            )
+            .unwrap();
+
+            let derived = list_unique_summary(&path).derived;
+            let gross_yield = derived.gross_yield.provisional.value.unwrap();
+            let net_yield = derived.net_yield.provisional.value.unwrap();
+            assert_eq!(gross_yield.numerator_minor, gross);
+            assert_eq!(gross_yield.denominator, "1");
+            assert_eq!(net_yield.numerator_minor, net);
+            assert_eq!(net_yield.denominator, "1");
+        }
+        assert_deficit(&list_unique_summary(&path), "1750", "1");
+
+        update_at(
+            &path,
+            &original.record.id,
+            update_input("365,00", "100", "365", "65,00"),
+        )
+        .unwrap();
+        assert_eq!(list_unique_summary(&path).derived, original.derived);
+    }
 }

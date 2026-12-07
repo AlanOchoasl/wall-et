@@ -185,7 +185,7 @@ Alcance funcional de fase 7: pantalla de **Inicio** (landing minimalista, no das
 - [ ] 9.4 Ejecutar las pruebas de formularios, mensajes por campo y estados de resultados en la interfaz — Depende de: 4.6, 5.5, 5.6. Aceptación: Vitest pasa y cada validación muestra su mensaje en el campo correcto. Requisitos: services, investments, application-settings.
 - [ ] 9.5 Verificar que `src/` no contenga cálculos financieros ni fórmulas de negocio — Depende de: 6.4. Aceptación: revisión y búsqueda de operaciones de cálculo no encuentran lógica financiera en la interfaz. Requisitos: financial-calculations (fuente única).
 - [ ] 9.6 Completar el checklist de humo manual: alta y edición de servicio, congelación y reactivación, alta de inversión, cambio de tema y apertura de terminal — Depende de: 8.4, 7.I. Aceptación: checklist completado sin fallos bloqueantes. Requisitos: todas las capacidades.
-- [ ] 9.7 Verificar determinismo y recálculo: mismos datos producen el mismo resultado y todo cambio de origen actualiza los derivados — Depende de: 6.1. Aceptación: pruebas repetidas producen valores idénticos y los derivados se actualizan tras cada cambio. Requisitos: financial-calculations (determinismo).
+- [x] 9.7 Verificar determinismo y recálculo: mismos datos producen el mismo resultado y todo cambio de origen actualiza los derivados — Depende de: 6.1. Aceptación: pruebas repetidas producen valores idénticos y los derivados se actualizan tras cada cambio. Requisitos: financial-calculations (determinismo).
 
 ## 10. Preparación de la primera versión funcional
 
