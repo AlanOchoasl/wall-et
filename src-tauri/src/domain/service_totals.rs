@@ -206,4 +206,24 @@ mod tests {
             }
         ));
     }
+
+    #[test]
+    fn congelar_descuenta_costo_y_parte_y_reactivar_los_restituye() {
+        let remaining = Service::new("Luz", "6000,00", 2, None).unwrap();
+        let service = Service::new("Spotify", "5000,00", 2, None).unwrap();
+        let frozen = service.freeze();
+        let reactivated = frozen.reactivate();
+
+        for (candidate, total_cost, user_share) in [
+            (service, 1_100_000, 550_000),
+            (frozen, 600_000, 300_000),
+            (reactivated, 1_100_000, 550_000),
+        ] {
+            let totals = calculate_service_totals(&[remaining.clone(), candidate]).unwrap();
+
+            assert_eq!(totals.ars().total_cost().minor_units(), total_cost);
+            assert_eq!(totals.ars().user_share().numerator_minor(), user_share);
+            assert_eq!(totals.ars().user_share().denominator(), 1);
+        }
+    }
 }

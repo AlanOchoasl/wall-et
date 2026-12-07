@@ -35,6 +35,7 @@ vi.mock("../../shared/api", () => ({
 }));
 
 const mockedDeleteService = vi.mocked(deleteService);
+const mockedFreezeService = vi.mocked(freezeService);
 const mockedGetServiceTotals = vi.mocked(getServiceTotals);
 const mockedListActiveServices = vi.mocked(listActiveServices);
 const mockedListFrozenServices = vi.mocked(listFrozenServices);
@@ -919,5 +920,69 @@ describe("ServicesScreen", () => {
     await waitFor(() => {
       expect(mockedListActiveServices).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it.each(["frozen", "already_frozen"] as const)(
+    "congela un servicio y recarga la lista y los totales (%s)",
+    async (outcome) => {
+      mockedFreezeService.mockResolvedValue({ outcome });
+      mockedListActiveServices
+        .mockResolvedValueOnce([service])
+        .mockResolvedValueOnce([]);
+
+      render(<ServicesScreen />);
+      fireEvent.click(await screen.findByRole("button", { name: "Congelar Luz" }));
+
+      expect(
+        await screen.findByText("No hay servicios activos."),
+      ).toBeInTheDocument();
+      expect(mockedFreezeService).toHaveBeenCalledWith(service.id);
+      expect(mockedListActiveServices).toHaveBeenCalledTimes(2);
+      expect(mockedGetServiceTotals).toHaveBeenCalledTimes(2);
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    },
+  );
+
+  it("conserva la fila y permite reintentar cuando falla la congelación", async () => {
+    mockedFreezeService
+      .mockRejectedValueOnce(new Error("no se pudo congelar"))
+      .mockResolvedValueOnce({ outcome: "frozen" });
+
+    render(<ServicesScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "Congelar Luz" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "no se pudo congelar",
+    );
+    expect(mockedListActiveServices).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Congelar Luz" }));
+    await waitFor(() => {
+      expect(mockedListActiveServices).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("evita dobles envíos y cambios de vista durante la congelación", async () => {
+    let resolveFreeze: (value: { outcome: "frozen" }) => void = () => {};
+    mockedFreezeService.mockReturnValue(
+      new Promise<{ outcome: "frozen" }>((resolve) => {
+        resolveFreeze = resolve;
+      }),
+    );
+
+    render(<ServicesScreen />);
+    const button = await screen.findByRole("button", { name: "Congelar Luz" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+
+    expect(mockedFreezeService).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Congelados" })).toBeDisabled();
+
+    resolveFreeze({ outcome: "frozen" });
+    await waitFor(() => {
+      expect(mockedListActiveServices).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.getByRole("button", { name: "Congelados" })).toBeEnabled();
   });
 });
