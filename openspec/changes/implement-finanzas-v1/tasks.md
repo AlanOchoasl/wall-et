@@ -174,7 +174,7 @@ Alcance funcional de fase 7: pantalla de **Inicio** (landing minimalista, no das
 - [x] 8.2 Exponer el comando Tauri de apertura de terminal y su error serializable — Depende de: 8.1, 2.4. Aceptación: prueba de contrato cubre éxito y fallo de apertura. Requisitos: opencode-launcher (abrir terminal e informar errores).
 - [ ] 8.3 Agregar el control visible de apertura de terminal con mensaje de error en caso de fallo — Depende de: 8.2, 7.A. Aceptación: prueba de render muestra el control y el mensaje de error; verificación manual confirma la apertura. Requisitos: opencode-launcher (abrir terminal e informar errores).
 - [ ] 8.4 Verificar manualmente en Windows que la terminal abre en el directorio del proyecto y que no se ejecuta ningún comando automáticamente — Depende de: 8.3. Aceptación: checklist manual confirma directorio correcto y terminal sin comandos precargados. Requisitos: opencode-launcher (ejecución manual).
-- [ ] 8.5 Verificar que la apertura de terminal no acceda a repositorios, datos financieros ni SQLite — Depende de: 8.2. Aceptación: revisión del comando y prueba confirman ausencia de dependencias de persistencia. Requisitos: opencode-launcher (sin acceso a datos).
+- [x] 8.5 Verificar que la apertura de terminal no acceda a repositorios, datos financieros ni SQLite — Depende de: 8.2. Aceptación: revisión del comando y prueba confirman ausencia de dependencias de persistencia. Requisitos: opencode-launcher (sin acceso a datos).
 
 ## 9. Pruebas y validaciones
 

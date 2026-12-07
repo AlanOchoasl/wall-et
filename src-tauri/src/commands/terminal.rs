@@ -53,6 +53,26 @@ mod tests {
     }
 
     #[test]
+    fn la_apertura_no_depende_de_la_persistencia_ni_de_datos_financieros() {
+        for source in [
+            include_str!("terminal.rs"),
+            include_str!("../infrastructure/terminal.rs"),
+        ] {
+            let production = source.split("#[cfg(test)]").next().unwrap();
+            for forbidden in [
+                "AppState",
+                "database",
+                "rusqlite",
+                "_repository",
+                "investment",
+                "service",
+            ] {
+                assert!(!production.contains(forbidden), "usa {forbidden}");
+            }
+        }
+    }
+
+    #[test]
     fn directorio_inexistente_informa_la_ruta_sin_abrir_la_terminal() {
         let parent = tempfile::tempdir().unwrap();
         let missing = parent.path().join("no-existe");
