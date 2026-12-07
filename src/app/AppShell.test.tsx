@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../App";
-import { getAppStatus, getMonthlySummary, setTheme } from "../shared/api";
+import { getAnnualSummary, getAppStatus, setTheme } from "../shared/api";
+import type { AnnualSummaryDto } from "../shared/api";
 
 vi.mock("../shared/api", async () => {
   const actual = await vi.importActual<typeof import("../shared/api")>(
@@ -12,7 +13,7 @@ vi.mock("../shared/api", async () => {
   return {
     ...actual,
     getAppStatus: vi.fn(),
-    getMonthlySummary: vi.fn(),
+    getAnnualSummary: vi.fn(),
     setTheme: vi.fn(),
   };
 });
@@ -22,13 +23,24 @@ vi.mock("../features/services/ServicesScreen", () => ({
 }));
 
 const mockedGetAppStatus = vi.mocked(getAppStatus);
-const mockedGetMonthlySummary = vi.mocked(getMonthlySummary);
+const mockedGetAnnualSummary = vi.mocked(getAnnualSummary);
 const mockedSetTheme = vi.mocked(setTheme);
+
+function annualSummary(year: string): AnnualSummaryDto {
+  return {
+    year,
+    serviceTotals: {
+      ars: { totalCost: { minorUnits: "0", currencyCode: "ARS" }, userShare: { numeratorMinor: "0", denominator: "1", currencyCode: "ARS" } },
+      usd: { totalCost: { minorUnits: "0", currencyCode: "USD" }, userShare: { numeratorMinor: "0", denominator: "1", currencyCode: "USD" } },
+    },
+    months: Array.from({ length: 12 }, (_, index) => ({ month: `${year}-${String(index + 1).padStart(2, "0")}`, investments: [] })),
+  };
+}
 
 describe("App shell 7.A", () => {
   beforeEach(() => {
     mockedGetAppStatus.mockReset();
-    mockedGetMonthlySummary.mockReset();
+    mockedGetAnnualSummary.mockReset();
     mockedSetTheme.mockReset();
     mockedGetAppStatus.mockResolvedValue({
       appName: "App de Finanzas",
@@ -37,35 +49,15 @@ describe("App shell 7.A", () => {
       schemaVersion: 1,
       currencyCode: "ARS",
     });
-    mockedGetMonthlySummary.mockResolvedValue({
-      month: "2026-12",
-      serviceTotals: {
-        ars: {
-          totalCost: { minorUnits: "0", currencyCode: "ARS" },
-          userShare: { numeratorMinor: "0", denominator: "1", currencyCode: "ARS" },
-        },
-        usd: {
-          totalCost: { minorUnits: "0", currencyCode: "USD" },
-          userShare: { numeratorMinor: "0", denominator: "1", currencyCode: "USD" },
-        },
-      },
-      investments: [],
-    });
+    mockedGetAnnualSummary.mockImplementation(async (year: string) => annualSummary(year));
   });
 
   it("muestra Inicio como sección inicial con accesos y sin elementos financieros", async () => {
     render(<App initialTheme="dark" />);
 
-    expect(
-      screen.getByRole("heading", { name: "Tu espacio personal de finanzas" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Ir a Suscripciones y servicios" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Ir a Cauciones bursátiles" }),
-    ).toBeInTheDocument();
-
+    expect(screen.getByRole("heading", { name: "Tu espacio personal de finanzas" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ir a Suscripciones y servicios" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ir a Cauciones bursátiles" })).toBeInTheDocument();
     expect(screen.queryByText(/KPI/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/gráfico/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/saldo agregado/i)).not.toBeInTheDocument();
@@ -77,28 +69,17 @@ describe("App shell 7.A", () => {
     const user = userEvent.setup();
     render(<App initialTheme="dark" />);
 
-    const nav = screen.getByRole("navigation", { name: "Navegación principal" });
-    expect(nav).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Inicio" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-
+    expect(screen.getByRole("navigation", { name: "Navegación principal" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Inicio" })).toHaveAttribute("aria-current", "page");
     await user.click(screen.getByRole("button", { name: "Suscripciones y servicios" }));
-    expect(
-      screen.getByRole("button", { name: "Suscripciones y servicios" }),
-    ).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: "Suscripciones y servicios" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByTestId("services-screen")).toBeVisible();
-
     await user.click(screen.getByRole("button", { name: "Cauciones bursátiles" }));
-    expect(
-      screen.getByRole("button", { name: "Cauciones bursátiles" }),
-    ).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: "Cauciones bursátiles" })).toHaveAttribute("aria-current", "page");
   });
 
   it("no muestra Dividir gastos ni OpenCode en la navegación", () => {
     render(<App initialTheme="dark" />);
-
     expect(screen.queryByRole("button", { name: /Dividir gastos/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /OpenCode/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/Dividir gastos/i)).not.toBeInTheDocument();

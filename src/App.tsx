@@ -11,11 +11,7 @@ function applyTheme(theme: ThemePreference): void {
   document.documentElement.dataset.theme = theme;
 }
 
-function currentMonth(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  return `${now.getFullYear()}-${month}`;
-}
+
 
 type AppProps = {
   initialTheme: ThemePreference;
@@ -31,7 +27,6 @@ export function App({ initialTheme }: AppProps) {
   const [activeSection, setActiveSection] = useState<AppSectionId>("inicio");
   const [caucionesVisited, setCaucionesVisited] = useState(false);
   const [caucionesRefreshToken, setCaucionesRefreshToken] = useState(0);
-  const [month] = useState(currentMonth);
 
   useEffect(() => {
     latestTheme.current = theme;
@@ -119,7 +114,6 @@ export function App({ initialTheme }: AppProps) {
       servicios={<ServicesScreen />}
       cauciones={
         <CaucionesScreen
-          month={month}
           refreshToken={caucionesRefreshToken}
           enabled={caucionesVisited}
         />

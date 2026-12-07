@@ -77,4 +77,18 @@ pub trait InvestmentRepository {
         connection: &Connection,
         month: Month,
     ) -> Result<Vec<InvestmentRecord>, DomainError>;
+
+    fn list_by_year_range(
+        &self,
+        connection: &Connection,
+        start_month: Month,
+        end_month: Month,
+    ) -> Result<Vec<InvestmentRecord>, DomainError>;
+
+    fn delete_by_year_range(
+        &self,
+        connection: &Connection,
+        start_month: Month,
+        end_month: Month,
+    ) -> Result<u64, DomainError>;
 }

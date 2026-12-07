@@ -42,7 +42,7 @@ export function AppShell({
           onThemeChange={onThemeChange}
         />
 
-        <main className="app-layout__content">
+        <main className="app-layout__content" id="main-content" tabIndex={-1}>
           {themeError ? (
             <p className="app-layout__theme-error" role="alert">
               {themeError}
@@ -53,6 +53,7 @@ export function AppShell({
             className="app-section"
             hidden={activeSection !== "inicio"}
             aria-hidden={activeSection !== "inicio"}
+            inert={activeSection !== "inicio" ? true : undefined}
           >
             {inicio}
           </div>
@@ -61,6 +62,7 @@ export function AppShell({
             className="app-section"
             hidden={activeSection !== "servicios"}
             aria-hidden={activeSection !== "servicios"}
+            inert={activeSection !== "servicios" ? true : undefined}
           >
             {servicios}
           </div>
@@ -69,6 +71,7 @@ export function AppShell({
             className="app-section"
             hidden={activeSection !== "cauciones"}
             aria-hidden={activeSection !== "cauciones"}
+            inert={activeSection !== "cauciones" ? true : undefined}
           >
             {cauciones}
           </div>

@@ -1,4 +1,28 @@
-﻿:root {
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("./assets/fonts/plus-jakarta-sans/PlusJakartaSans-Variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./assets/fonts/jetbrains-mono/JetBrainsMonoNL-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./assets/fonts/jetbrains-mono/JetBrainsMonoNL-Medium.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+:root {
   /* Typography */
   --font-ui: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
@@ -459,6 +483,22 @@ body {
   color: var(--color-text-primary);
 }
 
+
+.services-screen__title-block,
+.investments-screen__title-block { display: grid; gap: var(--space-1); }
+.services-screen__header h2,
+.investments-screen__header h2 { margin: 0; font-size: clamp(24px, 3vw, 32px); line-height: var(--line-height-tight); font-weight: var(--font-weight-semibold); }
+.investments-screen__header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+.investments-screen__actions { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.investments-screen__feedback { display: grid; gap: var(--space-2); }
+.feedback { margin: 0; color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.feedback--status { color: var(--color-status-success); }
+.feedback--error { color: var(--color-status-error); }
+.investments-screen label { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.investments-screen select { min-height: var(--control-height-compact); margin-left: var(--space-2); padding: var(--space-1) var(--space-3); border: 1px solid var(--color-input-border); border-radius: var(--radius-md); background: var(--color-input-bg); color: var(--color-input-text); font: inherit; }
+.investments-screen select:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; box-shadow: 0 0 0 4px var(--color-focus-ring); }
+.investments-table__empty { color: var(--color-text-muted); font-style: italic; }
+.investments-table__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .service-totals p {
   margin: 0;
 }
@@ -560,6 +600,12 @@ body {
   background: var(--color-row-hover);
 }
 
+.services-table th[scope="row"],
+.investments-table th[scope="row"] {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
 .services-table__number,
 .investments-table__number {
   text-align: right;
@@ -572,9 +618,10 @@ body {
 
 .services-screen__header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-4);
+  flex-wrap: wrap;
 }
 
 .services-view-switch {
@@ -713,6 +760,12 @@ body {
   color: var(--color-text-secondary);
 }
 
+.field__hint {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
 .field input,
 .field select,
 .field textarea {
@@ -768,7 +821,10 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .button {
-    transition: none;
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

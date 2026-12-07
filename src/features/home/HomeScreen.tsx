@@ -41,10 +41,10 @@ export function HomeScreen({
         </div>
       </div>
 
-      <section className="panel home-screen__status" aria-label="Estado de la aplicación">
+      <section className="panel home-screen__status" aria-label="Estado de la aplicación" aria-busy={!status && !statusError ? "true" : undefined}>
         <h3 className="home-screen__status-title">Estado de la aplicación</h3>
 
-        {statusError ? <p role="alert">{statusError}</p> : null}
+        {statusError ? <p className="feedback feedback--error" role="alert">{statusError}</p> : null}
 
         {status ? (
           <dl className="app-status">
@@ -56,8 +56,8 @@ export function HomeScreen({
               <dt>Base de datos</dt>
               <dd>
                 {status.databaseReady
-                  ? `lista (esquema ${status.schemaVersion})`
-                  : "no disponible"}
+                  ? `Lista (esquema ${status.schemaVersion})`
+                  : "No disponible"}
               </dd>
             </div>
             <div>
@@ -67,7 +67,7 @@ export function HomeScreen({
           </dl>
         ) : null}
 
-        {!status && !statusError ? <p>Cargando estado…</p> : null}
+        {!status && !statusError ? <p className="feedback feedback--status" role="status">Cargando estado…</p> : null}
       </section>
     </section>
   );

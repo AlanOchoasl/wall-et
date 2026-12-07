@@ -1,4 +1,4 @@
-﻿pub mod application;
+pub mod application;
 pub mod commands;
 pub mod domain;
 pub mod infrastructure;
@@ -44,6 +44,9 @@ pub fn run() {
             commands::investments::update_investment,
             commands::investments::list_investments_by_month,
             commands::investments::get_monthly_summary,
+            commands::investments::get_annual_summary,
+            commands::investments::clear_annual_investments,
+            commands::investments::export_annual_summary,
             commands::settings::get_theme,
             commands::settings::set_theme
         ])

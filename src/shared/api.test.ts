@@ -1,11 +1,14 @@
-﻿import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 
 import {
   createInvestment,
   createService,
   deleteService,
+  clearAnnualInvestments,
+  exportAnnualSummary,
   freezeService,
+  getAnnualSummary,
   getMonthlySummary,
   getServiceTotals,
   getTheme,
@@ -315,7 +318,6 @@ describe("inversiones API", () => {
   };
 
   const updateInput: UpdateInvestmentInputDto = {
-    month: "2026-04",
     capital: "730,00",
     tna: "100",
     termDays: "365",
@@ -390,6 +392,43 @@ describe("inversiones API", () => {
     await expect(getMonthlySummary("2026-03")).resolves.toEqual(summary);
     expect(mockedInvoke).toHaveBeenCalledWith("get_monthly_summary", {
       month: "2026-03",
+    });
+  });
+
+  it("getAnnualSummary invoca get_annual_summary y conserva el contrato", async () => {
+    const summary = {
+      year: "2026",
+      serviceTotals,
+      months: Array.from({ length: 12 }, (_, index) => ({
+        month: `2026-${String(index + 1).padStart(2, "0")}`,
+        investments: index === 2 ? [investmentRecord] : [],
+      })),
+    };
+    mockedInvoke.mockResolvedValue(summary);
+
+    await expect(getAnnualSummary("2026")).resolves.toEqual(summary);
+    expect(mockedInvoke).toHaveBeenCalledWith("get_annual_summary", {
+      year: "2026",
+    });
+  });
+
+  it("exportAnnualSummary invoca el comando y conserva cancelación", async () => {
+    mockedInvoke.mockResolvedValue({ outcome: "cancelled" });
+
+    await expect(exportAnnualSummary("2026")).resolves.toEqual({
+      outcome: "cancelled",
+    });
+    expect(mockedInvoke).toHaveBeenCalledWith("export_annual_summary", {
+      year: "2026",
+    });
+  });
+
+  it("clearAnnualInvestments invoca el comando y devuelve la cantidad eliminada", async () => {
+    mockedInvoke.mockResolvedValue(3);
+
+    await expect(clearAnnualInvestments("2026")).resolves.toBe(3);
+    expect(mockedInvoke).toHaveBeenCalledWith("clear_annual_investments", {
+      year: "2026",
     });
   });
 
