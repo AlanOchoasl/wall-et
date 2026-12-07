@@ -18,7 +18,11 @@ import {
   openTerminal,
   reactivateService,
   setTheme,
+  getFeeRates,
+  previewInvestment,
+  setFeeRates,
   updateInvestment,
+  type ExactMoneyDto,
   updateService,
   type CreateInvestmentInputDto,
   type CreateServiceInputDto,
@@ -248,6 +252,13 @@ describe("servicios API", () => {
 });
 
 describe("inversiones API", () => {
+  const exact = (minor: string): ExactMoneyDto => ({
+    numeratorMinor: minor,
+    denominator: "1",
+    roundedMinor: minor,
+    currencyCode: "ARS",
+  });
+
   const investmentRecord: InvestmentSummaryDto = {
     record: {
       id: "00000000-0000-4000-8000-000000000001",
@@ -267,60 +278,10 @@ describe("inversiones API", () => {
         roundedMinor: "10000",
         currencyCode: "ARS",
       },
-      grossYield: {
-        definitive: {
-          status: "no_disponible",
-          reason: "pending_gross_yield_formula",
-          value: null,
-        },
-        provisional: {
-          status: "provisional",
-          reason: "approved_demo_pv01",
-          value: {
-            numeratorMinor: "36500",
-            denominator: "1",
-            roundedMinor: "36500",
-            currencyCode: "ARS",
-          },
-        },
-      },
-      netYield: {
-        definitive: {
-          status: "no_disponible",
-          reason: "pending_net_yield_treatment",
-          value: null,
-        },
-        provisional: {
-          status: "provisional",
-          reason: "approved_demo_pv02",
-          value: {
-            numeratorMinor: "30000",
-            denominator: "1",
-            roundedMinor: "30000",
-            currencyCode: "ARS",
-          },
-        },
-      },
-      coverage: {
-        definitive: {
-          status: "no_disponible",
-          reason: "pending_net_yield",
-          value: null,
-        },
-        provisional: {
-          status: "provisional",
-          reason: "approved_demo_pv03",
-          value: {
-            outcome: "deficit",
-            amount: {
-              numeratorMinor: "5000",
-              denominator: "1",
-              roundedMinor: "5000",
-              currencyCode: "ARS",
-            },
-          },
-        },
-      },
+      grossYield: exact("36500"),
+      costs: exact("6500"),
+      netYield: exact("30000"),
+      coverage: { outcome: "deficit", amount: exact("5000") },
     },
   };
 
@@ -462,6 +423,26 @@ describe("inversiones API", () => {
       code: "validation",
       message: "La moneda debe ser ARS o USD.",
       field: "currencyCode",
+    });
+  });
+
+  it("vista previa y tarifas invocan sus comandos", async () => {
+    const rates = { commission: "1,8", marketFee: "0,045", vat: "21" };
+    mockedInvoke.mockResolvedValue({});
+
+    await previewInvestment(null, createInput);
+    expect(mockedInvoke).toHaveBeenLastCalledWith("preview_investment", {
+      id: null,
+      input: createInput,
+    });
+    await getFeeRates("USD");
+    expect(mockedInvoke).toHaveBeenLastCalledWith("get_fee_rates", {
+      currencyCode: "USD",
+    });
+    await setFeeRates("ARS", rates);
+    expect(mockedInvoke).toHaveBeenLastCalledWith("set_fee_rates", {
+      currencyCode: "ARS",
+      rates,
     });
   });
 });

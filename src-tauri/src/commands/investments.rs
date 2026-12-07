@@ -4,8 +4,9 @@ use tauri::State;
 use crate::AppState;
 use crate::application::error::AppError;
 use crate::application::investment_dtos::{
-    AnnualSummaryDto, CreateInvestmentInputDto, ExportAnnualSummaryResultDto, InvestmentSummaryDto,
-    MonthlySummaryDto, UpdateInvestmentInputDto, parse_investment_id,
+    AnnualSummaryDto, CreateInvestmentInputDto, CurrentFeeRatesDto, ExportAnnualSummaryResultDto,
+    FeeRatesDto, InvestmentPreviewDto, InvestmentSummaryDto, MonthlySummaryDto,
+    UpdateInvestmentInputDto, parse_currency_code, parse_investment_id,
 };
 use crate::application::investment_pdf::AnnualDocument;
 use crate::application::investment_queries;
@@ -13,6 +14,7 @@ use crate::application::investment_repository::{InvestmentId, InvestmentReposito
 use crate::application::investment_use_cases::{CreateInvestmentInput, UpdateInvestmentInput};
 use crate::application::service_repository::ServiceRepository;
 use crate::domain::error::DomainError;
+use crate::domain::fee_rates::FeeRates;
 use crate::infrastructure::database;
 use crate::infrastructure::investment_repository::SqliteInvestmentRepository;
 use crate::infrastructure::pdf_renderer;
@@ -74,6 +76,47 @@ where
     .map_err(map_investment_error)?;
 
     InvestmentSummaryDto::try_from(&details).map_err(map_investment_error)
+}
+
+fn preview_investment_with<I>(
+    connection: &Connection,
+    investment_repository: &I,
+    id: Option<InvestmentId>,
+    dto: CreateInvestmentInputDto,
+) -> Result<InvestmentPreviewDto, AppError>
+where
+    I: InvestmentRepository + ?Sized,
+{
+    let input = CreateInvestmentInput::try_from(dto).map_err(map_investment_error)?;
+    investment_queries::preview_investment(connection, investment_repository, id, input)
+        .map(|preview| InvestmentPreviewDto::from(&preview))
+        .map_err(map_investment_error)
+}
+
+fn get_fee_rates_with<I>(
+    connection: &Connection,
+    repository: &I,
+    currency_code: &str,
+) -> Result<CurrentFeeRatesDto, AppError>
+where
+    I: InvestmentRepository + ?Sized,
+{
+    let currency = parse_currency_code(currency_code)?;
+    Ok(repository.fee_rates(connection, currency)?.into())
+}
+
+fn set_fee_rates_with<I>(
+    connection: &Connection,
+    repository: &I,
+    currency_code: &str,
+    rates: FeeRatesDto,
+) -> Result<CurrentFeeRatesDto, AppError>
+where
+    I: InvestmentRepository + ?Sized,
+{
+    let currency = parse_currency_code(currency_code)?;
+    repository.set_fee_rates(connection, currency, FeeRates::try_from(rates)?)?;
+    Ok(repository.fee_rates(connection, currency)?.into())
 }
 
 fn list_investments_by_month_with<S, I>(
@@ -172,6 +215,36 @@ pub fn update_investment(
         id,
         input,
     )
+}
+
+#[tauri::command]
+pub fn preview_investment(
+    state: State<'_, AppState>,
+    id: Option<String>,
+    input: CreateInvestmentInputDto,
+) -> Result<InvestmentPreviewDto, AppError> {
+    let id = id.as_deref().map(parse_id).transpose()?;
+    let connection = database::open(&state.database_path)?;
+    preview_investment_with(&connection, &INVESTMENT_REPOSITORY, id, input)
+}
+
+#[tauri::command]
+pub fn get_fee_rates(
+    state: State<'_, AppState>,
+    currency_code: String,
+) -> Result<CurrentFeeRatesDto, AppError> {
+    let connection = database::open(&state.database_path)?;
+    get_fee_rates_with(&connection, &INVESTMENT_REPOSITORY, &currency_code)
+}
+
+#[tauri::command]
+pub fn set_fee_rates(
+    state: State<'_, AppState>,
+    currency_code: String,
+    rates: FeeRatesDto,
+) -> Result<CurrentFeeRatesDto, AppError> {
+    let connection = database::open(&state.database_path)?;
+    set_fee_rates_with(&connection, &INVESTMENT_REPOSITORY, &currency_code, rates)
 }
 
 #[tauri::command]
@@ -291,9 +364,7 @@ mod tests {
     use tempfile::TempDir;
 
     use super::*;
-    use crate::application::investment_dtos::{
-        CalculationReasonDto, CalculationStatusDto, CoverageOutcomeDto,
-    };
+    use crate::application::investment_dtos::CoverageOutcomeDto;
     use crate::application::investment_repository::InvestmentRecord;
     use crate::application::service_repository::{ServiceId, ServiceRecord};
     use crate::application::service_use_cases::{
@@ -313,6 +384,24 @@ mod tests {
     }
 
     impl InvestmentRepository for FailingInvestmentRepository {
+        fn fee_rates(
+            &self,
+            _connection: &Connection,
+            _currency: Currency,
+        ) -> Result<crate::application::investment_repository::CurrentFeeRates, DomainError>
+        {
+            Err(Self::error())
+        }
+
+        fn set_fee_rates(
+            &self,
+            _connection: &Connection,
+            _currency: Currency,
+            _rates: crate::domain::fee_rates::FeeRates,
+        ) -> Result<(), DomainError> {
+            Err(Self::error())
+        }
+
         fn insert(
             &self,
             _connection: &Connection,
@@ -493,7 +582,7 @@ mod tests {
             capital: capital.to_owned(),
             tna: tna.to_owned(),
             term_days: term_days.to_owned(),
-            taxes: taxes.to_owned(),
+            taxes: Some(taxes.to_owned()),
         }
     }
 
@@ -649,63 +738,18 @@ mod tests {
         assert_eq!(summary.record.capital.minor_units, "36500");
         assert_eq!(summary.record.tna, "100,00");
         assert_eq!(summary.record.term_days, 365);
-        assert_eq!(summary.record.taxes.minor_units, "6500");
+        assert_eq!(summary.record.taxes.as_ref().unwrap().minor_units, "6500");
         assert_eq!(summary.derived.monthly_expenses.numerator_minor, "10000");
         assert_eq!(summary.derived.monthly_expenses.denominator, "1");
 
-        assert_eq!(
-            summary.derived.gross_yield.definitive.status,
-            CalculationStatusDto::NoDisponible
-        );
-        assert_eq!(
-            summary.derived.gross_yield.definitive.reason,
-            Some(CalculationReasonDto::PendingGrossYieldFormula)
-        );
-        assert!(summary.derived.gross_yield.definitive.value.is_none());
-        assert_eq!(
-            summary.derived.gross_yield.provisional.status,
-            CalculationStatusDto::Provisional
-        );
-        assert_eq!(
-            summary.derived.gross_yield.provisional.reason,
-            Some(CalculationReasonDto::ApprovedDemoPv01)
-        );
-        let gross = summary
-            .derived
-            .gross_yield
-            .provisional
-            .value
-            .as_ref()
-            .unwrap();
+        let gross = &summary.derived.gross_yield;
         assert_eq!(gross.numerator_minor, "36500");
         assert_eq!(gross.denominator, "1");
 
-        let net = summary
-            .derived
-            .net_yield
-            .provisional
-            .value
-            .as_ref()
-            .unwrap();
+        let net = &summary.derived.net_yield;
         assert_eq!(net.numerator_minor, "30000");
-        assert_eq!(
-            summary.derived.net_yield.definitive.reason,
-            Some(CalculationReasonDto::PendingNetYieldTreatment)
-        );
 
-        assert_eq!(
-            summary.derived.coverage.definitive.status,
-            CalculationStatusDto::NoDisponible
-        );
-        assert!(summary.derived.coverage.definitive.value.is_none());
-        assert_eq!(
-            summary.derived.coverage.provisional.status,
-            CalculationStatusDto::Provisional
-        );
-        assert_eq!(
-            summary.derived.coverage.provisional.value,
-            Some(CoverageOutcomeDto::Covered)
-        );
+        assert_eq!(summary.derived.coverage, CoverageOutcomeDto::Covered);
     }
 
     #[test]
@@ -729,28 +773,8 @@ mod tests {
         assert_eq!(updated.record.currency_code, "USD");
         assert_eq!(updated.record.month, "2026-03");
         assert_eq!(updated.record.capital.minor_units, "73000");
-        assert_eq!(
-            updated
-                .derived
-                .gross_yield
-                .provisional
-                .value
-                .as_ref()
-                .unwrap()
-                .numerator_minor,
-            "73000"
-        );
-        assert_eq!(
-            updated
-                .derived
-                .net_yield
-                .provisional
-                .value
-                .as_ref()
-                .unwrap()
-                .numerator_minor,
-            "66500"
-        );
+        assert_eq!(updated.derived.gross_yield.numerator_minor, "73000");
+        assert_eq!(updated.derived.net_yield.numerator_minor, "66500");
     }
 
     #[test]
@@ -783,11 +807,6 @@ mod tests {
             vec![first.record.id, second.record.id]
         );
         assert!(records.iter().all(|item| item.record.month == "2026-03"));
-        assert!(
-            records
-                .iter()
-                .all(|item| item.derived.gross_yield.provisional.value.is_some())
-        );
     }
 
     #[test]
@@ -880,7 +899,7 @@ mod tests {
         assert_eq!(updated.record.capital.minor_units, "20000");
         assert_eq!(updated.record.tna, "30,00");
         assert_eq!(updated.record.term_days, 45);
-        assert_eq!(updated.record.taxes.minor_units, "1000");
+        assert_eq!(updated.record.taxes.as_ref().unwrap().minor_units, "1000");
 
         let loaded = list_unique_summary(&path);
         assert_eq!(loaded.record.month, "2026-03");
@@ -1072,84 +1091,20 @@ mod tests {
         }
     }
 
-    fn assert_common_routes(summary: &InvestmentSummaryDto) {
+    fn assert_yields(summary: &InvestmentSummaryDto) {
         assert_eq!(summary.record.month, "2026-03");
         assert_eq!(summary.record.currency_code, "ARS");
         assert_eq!(summary.record.capital.minor_units, "36500");
 
-        assert_eq!(
-            summary.derived.gross_yield.definitive.status,
-            CalculationStatusDto::NoDisponible
-        );
-        assert_eq!(
-            summary.derived.gross_yield.definitive.reason,
-            Some(CalculationReasonDto::PendingGrossYieldFormula)
-        );
-        assert!(summary.derived.gross_yield.definitive.value.is_none());
-        assert_eq!(
-            summary.derived.gross_yield.provisional.status,
-            CalculationStatusDto::Provisional
-        );
-        assert_eq!(
-            summary.derived.gross_yield.provisional.reason,
-            Some(CalculationReasonDto::ApprovedDemoPv01)
-        );
-        let gross = summary
-            .derived
-            .gross_yield
-            .provisional
-            .value
-            .as_ref()
-            .unwrap();
+        let gross = &summary.derived.gross_yield;
         assert_eq!(gross.numerator_minor, "36500");
         assert_eq!(gross.denominator, "1");
         assert_eq!(gross.currency_code, "ARS");
 
-        assert_eq!(
-            summary.derived.net_yield.definitive.status,
-            CalculationStatusDto::NoDisponible
-        );
-        assert_eq!(
-            summary.derived.net_yield.definitive.reason,
-            Some(CalculationReasonDto::PendingNetYieldTreatment)
-        );
-        assert!(summary.derived.net_yield.definitive.value.is_none());
-        assert_eq!(
-            summary.derived.net_yield.provisional.status,
-            CalculationStatusDto::Provisional
-        );
-        assert_eq!(
-            summary.derived.net_yield.provisional.reason,
-            Some(CalculationReasonDto::ApprovedDemoPv02)
-        );
-        let net = summary
-            .derived
-            .net_yield
-            .provisional
-            .value
-            .as_ref()
-            .unwrap();
+        let net = &summary.derived.net_yield;
         assert_eq!(net.numerator_minor, "30000");
         assert_eq!(net.denominator, "1");
         assert_eq!(net.currency_code, "ARS");
-
-        assert_eq!(
-            summary.derived.coverage.definitive.status,
-            CalculationStatusDto::NoDisponible
-        );
-        assert_eq!(
-            summary.derived.coverage.definitive.reason,
-            Some(CalculationReasonDto::PendingNetYield)
-        );
-        assert!(summary.derived.coverage.definitive.value.is_none());
-        assert_eq!(
-            summary.derived.coverage.provisional.status,
-            CalculationStatusDto::Provisional
-        );
-        assert_eq!(
-            summary.derived.coverage.provisional.reason,
-            Some(CalculationReasonDto::ApprovedDemoPv03)
-        );
     }
 
     fn assert_expenses(summary: &InvestmentSummaryDto, numerator: &str, denominator: &str) {
@@ -1160,8 +1115,8 @@ mod tests {
     }
 
     fn assert_deficit(summary: &InvestmentSummaryDto, numerator: &str, denominator: &str) {
-        match &summary.derived.coverage.provisional.value {
-            Some(CoverageOutcomeDto::Deficit { amount }) => {
+        match &summary.derived.coverage {
+            CoverageOutcomeDto::Deficit { amount } => {
                 assert_eq!(amount.numerator_minor, numerator);
                 assert_eq!(amount.denominator, denominator);
                 assert_eq!(amount.currency_code, "ARS");
@@ -1212,43 +1167,37 @@ mod tests {
 
         let main_service = create_service_at(&path, "Principal", Currency::Ars, "100,00", 1);
         let summary = list_unique_summary(&path);
-        assert_common_routes(&summary);
+        assert_yields(&summary);
         assert_expenses(&summary, "10000", "1");
-        assert_eq!(
-            summary.derived.coverage.provisional.value,
-            Some(CoverageOutcomeDto::Covered)
-        );
+        assert_eq!(summary.derived.coverage, CoverageOutcomeDto::Covered);
 
         update_service_at(&path, main_service.id(), "Principal", "1000,00", 3);
         let summary = list_unique_summary(&path);
-        assert_common_routes(&summary);
+        assert_yields(&summary);
         assert_expenses(&summary, "100000", "3");
         assert_deficit(&summary, "10000", "3");
 
         let auxiliary_service = create_service_at(&path, "Auxiliar", Currency::Ars, "50,00", 1);
         let summary = list_unique_summary(&path);
-        assert_common_routes(&summary);
+        assert_yields(&summary);
         assert_expenses(&summary, "115000", "3");
         assert_deficit(&summary, "25000", "3");
 
         delete_service_at(&path, auxiliary_service.id());
         let summary = list_unique_summary(&path);
-        assert_common_routes(&summary);
+        assert_yields(&summary);
         assert_expenses(&summary, "100000", "3");
         assert_deficit(&summary, "10000", "3");
 
         freeze_service_at(&path, main_service.id());
         let summary = list_unique_summary(&path);
-        assert_common_routes(&summary);
+        assert_yields(&summary);
         assert_expenses(&summary, "0", "1");
-        assert_eq!(
-            summary.derived.coverage.provisional.value,
-            Some(CoverageOutcomeDto::ZeroExpenses)
-        );
+        assert_eq!(summary.derived.coverage, CoverageOutcomeDto::ZeroExpenses);
 
         reactivate_service_at(&path, main_service.id());
         let summary = list_unique_summary(&path);
-        assert_common_routes(&summary);
+        assert_yields(&summary);
         assert_expenses(&summary, "100000", "3");
         assert_deficit(&summary, "10000", "3");
 
@@ -1333,46 +1282,6 @@ mod tests {
         assert_eq!(usd.derived.monthly_expenses.numerator_minor, "1000");
         assert_eq!(usd.derived.monthly_expenses.denominator, "1");
         assert_eq!(usd.derived.monthly_expenses.currency_code, "USD");
-
-        for investment in &summary.investments {
-            assert_eq!(
-                investment.derived.gross_yield.definitive.status,
-                CalculationStatusDto::NoDisponible
-            );
-            assert_eq!(
-                investment.derived.gross_yield.provisional.status,
-                CalculationStatusDto::Provisional
-            );
-            assert_eq!(
-                investment.derived.gross_yield.provisional.reason,
-                Some(CalculationReasonDto::ApprovedDemoPv01)
-            );
-            assert_eq!(
-                investment.derived.net_yield.definitive.status,
-                CalculationStatusDto::NoDisponible
-            );
-            assert_eq!(
-                investment.derived.net_yield.provisional.status,
-                CalculationStatusDto::Provisional
-            );
-            assert_eq!(
-                investment.derived.net_yield.provisional.reason,
-                Some(CalculationReasonDto::ApprovedDemoPv02)
-            );
-            assert_eq!(
-                investment.derived.coverage.definitive.status,
-                CalculationStatusDto::NoDisponible
-            );
-            assert_eq!(
-                investment.derived.coverage.provisional.status,
-                CalculationStatusDto::Provisional
-            );
-            assert_eq!(
-                investment.derived.coverage.provisional.reason,
-                Some(CalculationReasonDto::ApprovedDemoPv03)
-            );
-            assert!(investment.derived.coverage.provisional.value.is_some());
-        }
     }
 
     #[test]
@@ -1718,8 +1627,8 @@ mod tests {
             .unwrap();
 
             let derived = list_unique_summary(&path).derived;
-            let gross_yield = derived.gross_yield.provisional.value.unwrap();
-            let net_yield = derived.net_yield.provisional.value.unwrap();
+            let gross_yield = derived.gross_yield;
+            let net_yield = derived.net_yield;
             assert_eq!(gross_yield.numerator_minor, gross);
             assert_eq!(gross_yield.denominator, "1");
             assert_eq!(net_yield.numerator_minor, net);
@@ -1734,5 +1643,166 @@ mod tests {
         )
         .unwrap();
         assert_eq!(list_unique_summary(&path).derived, original.derived);
+    }
+
+    fn automatic_input(currency_code: &str) -> CreateInvestmentInputDto {
+        CreateInvestmentInputDto {
+            taxes: None,
+            ..create_input("2026-03", currency_code, "2500000", "24,5", "34", "0")
+        }
+    }
+
+    fn rates(commission: &str) -> FeeRatesDto {
+        FeeRatesDto {
+            commission: commission.to_owned(),
+            market_fee: "0,045".to_owned(),
+            vat: "21".to_owned(),
+        }
+    }
+
+    fn preview_at(
+        path: &Path,
+        id: Option<&str>,
+        input: CreateInvestmentInputDto,
+    ) -> InvestmentPreviewDto {
+        let id = id.map(|id| parse_id(id).unwrap());
+        preview_investment_with(
+            &database::open(path).unwrap(),
+            &INVESTMENT_REPOSITORY,
+            id,
+            input,
+        )
+        .unwrap()
+    }
+
+    fn set_rates_at(
+        path: &Path,
+        currency: &str,
+        rates: FeeRatesDto,
+    ) -> Result<CurrentFeeRatesDto, AppError> {
+        set_fee_rates_with(
+            &database::open(path).unwrap(),
+            &INVESTMENT_REPOSITORY,
+            currency,
+            rates,
+        )
+    }
+
+    #[test]
+    fn vista_previa_muestra_el_desglose_sin_guardar_y_coincide_con_el_alta() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = database_path(&directory);
+
+        let preview = preview_at(&path, None, automatic_input("ARS"));
+        let breakdown = preview.breakdown.unwrap();
+
+        assert_eq!(breakdown.rates.commission, "1,80");
+        assert_eq!(breakdown.rates.market_fee, "0,045");
+        assert_eq!(breakdown.rates.vat, "21,00");
+        assert_eq!(breakdown.commission.rounded_minor, "419178");
+        assert_eq!(preview.costs.rounded_minor, "559804");
+        assert_eq!(preview.total_received.rounded_minor, "255145675");
+        assert_eq!(preview.net_tna.as_deref(), Some("22,10"));
+        assert!(list_at(&path, "2026-03").unwrap().is_empty());
+
+        let created = create_at(&path, automatic_input("ARS")).unwrap();
+        assert!(created.record.taxes.is_none());
+        assert_eq!(created.derived.costs, preview.costs);
+        assert_eq!(created.derived.net_yield, preview.net_yield);
+        assert_eq!(list_unique_summary(&path), created);
+    }
+
+    #[test]
+    fn cambiar_tarifas_afecta_solo_a_las_cauciones_nuevas() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = database_path(&directory);
+        let old = create_at(&path, automatic_input("ARS")).unwrap();
+
+        let saved = set_rates_at(&path, "ARS", rates("3,6")).unwrap();
+        assert_eq!(saved.rates.commission, "3,60");
+        assert_eq!(list_unique_summary(&path), old);
+
+        let mut doubled = automatic_input("ARS");
+        doubled.capital = "5000000".to_owned();
+        let edited_preview = preview_at(&path, Some(&old.record.id), doubled.clone());
+        assert_eq!(edited_preview.breakdown.unwrap().rates.commission, "1,80");
+
+        let new_preview = preview_at(&path, None, automatic_input("ARS"));
+        assert_eq!(
+            new_preview.breakdown.unwrap().commission.rounded_minor,
+            "838356"
+        );
+
+        let edited = update_at(
+            &path,
+            &old.record.id,
+            UpdateInvestmentInputDto {
+                capital: doubled.capital,
+                tna: doubled.tna,
+                term_days: doubled.term_days,
+                taxes: None,
+            },
+        )
+        .unwrap();
+        assert_eq!(edited.derived.costs.rounded_minor, "1119608");
+    }
+
+    #[test]
+    fn ajustar_el_costo_y_volver_al_calculado_conserva_las_tarifas_originales() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = database_path(&directory);
+        let created = create_at(&path, automatic_input("ARS")).unwrap();
+        set_rates_at(&path, "ARS", rates("9")).unwrap();
+
+        let adjusted = update_at(
+            &path,
+            &created.record.id,
+            update_input("2500000", "24,5", "34", "5598,05"),
+        )
+        .unwrap();
+        assert_eq!(
+            adjusted.record.taxes.as_ref().unwrap().minor_units,
+            "559805"
+        );
+        assert_eq!(adjusted.derived.costs.rounded_minor, "559805");
+
+        let restored = update_at(
+            &path,
+            &created.record.id,
+            UpdateInvestmentInputDto {
+                taxes: None,
+                ..update_input("2500000", "24,5", "34", "0")
+            },
+        )
+        .unwrap();
+        assert_eq!(restored.derived.costs, created.derived.costs);
+    }
+
+    #[test]
+    fn tarifas_por_moneda_se_verifican_al_guardarlas_y_validan_campos() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = database_path(&directory);
+        let get = |currency: &str| {
+            get_fee_rates_with(
+                &database::open(&path).unwrap(),
+                &INVESTMENT_REPOSITORY,
+                currency,
+            )
+        };
+
+        assert!(get("ARS").unwrap().verified);
+        assert!(!get("USD").unwrap().verified);
+        assert_eq!(get("USD").unwrap().rates.commission, "0,40");
+
+        let error = set_rates_at(&path, "USD", rates("-1")).unwrap_err();
+        assert_eq!(error.field.as_deref(), Some("commission"));
+        assert!(!get("USD").unwrap().verified);
+
+        assert!(set_rates_at(&path, "USD", rates("0,5")).unwrap().verified);
+        assert_eq!(get("ARS").unwrap().rates.commission, "1,80");
+        assert_eq!(
+            get("EUR").unwrap_err().field.as_deref(),
+            Some("currencyCode")
+        );
     }
 }

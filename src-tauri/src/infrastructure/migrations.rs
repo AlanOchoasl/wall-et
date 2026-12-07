@@ -9,10 +9,16 @@ pub struct Migration {
     pub sql: &'static str,
 }
 
-pub const MIGRATIONS: &[Migration] = &[Migration {
-    version: 1,
-    sql: include_str!("migrations/0001_initial.sql"),
-}];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration {
+        version: 1,
+        sql: include_str!("migrations/0001_initial.sql"),
+    },
+    Migration {
+        version: 2,
+        sql: include_str!("migrations/0002_fee_rates.sql"),
+    },
+];
 
 pub fn latest_version() -> i64 {
     MIGRATIONS
@@ -78,6 +84,11 @@ fn is_applied(connection: &Connection, version: i64) -> Result<bool, DomainError
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::application::investment_repository::InvestmentRepository;
+    use crate::domain::fee_rates::FeeRates;
+    use crate::domain::investment::Month;
+    use crate::domain::money::Currency;
+    use crate::infrastructure::investment_repository::SqliteInvestmentRepository;
 
     #[test]
     fn aplicar_migraciones_dos_veces_no_duplica_ni_falla() {
@@ -111,6 +122,40 @@ mod tests {
                 .unwrap();
 
             assert!(exists, "falta la tabla {table}");
+        }
+    }
+
+    #[test]
+    fn migrar_desde_la_version_1_conserva_cauciones_y_siembra_tarifas() {
+        let mut connection = Connection::open_in_memory().unwrap();
+        connection
+            .execute_batch(&format!(
+                "{}
+                CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);
+                INSERT INTO schema_migrations VALUES (1, 'antes');
+                INSERT INTO investment VALUES (
+                    '00000000-0000-4000-8000-000000000000', '2026-03', 250000000, 'ARS', 2450, 34,
+                    559805, '2026-03-01T00:00:00.000Z', '2026-03-01T00:00:00.000Z'
+                );",
+                MIGRATIONS[0].sql
+            ))
+            .unwrap();
+
+        apply(&mut connection).unwrap();
+
+        let records = SqliteInvestmentRepository
+            .list_by_month(&connection, Month::parse("2026-03").unwrap())
+            .unwrap();
+        let costs = records[0].investment().costs();
+        assert_eq!(costs.manual_amount().unwrap().minor_units(), 559_805);
+        assert!(costs.rates().is_none());
+
+        for (currency, verified) in [(Currency::Ars, true), (Currency::Usd, false)] {
+            let current = SqliteInvestmentRepository
+                .fee_rates(&connection, currency)
+                .unwrap();
+            assert_eq!(current.rates, FeeRates::default_for(currency));
+            assert_eq!(current.verified, verified);
         }
     }
 }

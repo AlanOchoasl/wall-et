@@ -2,7 +2,7 @@
 //!
 //! Define qué contiene el documento; no conoce fuentes, páginas ni medidas.
 
-use crate::application::investment_queries::{AnnualSummary, FinancialResults, InvestmentDetails};
+use crate::application::investment_queries::{AnnualSummary, InvestmentDetails};
 use crate::domain::calculations::Coverage;
 use crate::domain::money::{ExactMoney, Money};
 
@@ -61,19 +61,10 @@ fn investment_row(details: &InvestmentDetails) -> Row {
         vec![format_money(investment.capital())],
         vec![format!("{},{:02} %", tna / 100, tna % 100)],
         vec![format!("{} días", investment.term_days())],
-        format_routes(&derived.gross_yield, format_exact),
+        vec![format_exact(&derived.gross_yield)],
         vec![format_exact(&derived.monthly_expenses)],
-        format_routes(&derived.net_yield, format_exact),
-        format_routes(&derived.coverage, format_coverage),
-    ]
-}
-
-fn format_routes<T>(results: &FinancialResults<T>, format_value: fn(&T) -> String) -> Cell {
-    let text = |value: Option<&T>| value.map_or_else(|| "no disponible".to_owned(), format_value);
-
-    vec![
-        format!("Definitivo: {}", text(results.definitive.value())),
-        format!("Provisional: {}", text(results.provisional.value())),
+        vec![format_exact(&derived.net_yield)],
+        vec![format_coverage(&derived.coverage)],
     ]
 }
 
@@ -208,19 +199,10 @@ mod tests {
                 vec!["ARS 1000,00".to_owned()],
                 vec!["30,00 %".to_owned()],
                 vec!["365 días".to_owned()],
-                vec![
-                    "Definitivo: no disponible".to_owned(),
-                    "Provisional: ARS 300,00".to_owned()
-                ],
+                vec!["ARS 300,00".to_owned()],
                 vec!["ARS 33,33".to_owned()],
-                vec![
-                    "Definitivo: no disponible".to_owned(),
-                    "Provisional: ARS 250,00".to_owned()
-                ],
-                vec![
-                    "Definitivo: no disponible".to_owned(),
-                    "Provisional: Cubierto".to_owned()
-                ],
+                vec!["ARS 250,00".to_owned()],
+                vec!["Cubierto".to_owned()],
             ]]
         );
     }
@@ -233,17 +215,17 @@ mod tests {
                 add_service(&connection, amount, *currency, 1);
             }
             add_investment(&connection, "2026-01", "1000,00", "350,00");
-            document(&connection).months[0].rows[0][6][1].clone()
+            document(&connection).months[0].rows[0][6][0].clone()
         };
 
-        assert_eq!(coverage(&[]), "Provisional: Gastos en cero");
+        assert_eq!(coverage(&[]), "Gastos en cero");
         assert_eq!(
             coverage(&[("100,00", Currency::Ars)]),
-            "Provisional: Déficit de ARS 150,00"
+            "Déficit de ARS 150,00"
         );
         assert_eq!(
             coverage(&[("100,00", Currency::Usd)]),
-            "Provisional: Monedas incompatibles"
+            "Monedas incompatibles"
         );
     }
 

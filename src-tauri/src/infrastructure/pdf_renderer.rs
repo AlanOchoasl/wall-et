@@ -251,20 +251,14 @@ mod tests {
     ];
 
     fn row(capital: &str) -> Row {
-        let routes = |value: &str| {
-            vec![
-                "Definitivo: no disponible".to_owned(),
-                format!("Provisional: {value}"),
-            ]
-        };
         [
             vec![capital.to_owned()],
             vec!["30,00 %".to_owned()],
             vec!["7 días".to_owned()],
-            routes("ARS 42000,00 ÷ 73"),
+            vec!["ARS 42000,00 ÷ 73".to_owned()],
             vec!["ARS 100,00 ÷ 3".to_owned()],
-            routes("ARS 42000,00 ÷ 73"),
-            routes("Déficit de ARS 123456789,00 ÷ 219"),
+            vec!["ARS 42000,00 ÷ 73".to_owned()],
+            vec!["Déficit de ARS 123456789,00 ÷ 219".to_owned()],
         ]
     }
 
@@ -339,7 +333,7 @@ mod tests {
         let font = font();
         let long_number = "9".repeat(60);
         for text in [
-            "Provisional: Déficit de ARS 123456789,00 ÷ 219",
+            "Déficit de ARS 12345678901234567890,00 con texto largo",
             long_number.as_str(),
         ] {
             let lines = wrap_text(text, 49.0, &font);

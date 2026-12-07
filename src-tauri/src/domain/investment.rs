@@ -1,4 +1,5 @@
 use crate::domain::error::DomainError;
+use crate::domain::fee_rates::FeeRates;
 use crate::domain::money::{Currency, Money};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -121,13 +122,50 @@ impl ExerciseYear {
     }
 }
 
+/// Costos de una caución (D-042).
+#[derive(Debug, Clone, Copy)]
+pub enum Costs {
+    /// Importe cargado a mano. Las cauciones anteriores a D-042 no tienen tarifas.
+    Manual {
+        amount: Money,
+        rates: Option<FeeRates>,
+    },
+    /// Calculados con las tarifas guardadas en la propia caución.
+    Automatic(FeeRates),
+}
+
+impl Costs {
+    pub const fn manual_amount(&self) -> Option<Money> {
+        match self {
+            Self::Manual { amount, .. } => Some(*amount),
+            Self::Automatic(_) => None,
+        }
+    }
+
+    pub const fn rates(&self) -> Option<FeeRates> {
+        match self {
+            Self::Manual { rates, .. } => *rates,
+            Self::Automatic(rates) => Some(*rates),
+        }
+    }
+}
+
+impl From<Money> for Costs {
+    fn from(amount: Money) -> Self {
+        Self::Manual {
+            amount,
+            rates: None,
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Investment {
     month: Month,
     capital: Money,
     tna_basis_points: u64,
     term_days: u32,
-    taxes: Money,
+    costs: Costs,
 }
 
 impl Investment {
@@ -149,13 +187,38 @@ impl Investment {
         term_days: &str,
         taxes: &str,
     ) -> Result<Self, DomainError> {
+        Self::parse(month, capital, currency, tna, term_days, Some(taxes), None)
+    }
+
+    /// Sin `taxes`, los costos se calculan con `rates`.
+    pub fn parse(
+        month: &str,
+        capital: &str,
+        currency: Currency,
+        tna: &str,
+        term_days: &str,
+        taxes: Option<&str>,
+        rates: Option<FeeRates>,
+    ) -> Result<Self, DomainError> {
         let month = Month::parse(month)?;
         let capital = parse_money_field(capital, currency, "capital")?;
-        let taxes = parse_money_field(taxes, currency, "taxes")?;
+        let costs = match (taxes, rates) {
+            (Some(taxes), rates) => Costs::Manual {
+                amount: parse_money_field(taxes, currency, "taxes")?,
+                rates,
+            },
+            (None, Some(rates)) => Costs::Automatic(rates),
+            (None, None) => {
+                return Err(DomainError::validation(
+                    "taxes",
+                    "Sin tarifas, el costo debe cargarse a mano.",
+                ));
+            }
+        };
         let tna_basis_points = parse_tna_basis_points(tna)?;
         let term_days = parse_term_days(term_days)?;
 
-        Self::from_parts(month, capital, tna_basis_points, term_days, taxes)
+        Self::from_parts(month, capital, tna_basis_points, term_days, costs)
     }
 
     pub(crate) fn from_parts(
@@ -163,19 +226,22 @@ impl Investment {
         capital: Money,
         tna_basis_points: u64,
         term_days: u32,
-        taxes: Money,
+        costs: impl Into<Costs>,
     ) -> Result<Self, DomainError> {
+        let costs = costs.into();
         validate_month_parts(month.year, month.month)?;
         validate_non_negative_money(capital, "capital")?;
-        validate_non_negative_money(taxes, "taxes")?;
-        ensure_same_currency(capital, taxes)?;
+        if let Some(amount) = costs.manual_amount() {
+            validate_non_negative_money(amount, "taxes")?;
+            ensure_same_currency(capital, amount)?;
+        }
 
         Ok(Self {
             month,
             capital,
             tna_basis_points,
             term_days,
-            taxes,
+            costs,
         })
     }
 
@@ -199,8 +265,8 @@ impl Investment {
         self.term_days
     }
 
-    pub const fn taxes(&self) -> Money {
-        self.taxes
+    pub const fn costs(&self) -> Costs {
+        self.costs
     }
 }
 
@@ -512,7 +578,10 @@ mod tests {
 
         assert_eq!(investment.month(), Month::parse("2026-01").unwrap());
         assert_eq!(investment.capital().minor_units(), 1_000_000);
-        assert_eq!(investment.taxes().minor_units(), 10_000);
+        assert_eq!(
+            investment.costs().manual_amount().unwrap().minor_units(),
+            10_000
+        );
         assert_eq!(investment.currency(), Currency::Ars);
         assert_eq!(investment.tna_basis_points(), 2550);
         assert_eq!(investment.term_days(), 30);
@@ -531,10 +600,16 @@ mod tests {
         .unwrap();
 
         assert_eq!(investment.capital().minor_units(), 1_000_000);
-        assert_eq!(investment.taxes().minor_units(), 10_000);
+        assert_eq!(
+            investment.costs().manual_amount().unwrap().minor_units(),
+            10_000
+        );
         assert_eq!(investment.currency(), Currency::Usd);
         assert_eq!(investment.capital().currency(), Currency::Usd);
-        assert_eq!(investment.taxes().currency(), Currency::Usd);
+        assert_eq!(
+            investment.costs().manual_amount().unwrap().currency(),
+            Currency::Usd
+        );
         assert_eq!(investment.tna_basis_points(), 2550);
     }
 
@@ -579,8 +654,11 @@ mod tests {
         let positive = Investment::new("2026-01", "100,00", "25", "30", "100,50").unwrap();
         let zero = Investment::new("2026-01", "100,00", "25", "30", "0,00").unwrap();
 
-        assert_eq!(positive.taxes().minor_units(), 10_050);
-        assert_eq!(zero.taxes().minor_units(), 0);
+        assert_eq!(
+            positive.costs().manual_amount().unwrap().minor_units(),
+            10_050
+        );
+        assert_eq!(zero.costs().manual_amount().unwrap().minor_units(), 0);
     }
 
     #[test]
@@ -652,7 +730,7 @@ mod tests {
         let investment = Investment::new("2026-01", "10000,10", "25", "30", "0,01").unwrap();
 
         assert_eq!(investment.capital().minor_units(), 1_000_010);
-        assert_eq!(investment.taxes().minor_units(), 1);
+        assert_eq!(investment.costs().manual_amount().unwrap().minor_units(), 1);
     }
 
     #[test]
@@ -851,7 +929,10 @@ mod tests {
         assert_eq!(investment.currency(), Currency::Ars);
         assert_eq!(investment.tna_basis_points(), 2550);
         assert_eq!(investment.term_days(), 30);
-        assert_eq!(investment.taxes().minor_units(), 10_000);
+        assert_eq!(
+            investment.costs().manual_amount().unwrap().minor_units(),
+            10_000
+        );
     }
 
     #[test]
@@ -928,7 +1009,10 @@ mod tests {
         assert_eq!(investment.currency(), Currency::Usd);
         assert_eq!(investment.tna_basis_points(), 1225);
         assert_eq!(investment.term_days(), 45);
-        assert_eq!(investment.taxes().minor_units(), 1_050);
+        assert_eq!(
+            investment.costs().manual_amount().unwrap().minor_units(),
+            1_050
+        );
     }
 
     #[test]
