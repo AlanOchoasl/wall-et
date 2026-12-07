@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "wall-et",
+  "productName": "Wall-et",
   "version": "0.1.0",
   "identifier": "com.wallet.finanzas",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "App de Finanzas",
+        "title": "Wall-et",
         "width": 1200,
         "height": 800,
         "minWidth": 900,
@@ -27,7 +27,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["nsis"],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
