@@ -3,13 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
 import { App } from "./App";
-import { getAppStatus, setTheme } from "./shared/api";
+import { getAppStatus, getMonthlySummary, setTheme } from "./shared/api";
 
 vi.mock("./shared/api", async () => {
   const actual = await vi.importActual<typeof import("./shared/api")>("./shared/api");
   return {
     ...actual,
     getAppStatus: vi.fn(),
+    getMonthlySummary: vi.fn(),
     setTheme: vi.fn(),
   };
 });
@@ -19,11 +20,13 @@ vi.mock("./features/services/ServicesScreen", () => ({
 }));
 
 const mockedGetAppStatus = vi.mocked(getAppStatus);
+const mockedGetMonthlySummary = vi.mocked(getMonthlySummary);
 const mockedSetTheme = vi.mocked(setTheme);
 
 describe("App theme 7.2/7.3", () => {
   beforeEach(() => {
     mockedGetAppStatus.mockReset();
+    mockedGetMonthlySummary.mockReset();
     mockedSetTheme.mockReset();
     mockedGetAppStatus.mockResolvedValue({
       appName: "App de Finanzas",
@@ -31,6 +34,20 @@ describe("App theme 7.2/7.3", () => {
       databaseReady: true,
       schemaVersion: 1,
       currencyCode: "ARS",
+    });
+    mockedGetMonthlySummary.mockResolvedValue({
+      month: "2026-12",
+      serviceTotals: {
+        ars: {
+          totalCost: { minorUnits: "0", currencyCode: "ARS" },
+          userShare: { numeratorMinor: "0", denominator: "1", currencyCode: "ARS" },
+        },
+        usd: {
+          totalCost: { minorUnits: "0", currencyCode: "USD" },
+          userShare: { numeratorMinor: "0", denominator: "1", currencyCode: "USD" },
+        },
+      },
+      investments: [],
     });
     document.documentElement.dataset.theme = "dark";
   });

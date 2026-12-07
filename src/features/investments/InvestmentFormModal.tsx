@@ -23,6 +23,7 @@ type FieldErrors = Partial<Record<FieldName, string>>;
 
 type InvestmentFormModalProps = {
   initialInvestment?: InvestmentRecordDto;
+  fixedMonth?: string;
   onClose: () => void;
   onSaved: () => void;
 };
@@ -112,16 +113,18 @@ function validate(values: FormValues): FieldErrors {
 
 export function InvestmentFormModal({
   initialInvestment,
+  fixedMonth,
   onClose,
   onSaved,
 }: InvestmentFormModalProps) {
   const generatedId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const monthRef = useRef<HTMLInputElement>(null);
+  const capitalRef = useRef<HTMLInputElement>(null);
   const submittingRef = useRef(false);
 
   const [values, setValues] = useState<FormValues>(() => ({
-    month: initialInvestment?.month ?? "",
+    month: initialInvestment?.month ?? fixedMonth ?? "",
     currencyCode: initialInvestment?.currencyCode ?? "ARS",
     capital: initialInvestment
       ? majorDecimalFromMinorUnits(initialInvestment.capital.minorUnits)
@@ -156,7 +159,8 @@ export function InvestmentFormModal({
         ? document.activeElement
         : null;
 
-    monthRef.current?.focus();
+    // En edición no existe el campo Mes (D-037) y la moneda está deshabilitada.
+    (monthRef.current ?? capitalRef.current)?.focus();
 
     return () => {
       previouslyFocused?.focus();
@@ -233,7 +237,6 @@ export function InvestmentFormModal({
     try {
       if (initialInvestment) {
         await updateInvestment(initialInvestment.id, {
-          month,
           capital,
           tna,
           termDays,
@@ -256,7 +259,9 @@ export function InvestmentFormModal({
     } catch (reason: unknown) {
       const error = toCommandError(reason);
 
-      if (error.field && isFieldName(error.field)) {
+      const fieldIsVisible = !(initialInvestment && error.field === "month");
+
+      if (error.field && isFieldName(error.field) && fieldIsVisible) {
         setErrors({ [error.field]: error.message });
       } else {
         setGeneralError(error.message);
@@ -288,25 +293,28 @@ export function InvestmentFormModal({
             </p>
           ) : null}
 
-          <div className="field">
-            <label htmlFor={monthId}>Mes</label>
-            <input
-              id={monthId}
-              ref={monthRef}
-              type="text"
-              inputMode="numeric"
-              value={values.month}
-              onChange={(event) => updateValue("month", event.target.value)}
-              aria-invalid={Boolean(errors.month)}
-              aria-describedby={errors.month ? monthErrorId : undefined}
-              disabled={submitting}
-            />
-            {errors.month ? (
-              <p className="field__error" id={monthErrorId} role="alert">
-                {errors.month}
-              </p>
-            ) : null}
-          </div>
+          {!initialInvestment ? (
+            <div className="field">
+              <label htmlFor={monthId}>Mes</label>
+              <input
+                id={monthId}
+                ref={monthRef}
+                type="text"
+                inputMode="numeric"
+                value={values.month}
+                onChange={(event) => updateValue("month", event.target.value)}
+                aria-invalid={Boolean(errors.month)}
+                aria-describedby={errors.month ? monthErrorId : undefined}
+                readOnly={Boolean(fixedMonth)}
+                disabled={submitting}
+              />
+              {errors.month ? (
+                <p className="field__error" id={monthErrorId} role="alert">
+                  {errors.month}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="field">
             <label htmlFor={currencyId}>Moneda</label>
@@ -334,6 +342,7 @@ export function InvestmentFormModal({
             <label htmlFor={capitalId}>Capital</label>
             <input
               id={capitalId}
+              ref={capitalRef}
               type="text"
               inputMode="decimal"
               value={values.capital}

@@ -1,11 +1,17 @@
 ﻿import { useEffect, useRef, useState } from "react";
 
+import { AppShell } from "./app/AppShell";
+import type { AppSectionId } from "./app/navigation";
+import { HomeScreen } from "./features/home/HomeScreen";
+import { CaucionesScreen } from "./features/investments/CaucionesScreen";
 import { ServicesScreen } from "./features/services/ServicesScreen";
 import { getAppStatus, setTheme, type AppStatus, type ThemePreference } from "./shared/api";
 
 function applyTheme(theme: ThemePreference): void {
   document.documentElement.dataset.theme = theme;
 }
+
+
 
 type AppProps = {
   initialTheme: ThemePreference;
@@ -18,6 +24,9 @@ export function App({ initialTheme }: AppProps) {
   const [themeError, setThemeError] = useState<string | null>(null);
   const [themeSaving, setThemeSaving] = useState(false);
   const latestTheme = useRef<ThemePreference>(initialTheme);
+  const [activeSection, setActiveSection] = useState<AppSectionId>("inicio");
+  const [caucionesVisited, setCaucionesVisited] = useState(false);
+  const [caucionesRefreshToken, setCaucionesRefreshToken] = useState(0);
 
   useEffect(() => {
     latestTheme.current = theme;
@@ -74,59 +83,41 @@ export function App({ initialTheme }: AppProps) {
     }
   }
 
+  function handleNavigate(section: AppSectionId): void {
+    if (section === activeSection) {
+      return;
+    }
+
+    setActiveSection(section);
+    if (section === "cauciones") {
+      setCaucionesVisited(true);
+      setCaucionesRefreshToken((token) => token + 1);
+    }
+  }
+
   return (
-    <main className="app-shell">
-      <h1>App de Finanzas</h1>
-
-      <section aria-label="Preferencias visuales">
-        <p>Tema</p>
-        <div role="group" aria-label="Selector de tema">
-          <button
-            type="button"
-            aria-pressed={theme === "dark"}
-            onClick={() => void handleThemeChange("dark")}
-            disabled={themeSaving}
-          >
-            Oscuro
-          </button>
-          <button
-            type="button"
-            aria-pressed={theme === "light"}
-            onClick={() => void handleThemeChange("light")}
-            disabled={themeSaving}
-          >
-            Claro
-          </button>
-        </div>
-        {themeError ? <p role="alert">{themeError}</p> : null}
-      </section>
-
-      {error ? <p role="alert">{error}</p> : null}
-
-      {status ? (
-        <dl className="app-status">
-          <div>
-            <dt>Versión</dt>
-            <dd>{status.version}</dd>
-          </div>
-          <div>
-            <dt>Base de datos</dt>
-            <dd>
-              {status.databaseReady
-                ? `lista (esquema ${status.schemaVersion})`
-                : "no disponible"}
-            </dd>
-          </div>
-          <div>
-            <dt>Moneda</dt>
-            <dd>{status.currencyCode}</dd>
-          </div>
-        </dl>
-      ) : null}
-
-      {!status && !error ? <p>Cargando estado…</p> : null}
-
-      <ServicesScreen />
-    </main>
+    <AppShell
+      activeSection={activeSection}
+      onNavigate={handleNavigate}
+      theme={theme}
+      themeSaving={themeSaving}
+      onThemeChange={(nextTheme) => void handleThemeChange(nextTheme)}
+      themeError={themeError}
+      inicio={
+        <HomeScreen
+          status={status}
+          statusError={error}
+          onNavigateServices={() => handleNavigate("servicios")}
+          onNavigateCauciones={() => handleNavigate("cauciones")}
+        />
+      }
+      servicios={<ServicesScreen />}
+      cauciones={
+        <CaucionesScreen
+          refreshToken={caucionesRefreshToken}
+          enabled={caucionesVisited}
+        />
+      }
+    />
   );
 }

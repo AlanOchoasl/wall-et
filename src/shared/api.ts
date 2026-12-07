@@ -1,4 +1,4 @@
-﻿import { invokeCommand } from "./commands";
+import { invokeCommand } from "./commands";
 
 export type CurrencyCode = "ARS" | "USD";
 
@@ -121,6 +121,21 @@ export type MonthlySummaryDto = {
   investments: InvestmentSummaryDto[];
 };
 
+export type AnnualMonthSummaryDto = {
+  month: string;
+  investments: InvestmentSummaryDto[];
+};
+
+export type AnnualSummaryDto = {
+  year: string;
+  serviceTotals: ServiceTotalsDto;
+  months: AnnualMonthSummaryDto[];
+};
+
+export type ExportAnnualSummaryResultDto =
+  | { outcome: "exported"; path: string }
+  | { outcome: "cancelled" };
+
 export type CreateInvestmentInputDto = {
   month: string;
   currencyCode: CurrencyCode;
@@ -131,7 +146,6 @@ export type CreateInvestmentInputDto = {
 };
 
 export type UpdateInvestmentInputDto = {
-  month: string;
   capital: string;
   tna: string;
   termDays: string;
@@ -228,4 +242,20 @@ export function listInvestmentsByMonth(
 
 export function getMonthlySummary(month: string): Promise<MonthlySummaryDto> {
   return invokeCommand<MonthlySummaryDto>("get_monthly_summary", { month });
+}
+
+export function getAnnualSummary(year: string): Promise<AnnualSummaryDto> {
+  return invokeCommand<AnnualSummaryDto>("get_annual_summary", { year });
+}
+
+export function exportAnnualSummary(
+  year: string,
+): Promise<ExportAnnualSummaryResultDto> {
+  return invokeCommand<ExportAnnualSummaryResultDto>("export_annual_summary", {
+    year,
+  });
+}
+
+export function clearAnnualInvestments(year: string): Promise<number> {
+  return invokeCommand<number>("clear_annual_investments", { year });
 }

@@ -197,7 +197,7 @@ describe("ServicesScreen", () => {
     render(<ServicesScreen />);
 
     expect(
-      screen.getByRole("heading", { name: "Servicios" }),
+      screen.getByRole("heading", { name: "Suscripciones y servicios" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Cargando servicios activos…")).toBeInTheDocument();
   });
