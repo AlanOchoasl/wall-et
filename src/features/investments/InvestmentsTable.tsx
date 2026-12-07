@@ -3,6 +3,7 @@ import type { InvestmentSummaryDto } from "../../shared/api";
 import { formatExactMoney, formatMoney } from "../../shared/moneyDisplay";
 import {
   formatCoverageOutcome,
+  formatMonthLabel,
   formatTna,
 } from "./formatInvestmentDisplay";
 
@@ -12,11 +13,11 @@ export type InvestmentsTableProps = {
   error?: string | null;
   onAdd?: (month: string) => void;
   onEdit?: (investment: InvestmentSummaryDto) => void;
+  onDelete?: (investment: InvestmentSummaryDto) => void;
 };
 
 const COLUMN_HEADERS = [
   "Mes",
-  "Moneda",
   "Capital invertido",
   "TNA",
   "Plazo (días)",
@@ -29,23 +30,13 @@ const COLUMN_HEADERS = [
 
 const COLUMN_COUNT = COLUMN_HEADERS.length;
 
-function formatMonthLabel(month: string): string {
-  const [year, monthNumber] = month.split("-");
-  const date = new Date(Date.UTC(Number(year), Number(monthNumber) - 1, 1));
-  const label = new Intl.DateTimeFormat("es-AR", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(date);
-  return label.charAt(0).toUpperCase() + label.slice(1);
-}
-
 export function InvestmentsTable({
   months,
   loading = false,
   error = null,
   onAdd,
   onEdit,
+  onDelete,
 }: InvestmentsTableProps) {
   if (error) {
     return (
@@ -100,7 +91,6 @@ export function InvestmentsTable({
               return (
               <tr key={record.id}>
                 <th scope="row">{index === 0 ? monthLabel : ""}</th>
-                <td>{record.currencyCode}</td>
                 <td className="investments-table__number">
                   {formatMoney(record.capital)}
                 </td>
@@ -128,20 +118,18 @@ export function InvestmentsTable({
                   <div className="investments-table__actions">
                     <button
                       type="button"
-                      className="button button--secondary"
+                      className="button button--secondary button--compact"
                       onClick={() => onEdit?.(investment)}
                     >
                       Editar
                     </button>
-                    {index === 0 ? (
-                      <button
-                        type="button"
-                        className="button button--secondary"
-                        onClick={() => onAdd?.(month.month)}
-                      >
-                        Agregar caución
-                      </button>
-                    ) : null}
+                    <button
+                      type="button"
+                      className="button button--danger button--compact"
+                      onClick={() => onDelete?.(investment)}
+                    >
+                      Eliminar
+                    </button>
                   </div>
                 </td>
               </tr>

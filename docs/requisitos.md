@@ -87,8 +87,7 @@ La consulta anual devuelve los doce meses agrupados, incluidos los meses vacíos
 #### Datos de la tabla
 
 - Mes/período del ejercicio (fila mensual fija).
-- Moneda (ARS o USD, con selector explícito y valor predeterminado ARS).
-- Capital invertido.
+- Capital invertido, con su moneda. No hay columna Moneda (D-043).
 - TNA.
 - Plazo en días.
 - Impuestos (total de costos, calculado o cargado a mano).
@@ -103,8 +102,8 @@ La consulta anual devuelve los doce meses agrupados, incluidos los meses vacíos
 - El usuario ingresa capital, TNA y plazo; los costos se calculan con las tarifas guardadas (D-042).
 - Puede cargar a mano el costo real de una caución, que queda marcada como `(ajustada)`.
 - No se precargan tasas ni plazos.
-- La moneda se selecciona explícitamente; no se convierte automáticamente entre ARS y USD.
-- El alta se inicia desde la fila del mes correspondiente; el mes queda fijo al período de esa fila y no se ingresa manualmente.
+- La moneda se selecciona explícitamente (ARS o USD, con ARS como valor predeterminado); no se convierte automáticamente entre ARS y USD.
+- El alta se ofrece solo en los meses sin cauciones (D-043) y se inicia desde la fila del mes correspondiente; el mes queda fijo al período de esa fila y no se ingresa manualmente.
 - En edición, el mes/período no es modificable. La restricción aplica en UI, contrato, backend, dominio y persistencia.
 - Los resultados calculados no se editan directamente: se modifican los datos de origen.
 
@@ -122,6 +121,10 @@ La fórmula, las tarifas iniciales y el caso de referencia están en D-042.
 El sistema permite exportar a PDF el estado actual de la tabla anual en cualquier momento, aunque el ejercicio esté incompleto o no tenga inversiones. El PDF contiene el encabezado `Wall-et`, el año del ejercicio y doce bloques mensuales en orden cronológico, de enero a diciembre, con los meses vacíos representados. El mes identifica cada bloque y no es una columna financiera. Cada bloque contiene exactamente estas siete columnas financieras, en orden: capital invertido, TNA, plazo, rendimiento bruto, gastos mensuales, rendimiento neto y cobertura de gastos.
 
 Cuando un mes tiene múltiples cauciones, cada una se presenta individualmente dentro de ese bloque con esas mismas siete columnas, sin totales, promedios, agregaciones ni indicadores no definidos. El PDF reutiliza los datos y resultados derivados existentes; la interfaz no calcula valores para el documento. Exportar no modifica ni elimina datos y puede realizarse varias veces durante el mismo ejercicio. El PDF es un resumen anual del estado actual, no un archivado ni un historial interno.
+
+#### Eliminación de una caución
+
+Cada caución se puede eliminar individualmente. El sistema pide confirmación mostrando mes, capital, TNA y plazo; al confirmar, la elimina definitivamente sin afectar las demás cauciones, los servicios ni las tarifas. Si era la única del mes, el mes queda vacío y vuelve a ofrecer el alta (D-043).
 
 #### Limpieza del ejercicio
 

@@ -220,7 +220,7 @@ El sistema SHALL validar los datos antes de persistir cualquier alta o edición.
 
 ### Requirement: Presentar la tabla anual de Cauciones bursátiles
 
-En la sección Cauciones bursátiles, el sistema SHALL mostrar una tabla de ejercicio anual enero-diciembre con exactamente 12 filas, una por mes, para el ejercicio seleccionado. Cada fila MUST representar el período mensual y agrupar todas las cauciones pertenecientes a ese mes. El sistema MUST permitir múltiples inversiones en el mismo mes. La fila mensual MUST permitir consultar y editar las operaciones de ese mes; el alta iniciada desde la fila usa el mes de la fila como período fijo. Cualquier actualización que incluya `month` MUST rechazarse explícitamente, incluso si coincide con el original (D-037).
+En la sección Cauciones bursátiles, el sistema SHALL mostrar una tabla de ejercicio anual enero-diciembre con exactamente 12 filas, una por mes, para el ejercicio seleccionado. Cada fila MUST representar el período mensual y agrupar todas las cauciones pertenecientes a ese mes. El backend MUST permitir múltiples inversiones en el mismo mes, pero la interfaz MUST ofrecer el alta solo en los meses sin inversiones (D-043). La fila mensual MUST permitir consultar, editar y eliminar las operaciones de ese mes; el alta iniciada desde la fila usa el mes de la fila como período fijo. Cualquier actualización que incluya `month` MUST rechazarse explícitamente, incluso si coincide con el original (D-037).
 
 Los campos derivados MUST mostrarse de solo lectura. Los cálculos y agregaciones mensuales MUST reutilizar la lógica financiera existente del dominio/aplicación; la interfaz MUST NOT introducir cálculos financieros nuevos ni persistir valores derivados.
 
@@ -233,6 +233,11 @@ Los campos derivados MUST mostrarse de solo lectura. Los cálculos y agregacione
 
 - **WHEN** un mes tiene más de una inversión registrada
 - **THEN** la fila mensual agrupa todas las inversiones del mes, permite consultarlas y editarlas individualmente, y no rechaza la operación por duplicado de mes
+
+#### Scenario: Alta solo en meses vacíos
+
+- **WHEN** un mes ya tiene una inversión
+- **THEN** su fila ofrece editar y eliminar la inversión y no ofrece agregar otra
 
 #### Scenario: Mes sin información
 
@@ -264,6 +269,25 @@ Cuando un mes tenga múltiples cauciones, el PDF MUST representarlas individualm
 
 - **WHEN** el usuario exporta el ejercicio anual una o varias veces
 - **THEN** los datos persistidos no cambian, no se eliminan registros y no se crea archivado histórico interno
+
+### Requirement: Eliminar una inversión
+
+El sistema SHALL permitir eliminar definitivamente una inversión individual (D-043). MUST pedir confirmación mostrando mes, capital, TNA y plazo, y MUST NOT modificar otras inversiones, servicios ni tarifas.
+
+#### Scenario: Eliminación confirmada
+
+- **WHEN** el usuario confirma la eliminación de la única inversión de un mes
+- **THEN** el sistema elimina solo esa inversión y el mes vuelve a mostrarse vacío con la opción de alta
+
+#### Scenario: Eliminación cancelada
+
+- **WHEN** el usuario cancela la confirmación
+- **THEN** la inversión se conserva sin cambios
+
+#### Scenario: Inversión inexistente
+
+- **WHEN** se solicita eliminar una inversión que no existe
+- **THEN** el sistema informa que no se encontró y no modifica datos
 
 ### Requirement: Limpiar la tabla anual del ejercicio seleccionado
 

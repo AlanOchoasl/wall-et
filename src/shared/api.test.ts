@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import {
   createInvestment,
   createService,
+  deleteInvestment,
   deleteService,
   clearAnnualInvestments,
   exportAnnualSummary,
@@ -399,6 +400,15 @@ describe("inversiones API", () => {
     });
     expect(mockedInvoke).toHaveBeenCalledWith("export_annual_summary", {
       year: "2026",
+    });
+  });
+
+  it("deleteInvestment invoca delete_investment con el identificador", async () => {
+    mockedInvoke.mockResolvedValue(null);
+
+    await deleteInvestment("inv-1");
+    expect(mockedInvoke).toHaveBeenCalledWith("delete_investment", {
+      id: "inv-1",
     });
   });
 

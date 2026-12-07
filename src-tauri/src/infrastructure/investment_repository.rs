@@ -192,6 +192,21 @@ impl InvestmentRepository for SqliteInvestmentRepository {
         Ok(record)
     }
 
+    fn delete(&self, connection: &Connection, id: InvestmentId) -> Result<(), DomainError> {
+        let rows = connection
+            .execute(
+                "DELETE FROM investment WHERE id = ?1",
+                params![id.to_string()],
+            )
+            .map_err(database::sqlite_error)?;
+
+        if rows == 0 {
+            return Err(DomainError::NotFound);
+        }
+
+        Ok(())
+    }
+
     fn list_by_month(
         &self,
         connection: &Connection,

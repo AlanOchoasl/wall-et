@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   clearAnnualInvestments,
+  deleteInvestment,
   exportAnnualSummary,
   getAnnualSummary,
   type AnnualSummaryDto,
@@ -14,6 +15,7 @@ import { InvestmentsScreen } from "./InvestmentsScreen";
 
 vi.mock("../../shared/api", () => ({
   clearAnnualInvestments: vi.fn(),
+  deleteInvestment: vi.fn(),
   exportAnnualSummary: vi.fn(),
   getAnnualSummary: vi.fn(),
   getFeeRates: vi.fn(() => new Promise(() => {})),
@@ -22,6 +24,7 @@ vi.mock("../../shared/api", () => ({
 
 const mockedGetAnnualSummary = vi.mocked(getAnnualSummary);
 const mockedExportAnnualSummary = vi.mocked(exportAnnualSummary);
+const mockedDeleteInvestment = vi.mocked(deleteInvestment);
 const mockedClearAnnualInvestments = vi.mocked(clearAnnualInvestments);
 
 const serviceTotals: ServiceTotalsDto = {
@@ -81,6 +84,7 @@ describe("InvestmentsScreen", () => {
     mockedGetAnnualSummary.mockReset();
     mockedExportAnnualSummary.mockReset();
     mockedClearAnnualInvestments.mockReset();
+    mockedDeleteInvestment.mockReset();
     mockedExportAnnualSummary.mockResolvedValue({ outcome: "cancelled" });
     mockedClearAnnualInvestments.mockResolvedValue(0);
   });
@@ -100,7 +104,7 @@ describe("InvestmentsScreen", () => {
     expect(totals.getByText("ARS 66,67")).toBeInTheDocument();
   });
 
-  it("abre el alta con el mes fijo desde un mes que ya tiene cauciones", async () => {
+  it("abre el alta con el mes fijo desde un mes vacío", async () => {
     const user = userEvent.setup();
     const year = String(new Date().getFullYear());
     mockedGetAnnualSummary.mockResolvedValue(annualSummary(year, { [`${year}-01`]: ["550000"] }));
@@ -110,7 +114,7 @@ describe("InvestmentsScreen", () => {
     await user.click(screen.getAllByRole("button", { name: "Agregar caución" })[0]);
 
     expect(screen.getByRole("dialog", { name: "Nueva inversión" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Mes")).toHaveValue(`${year}-01`);
+    expect(screen.getByLabelText("Mes")).toHaveValue(`${year}-02`);
     expect(screen.getByLabelText("Mes")).toHaveAttribute("readonly");
   });
 
@@ -323,5 +327,49 @@ describe("InvestmentsScreen", () => {
 
     await user.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("elimina una sola caución tras confirmar y vuelve a ofrecer el alta del mes", async () => {
+    const year = String(new Date().getFullYear());
+    const user = userEvent.setup();
+    mockedGetAnnualSummary
+      .mockResolvedValueOnce(annualSummary(year, { [`${year}-03`]: ["550000"] }))
+      .mockResolvedValueOnce(annualSummary(year));
+    mockedDeleteInvestment.mockResolvedValue(undefined);
+
+    render(<InvestmentsScreen enabled />);
+    await user.click(await screen.findByRole("button", { name: "Eliminar" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Eliminar caución" });
+    expect(dialog).toHaveTextContent(
+      `¿Eliminar la caución de marzo de ${year} por ARS 100000,00, con TNA de 25,50 % y plazo de 30 días? Esta acción no se puede deshacer.`,
+    );
+    expect(mockedDeleteInvestment).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "Eliminar" }));
+
+    expect(mockedDeleteInvestment).toHaveBeenCalledExactlyOnceWith(`inv-${year}-03-550000`);
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Agregar caución" })).toHaveLength(12));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(mockedClearAnnualInvestments).not.toHaveBeenCalled();
+  });
+
+  it("no elimina la caución al cancelar y muestra el error si falla", async () => {
+    const year = String(new Date().getFullYear());
+    const user = userEvent.setup();
+    mockedGetAnnualSummary.mockResolvedValue(annualSummary(year, { [`${year}-03`]: ["550000"] }));
+    mockedDeleteInvestment.mockRejectedValue(new Error("fallo eliminación"));
+
+    render(<InvestmentsScreen enabled />);
+    await user.click(await screen.findByRole("button", { name: "Eliminar" }));
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(mockedDeleteInvestment).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Eliminar" }));
+    const dialog = screen.getByRole("dialog", { name: "Eliminar caución" });
+    await user.click(within(dialog).getByRole("button", { name: "Eliminar" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("fallo eliminación");
+    expect(screen.getByText("ARS 100000,00")).toBeInTheDocument();
+    expect(mockedGetAnnualSummary).toHaveBeenCalledTimes(1);
   });
 });
