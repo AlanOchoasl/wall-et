@@ -288,6 +288,27 @@ pub fn get_annual_summary(
         year,
     )
 }
+
+#[tauri::command]
+pub fn delete_investment(state: State<'_, AppState>, id: String) -> Result<(), AppError> {
+    let id = parse_id(&id)?;
+    let connection = database::open(&state.database_path)?;
+    delete_investment_with(&connection, &INVESTMENT_REPOSITORY, id)
+}
+
+fn delete_investment_with<I>(
+    connection: &Connection,
+    repository: &I,
+    id: InvestmentId,
+) -> Result<(), AppError>
+where
+    I: InvestmentRepository + ?Sized,
+{
+    repository
+        .delete(connection, id)
+        .map_err(map_investment_error)
+}
+
 #[tauri::command]
 pub fn clear_annual_investments(state: State<'_, AppState>, year: String) -> Result<u64, AppError> {
     let connection = database::open(&state.database_path)?;
@@ -424,6 +445,10 @@ mod tests {
             _id: InvestmentId,
             _investment: &Investment,
         ) -> Result<InvestmentRecord, DomainError> {
+            Err(Self::error())
+        }
+
+        fn delete(&self, _connection: &Connection, _id: InvestmentId) -> Result<(), DomainError> {
             Err(Self::error())
         }
 
@@ -1509,6 +1534,46 @@ mod tests {
 
         assert_monthly_expenses_match_service_totals(&summary, "ARS");
         assert_monthly_expenses_match_service_totals(&summary, "USD");
+    }
+
+    #[test]
+    fn eliminar_una_caucion_conserva_las_demas_y_las_tarifas() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = database_path(&directory);
+        set_rates_at(&path, "ARS", rates("2,5")).unwrap();
+        let [target, same_month, other_month] = ["2026-01", "2026-01", "2026-02"].map(|month| {
+            create_at(
+                &path,
+                create_input(month, "ARS", "365,00", "100", "365", "65,00"),
+            )
+            .unwrap()
+            .record
+            .id
+        });
+        let connection = database::open(&path).unwrap();
+        let rates_before = get_fee_rates_with(&connection, &INVESTMENT_REPOSITORY, "ARS").unwrap();
+        let id = parse_id(&target).unwrap();
+
+        delete_investment_with(&connection, &INVESTMENT_REPOSITORY, id).unwrap();
+
+        let january = list_at(&path, "2026-01").unwrap();
+        assert_eq!(january.len(), 1);
+        assert_eq!(january[0].record.id, same_month);
+        assert_eq!(list_at(&path, "2026-02").unwrap()[0].record.id, other_month);
+        assert_eq!(
+            serde_json::to_value(
+                get_fee_rates_with(&connection, &INVESTMENT_REPOSITORY, "ARS").unwrap()
+            )
+            .unwrap(),
+            serde_json::to_value(rates_before).unwrap()
+        );
+
+        let missing = delete_investment_with(&connection, &INVESTMENT_REPOSITORY, id).unwrap_err();
+        assert_eq!(missing.code, "not_found");
+        assert_eq!(missing.field.as_deref(), Some("id"));
+        let failure =
+            delete_investment_with(&connection, &FailingInvestmentRepository, id).unwrap_err();
+        assert_eq!(failure.code, "persistence");
     }
 
     #[test]

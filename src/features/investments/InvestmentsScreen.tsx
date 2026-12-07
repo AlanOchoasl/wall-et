@@ -2,12 +2,16 @@ import { useEffect, useState } from "react";
 
 import {
   clearAnnualInvestments,
+  deleteInvestment,
   exportAnnualSummary,
   getAnnualSummary,
   type AnnualSummaryDto,
   type InvestmentSummaryDto,
 } from "../../shared/api";
+import { DeleteConfirmationModal } from "../../shared/DeleteConfirmationModal";
+import { formatMoney } from "../../shared/moneyDisplay";
 import { ServiceTotalsSummary } from "../services/ServiceTotalsSummary";
+import { formatMonthLabel, formatTna } from "./formatInvestmentDisplay";
 import { InvestmentsTable } from "./InvestmentsTable";
 import { FeeRatesModal } from "./FeeRatesModal";
 import { InvestmentFormModal } from "./InvestmentFormModal";
@@ -19,6 +23,11 @@ export type InvestmentsScreenProps = {
 
 function errorMessage(reason: unknown, fallback: string): string {
   return reason instanceof Error ? reason.message : fallback;
+}
+
+function deleteMessage({ record }: InvestmentSummaryDto): string {
+  const month = formatMonthLabel(record.month).toLowerCase();
+  return `¿Eliminar la caución de ${month} por ${formatMoney(record.capital)}, con TNA de ${formatTna(record.tna)} y plazo de ${record.termDays} días? Esta acción no se puede deshacer.`;
 }
 
 function currentYear(): string {
@@ -69,6 +78,9 @@ export function InvestmentsScreen({
   const [clearing, setClearing] = useState(false);
   const [clearMessage, setClearMessage] = useState<string | null>(null);
   const [clearError, setClearError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<InvestmentSummaryDto | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [request, setRequest] = useState<RequestState>({
     year: selectedYear,
     refreshToken,
@@ -197,6 +209,22 @@ export function InvestmentsScreen({
       setClearing(false);
     }
   }
+
+  async function handleDelete(target: InvestmentSummaryDto): Promise<void> {
+    setDeleting(true);
+    setDeleteError(null);
+
+    try {
+      await deleteInvestment(target.record.id);
+      setDeleteTarget(null);
+      setMutationToken((value) => value + 1);
+    } catch (reason: unknown) {
+      setDeleteError(errorMessage(reason, "No se pudo eliminar la caución."));
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
     <section
       className="investments-screen"
@@ -271,6 +299,10 @@ export function InvestmentsScreen({
           error={null}
           onAdd={(month) => setModal({ mode: "create", month })}
           onEdit={(investment) => setModal({ mode: "edit", investment })}
+          onDelete={(investment) => {
+            setDeleteError(null);
+            setDeleteTarget(investment);
+          }}
         />
       ) : null}
 
@@ -300,6 +332,17 @@ export function InvestmentsScreen({
             setModal(null);
             setMutationToken((token) => token + 1);
           }}
+        />
+      ) : null}
+
+      {deleteTarget ? (
+        <DeleteConfirmationModal
+          title="Eliminar caución"
+          message={deleteMessage(deleteTarget)}
+          error={deleteError}
+          busy={deleting}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={() => void handleDelete(deleteTarget)}
         />
       ) : null}
     </section>

@@ -11,7 +11,7 @@ import {
   type ServiceTotalsDto,
 } from "../../shared/api";
 import { ActiveServicesTable } from "./ActiveServicesTable";
-import { ServiceDeleteConfirmationModal } from "./ServiceDeleteConfirmationModal";
+import { DeleteConfirmationModal } from "../../shared/DeleteConfirmationModal";
 import { FrozenServicesTable } from "./FrozenServicesTable";
 import { ServiceFormModal } from "./ServiceFormModal";
 import { ServiceTotalsSummary } from "./ServiceTotalsSummary";
@@ -419,9 +419,10 @@ export function ServicesScreen() {
       ) : null}
 
       {deleteTarget ? (
-        <ServiceDeleteConfirmationModal
+        <DeleteConfirmationModal
           key={deleteTarget.id}
-          service={deleteTarget}
+          title="Eliminar servicio"
+          message={`¿Eliminar "${deleteTarget.name}" de forma permanente? Esta acción no se puede deshacer.`}
           error={deleteError}
           busy={deletingId !== null}
           onCancel={handleDeleteCancel}

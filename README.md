@@ -35,7 +35,7 @@ El instalador no está firmado, por lo que Windows puede mostrar un aviso de Sma
 - Servicios mensuales: alta, edición, eliminación, congelación y reactivación.
 - Gastos compartidos en partes iguales, con "Mi parte" calculada automáticamente. Los importes se muestran redondeados al centavo; los cálculos internos son exactos.
 - Totales de servicios activos separados por ARS y USD.
-- Tabla anual de cauciones, con varias por mes y datos ingresados manualmente.
+- Tabla anual con una caución por mes, que se puede editar o eliminar individualmente.
 - Cálculo automático de los costos de cada caución, con desglose y tarifas editables.
 - Comparación entre el rendimiento de cada caución y los gastos del mes.
 - Exportación del ejercicio anual a PDF y limpieza del ejercicio.
@@ -46,7 +46,7 @@ El instalador no está firmado, por lo que Windows puede mostrar un aviso de Sma
 
 - Los costos se calculan con la fórmula deducida de una operación de IOL (D-042). Las tarifas de USD están sin verificar y no se incluye Ganancias. No son asesoramiento financiero.
 - Los gastos del mes usan los servicios activos actuales, incluso al consultar meses anteriores.
-- Las cauciones no se eliminan de a una: solo se puede limpiar el ejercicio completo.
+- Las cauciones eliminadas no se pueden recuperar.
 - El botón **Abrir terminal** usa la ruta del proyecto fijada al compilar. Si la carpeta se mueve, hay que volver a generar el instalador.
 
 ## Extensiones futuras, fuera de esta primera versión

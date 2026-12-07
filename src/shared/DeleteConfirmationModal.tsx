@@ -1,26 +1,25 @@
 import { useEffect, useId, useRef } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 
-import type { ServiceRecordDto } from "../../shared/api";
+import { trapFocus } from "./trapFocus";
 
-const FOCUSABLE_SELECTOR =
-  'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
-
-type ServiceDeleteConfirmationModalProps = {
-  service: ServiceRecordDto;
+type DeleteConfirmationModalProps = {
+  title: string;
+  message: string;
   error: string | null;
   busy: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 };
 
-export function ServiceDeleteConfirmationModal({
-  service,
+export function DeleteConfirmationModal({
+  title,
+  message,
   error,
   busy,
   onCancel,
   onConfirm,
-}: ServiceDeleteConfirmationModalProps) {
+}: DeleteConfirmationModalProps) {
   const generatedId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -58,29 +57,7 @@ export function ServiceDeleteConfirmationModal({
       return;
     }
 
-    if (event.key !== "Tab") {
-      return;
-    }
-
-    const focusable = Array.from(
-      dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? [],
-    );
-
-    if (focusable.length === 0) {
-      return;
-    }
-
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    const active = document.activeElement;
-
-    if (event.shiftKey && active === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && active === last) {
-      event.preventDefault();
-      first.focus();
-    }
+    trapFocus(event, dialogRef.current);
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -106,7 +83,7 @@ export function ServiceDeleteConfirmationModal({
         ref={dialogRef}
         onKeyDown={handleKeyDown}
       >
-        <h2 id={titleId}>Eliminar servicio</h2>
+        <h2 id={titleId}>{title}</h2>
 
         <form
           className="service-form"
@@ -115,8 +92,7 @@ export function ServiceDeleteConfirmationModal({
           aria-busy={busy}
         >
           <p id={descriptionId}>
-            ¿Eliminar &quot;{service.name}&quot; de forma permanente? Esta acción
-            no se puede deshacer.
+            {message}
           </p>
 
           {error ? (

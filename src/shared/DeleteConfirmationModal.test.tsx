@@ -2,31 +2,14 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { ServiceRecordDto } from "../../shared/api";
-import { ServiceDeleteConfirmationModal } from "./ServiceDeleteConfirmationModal";
+import { DeleteConfirmationModal } from "./DeleteConfirmationModal";
 
-const service: ServiceRecordDto = {
-  id: "00000000-0000-4000-8000-000000000001",
-  name: "Luz",
-  totalCost: { minorUnits: "10000", currencyCode: "ARS" },
-  myShare: {
-    numeratorMinor: "10000",
-    denominator: "3",
-    roundedMinor: "3333",
-    currencyCode: "ARS",
-  },
-  sharedPeopleCount: 3,
-  notes: null,
-  status: "active",
-  createdAt: "2026-11-23T12:00:00.000Z",
-  updatedAt: "2026-11-23T12:00:00.000Z",
-};
-
-describe("ServiceDeleteConfirmationModal", () => {
-  it("renderiza un diálogo accesible con el nombre del servicio y foco en Cancelar", () => {
+describe("DeleteConfirmationModal", () => {
+  it("renderiza un diálogo accesible con el mensaje y foco en Cancelar", () => {
     render(
-      <ServiceDeleteConfirmationModal
-        service={service}
+      <DeleteConfirmationModal
+        title="Eliminar servicio"
+        message="¿Eliminar Luz?"
         error={null}
         busy={false}
         onCancel={vi.fn()}
@@ -47,8 +30,9 @@ describe("ServiceDeleteConfirmationModal", () => {
     const onConfirm = vi.fn();
 
     render(
-      <ServiceDeleteConfirmationModal
-        service={service}
+      <DeleteConfirmationModal
+        title="Eliminar servicio"
+        message="¿Eliminar Luz?"
         error={null}
         busy={false}
         onCancel={vi.fn()}
@@ -66,8 +50,9 @@ describe("ServiceDeleteConfirmationModal", () => {
     const onConfirm = vi.fn();
 
     render(
-      <ServiceDeleteConfirmationModal
-        service={service}
+      <DeleteConfirmationModal
+        title="Eliminar servicio"
+        message="¿Eliminar Luz?"
         error={null}
         busy={false}
         onCancel={onCancel}
@@ -85,8 +70,9 @@ describe("ServiceDeleteConfirmationModal", () => {
     const onCancel = vi.fn();
 
     render(
-      <ServiceDeleteConfirmationModal
-        service={service}
+      <DeleteConfirmationModal
+        title="Eliminar servicio"
+        message="¿Eliminar Luz?"
         error={null}
         busy={false}
         onCancel={onCancel}
@@ -103,8 +89,9 @@ describe("ServiceDeleteConfirmationModal", () => {
     const onConfirm = vi.fn();
 
     render(
-      <ServiceDeleteConfirmationModal
-        service={service}
+      <DeleteConfirmationModal
+        title="Eliminar servicio"
+        message="¿Eliminar Luz?"
         error={null}
         busy={false}
         onCancel={vi.fn()}
@@ -124,8 +111,9 @@ describe("ServiceDeleteConfirmationModal", () => {
     const onConfirm = vi.fn();
 
     render(
-      <ServiceDeleteConfirmationModal
-        service={service}
+      <DeleteConfirmationModal
+        title="Eliminar servicio"
+        message="¿Eliminar Luz?"
         error={null}
         busy
         onCancel={onCancel}
@@ -147,8 +135,9 @@ describe("ServiceDeleteConfirmationModal", () => {
 
   it("muestra errores en un alert accesible", () => {
     render(
-      <ServiceDeleteConfirmationModal
-        service={service}
+      <DeleteConfirmationModal
+        title="Eliminar servicio"
+        message="¿Eliminar Luz?"
         error="No se pudo eliminar el servicio Luz."
         busy={false}
         onCancel={vi.fn()}
@@ -171,8 +160,9 @@ describe("ServiceDeleteConfirmationModal", () => {
             Abrir
           </button>
           {open ? (
-            <ServiceDeleteConfirmationModal
-              service={service}
+            <DeleteConfirmationModal
+              title="Eliminar servicio"
+              message="¿Eliminar Luz?"
               error={null}
               busy={false}
               onCancel={() => setOpen(false)}
