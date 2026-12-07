@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  formatExactMinor,
   formatExactMoney,
   formatMinorUnits,
   formatMoney,
@@ -37,39 +36,6 @@ describe("formatMinorUnits", () => {
   });
 });
 
-describe("formatExactMinor", () => {
-  it("muestra explícitamente una fracción no entera en ARS", () => {
-    expect(formatExactMinor("10000", "3", "ARS")).toBe("ARS 100,00 ÷ 3");
-  });
-
-  it("muestra explícitamente una fracción no entera en USD", () => {
-    expect(formatExactMinor("2000", "3", "USD")).toBe("USD 20,00 ÷ 3");
-  });
-
-  it("muestra el importe convencional cuando el denominador es 1", () => {
-    expect(formatExactMinor("10000", "1", "ARS")).toBe("ARS 100,00");
-  });
-
-  it("normaliza ceros iniciales del numerador y del denominador", () => {
-    expect(formatExactMinor("00010000", "003", "ARS")).toBe(
-      "ARS 100,00 ÷ 3",
-    );
-    expect(formatExactMinor("00010000", "001", "ARS")).toBe("ARS 100,00");
-  });
-
-  it("rechaza denominador cero", () => {
-    expect(() => formatExactMinor("10000", "0", "ARS")).toThrow(
-      /denominator/,
-    );
-  });
-
-  it("rechaza numerador inválido", () => {
-    expect(() => formatExactMinor("100,00", "3", "ARS")).toThrow(
-      /numeratorMinor/,
-    );
-  });
-});
-
 describe("formatMoney y formatExactMoney", () => {
   it("formatea un DTO de importe", () => {
     expect(
@@ -77,14 +43,15 @@ describe("formatMoney y formatExactMoney", () => {
     ).toBe("ARS 10000,00");
   });
 
-  it("formatea un DTO de fracción exacta", () => {
+  it("muestra el importe redondeado de una fracción exacta", () => {
     expect(
       formatExactMoney({
         numeratorMinor: "10000",
         denominator: "3",
+        roundedMinor: "3333",
         currencyCode: "ARS",
       }),
-    ).toBe("ARS 100,00 ÷ 3");
+    ).toBe("ARS 33,33");
   });
 });
 

@@ -24,6 +24,8 @@ pub struct MoneyDto {
 pub struct ExactMoneyDto {
     pub numerator_minor: String,
     pub denominator: String,
+    /// Centavos redondeados, solo para mostrar (D-028).
+    pub rounded_minor: String,
     pub currency_code: String,
 }
 
@@ -126,6 +128,7 @@ impl From<&ExactMoney> for ExactMoneyDto {
         Self {
             numerator_minor: value.numerator_minor().to_string(),
             denominator: value.denominator().to_string(),
+            rounded_minor: value.rounded_minor().to_string(),
             currency_code: value.currency().code().to_owned(),
         }
     }
@@ -309,6 +312,7 @@ mod tests {
                 "myShare": {
                     "numeratorMinor": "250000",
                     "denominator": "1",
+                    "roundedMinor": "250000",
                     "currencyCode": "ARS"
                 },
                 "sharedPeopleCount": 4,
@@ -321,7 +325,7 @@ mod tests {
     }
 
     #[test]
-    fn serializa_fraccion_exacta_sin_redondeo() {
+    fn serializa_fraccion_exacta_e_importe_redondeado() {
         let connection = database::open_in_memory().unwrap();
         let repository = SqliteServiceRepository;
         let service = Service::new("A", "100,00", 3, None).unwrap();
@@ -331,6 +335,7 @@ mod tests {
 
         assert_eq!(dto.my_share.numerator_minor, "10000");
         assert_eq!(dto.my_share.denominator, "3");
+        assert_eq!(dto.my_share.rounded_minor, "3333");
     }
 
     #[test]
@@ -422,6 +427,7 @@ mod tests {
                     "userShare": {
                         "numeratorMinor": "10000",
                         "denominator": "3",
+                        "roundedMinor": "3333",
                         "currencyCode": "ARS"
                     }
                 },
@@ -430,6 +436,7 @@ mod tests {
                     "userShare": {
                         "numeratorMinor": "1000",
                         "denominator": "1",
+                        "roundedMinor": "1000",
                         "currencyCode": "USD"
                     }
                 }

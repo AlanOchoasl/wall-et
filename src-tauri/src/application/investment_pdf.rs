@@ -90,15 +90,9 @@ fn format_money(money: Money) -> String {
     format_minor(money.currency().code(), i128::from(money.minor_units()))
 }
 
-/// Conserva la división cuando el importe no es exacto en centavos (D-028).
+/// Muestra el importe redondeado al centavo (D-028).
 fn format_exact(money: &ExactMoney) -> String {
-    let amount = format_minor(money.currency().code(), money.numerator_minor());
-
-    if money.denominator() == 1 {
-        amount
-    } else {
-        format!("{amount} ÷ {}", money.denominator())
-    }
+    format_minor(money.currency().code(), money.rounded_minor())
 }
 
 fn format_minor(currency: &str, minor_units: i128) -> String {
@@ -218,7 +212,7 @@ mod tests {
                     "Definitivo: no disponible".to_owned(),
                     "Provisional: ARS 300,00".to_owned()
                 ],
-                vec!["ARS 100,00 ÷ 3".to_owned()],
+                vec!["ARS 33,33".to_owned()],
                 vec![
                     "Definitivo: no disponible".to_owned(),
                     "Provisional: ARS 250,00".to_owned()

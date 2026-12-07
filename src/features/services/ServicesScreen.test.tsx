@@ -50,6 +50,7 @@ const service: ServiceRecordDto = {
   myShare: {
     numeratorMinor: "10000",
     denominator: "3",
+    roundedMinor: "3333",
     currencyCode: "ARS",
   },
   sharedPeopleCount: 3,
@@ -66,6 +67,7 @@ const updatedService: ServiceRecordDto = {
   myShare: {
     numeratorMinor: "12000",
     denominator: "3",
+    roundedMinor: "4000",
     currencyCode: "ARS",
   },
 };
@@ -78,6 +80,7 @@ const frozenService: ServiceRecordDto = {
   myShare: {
     numeratorMinor: "5000",
     denominator: "2",
+    roundedMinor: "2500",
     currencyCode: "USD",
   },
   sharedPeopleCount: 2,
@@ -96,6 +99,7 @@ const zeroTotals: ServiceTotalsDto = {
     userShare: {
       numeratorMinor: "0",
       denominator: "1",
+      roundedMinor: "0",
       currencyCode: "ARS",
     },
   },
@@ -104,6 +108,7 @@ const zeroTotals: ServiceTotalsDto = {
     userShare: {
       numeratorMinor: "0",
       denominator: "1",
+      roundedMinor: "0",
       currencyCode: "USD",
     },
   },
@@ -115,6 +120,7 @@ const totalsWithActiveServices: ServiceTotalsDto = {
     userShare: {
       numeratorMinor: "10000",
       denominator: "3",
+      roundedMinor: "3333",
       currencyCode: "ARS",
     },
   },
@@ -123,6 +129,7 @@ const totalsWithActiveServices: ServiceTotalsDto = {
     userShare: {
       numeratorMinor: "5000",
       denominator: "2",
+      roundedMinor: "2500",
       currencyCode: "USD",
     },
   },
@@ -134,6 +141,7 @@ const updatedTotals: ServiceTotalsDto = {
     userShare: {
       numeratorMinor: "12000",
       denominator: "3",
+      roundedMinor: "4000",
       currencyCode: "ARS",
     },
   },
@@ -211,7 +219,7 @@ describe("ServicesScreen", () => {
     ).toBeInTheDocument();
     expect(mockedListActiveServices).toHaveBeenCalledTimes(1);
     expect(screen.getByText("Luz")).toBeInTheDocument();
-    expect(screen.getByText("ARS 100,00 ÷ 3")).toBeInTheDocument();
+    expect(screen.getByText("ARS 33,33")).toBeInTheDocument();
     expect(await screen.findByRole("region", {
       name: "Totales de servicios activos",
     })).toBeInTheDocument();
@@ -405,7 +413,7 @@ describe("ServicesScreen", () => {
     expect(mockedListActiveServices).toHaveBeenCalledTimes(1);
     expect(screen.getByText("Netflix")).toBeInTheDocument();
     expect(screen.getByText("USD 50,00")).toBeInTheDocument();
-    expect(screen.getByText("USD 50,00 ÷ 2")).toBeInTheDocument();
+    expect(screen.getByText("USD 25,00")).toBeInTheDocument();
     expect(screen.getByText("Pago compartido")).toBeInTheDocument();
     expect(screen.getByText("Congelado")).toBeInTheDocument();
     expect(
@@ -508,7 +516,7 @@ describe("ServicesScreen", () => {
       screen.getByRole("table", { name: "Servicios activos" }),
     );
     expect(activeTable.getByText("Netflix")).toBeInTheDocument();
-    expect(activeTable.getByText("USD 50,00 ÷ 2")).toBeInTheDocument();
+    expect(activeTable.getByText("USD 25,00")).toBeInTheDocument();
     expect(activeTable.getByText("Pago compartido")).toBeInTheDocument();
     expect(
       screen.queryByRole("table", { name: "Servicios congelados" }),
@@ -671,8 +679,8 @@ describe("ServicesScreen", () => {
     expect(within(region).getByText("Mi gasto")).toBeInTheDocument();
     expect(within(region).getByText("ARS 100,00")).toBeInTheDocument();
     expect(within(region).getByText("USD 50,00")).toBeInTheDocument();
-    expect(within(region).getByText("ARS 100,00 ÷ 3")).toBeInTheDocument();
-    expect(within(region).getByText("USD 50,00 ÷ 2")).toBeInTheDocument();
+    expect(within(region).getByText("ARS 33,33")).toBeInTheDocument();
+    expect(within(region).getByText("USD 25,00")).toBeInTheDocument();
   });
 
   it("mantiene la tabla visible y no muestra totales cuando falla su consulta", async () => {

@@ -618,6 +618,7 @@ mod tests {
                 "monthlyExpenses": {
                     "numeratorMinor": "10000",
                     "denominator": "1",
+                    "roundedMinor": "10000",
                     "currencyCode": "ARS"
                 },
                 "grossYield": {
@@ -632,6 +633,7 @@ mod tests {
                         "value": {
                             "numeratorMinor": "36500",
                             "denominator": "1",
+                            "roundedMinor": "36500",
                             "currencyCode": "ARS"
                         }
                     }
@@ -648,6 +650,7 @@ mod tests {
                         "value": {
                             "numeratorMinor": "30000",
                             "denominator": "1",
+                            "roundedMinor": "30000",
                             "currencyCode": "ARS"
                         }
                     }
@@ -666,6 +669,7 @@ mod tests {
                             "amount": {
                                 "numeratorMinor": "20000",
                                 "denominator": "1",
+                                "roundedMinor": "20000",
                                 "currencyCode": "ARS"
                             }
                         }

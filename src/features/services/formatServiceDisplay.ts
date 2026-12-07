@@ -1,7 +1,6 @@
 import type { ServiceStatusDto } from "../../shared/api";
 
 export {
-  formatExactMinor,
   formatExactMoney,
   formatMinorUnits,
   formatMoney,
