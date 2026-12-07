@@ -9,6 +9,7 @@ import {
 } from "../../shared/api";
 import { ServiceTotalsSummary } from "../services/ServiceTotalsSummary";
 import { InvestmentsTable } from "./InvestmentsTable";
+import { FeeRatesModal } from "./FeeRatesModal";
 import { InvestmentFormModal } from "./InvestmentFormModal";
 
 export type InvestmentsScreenProps = {
@@ -52,6 +53,7 @@ type RequestState = {
 type ModalState =
   | { mode: "create"; month: string }
   | { mode: "edit"; investment: InvestmentSummaryDto }
+  | { mode: "rates" }
   | null;
 
 export function InvestmentsScreen({
@@ -221,6 +223,13 @@ export function InvestmentsScreen({
           <button
             type="button"
             className="button button--secondary"
+            onClick={() => setModal({ mode: "rates" })}
+          >
+            Tarifas
+          </button>
+          <button
+            type="button"
+            className="button button--secondary"
             onClick={() => void handleExport()}
             disabled={exporting || clearing || visibleRequest.loading || Boolean(visibleRequest.error) || invalidYear}
           >
@@ -273,6 +282,13 @@ export function InvestmentsScreen({
             setModal(null);
             setMutationToken((token) => token + 1);
           }}
+        />
+      ) : null}
+
+      {modal?.mode === "rates" ? (
+        <FeeRatesModal
+          onClose={() => setModal(null)}
+          onSaved={() => setModal(null)}
         />
       ) : null}
 

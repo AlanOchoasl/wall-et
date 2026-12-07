@@ -1,3 +1,5 @@
+> Actualización 2026-12-07: D-042 reemplazó el cálculo provisional y la ruta definitiva pendiente. Las menciones a PV-01 a PV-03, estados y rutas de este documento son históricas.
+
 ## Context
 
 Ver `proposal.md` para la motivación y las contradicciones detectadas. El repositorio contiene únicamente documentación (`AGENTS.md`, `README.md`, `docs/`) y no tiene código de aplicación. Esta propuesta define la primera versión desde cero.

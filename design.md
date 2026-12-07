@@ -217,9 +217,7 @@ Las tablas son el componente central de ambos módulos.
 - Resultado positivo: verde semántico y texto `Cubierto`.
 - Déficit: rojo o ámbar semántico, con `Déficit de: [importe faltante]` legible, con código de moneda y dos decimales (D-028).
 - Gastos en cero y monedas incompatibles: texto `Gastos en cero` o `Monedas incompatibles`, sin veredicto ni importe faltante.
-- El sufijo `(disponible)` acompaña solo a `Cubierto` y `Déficit` cuando el estado general es disponible; los estados sin veredicto conservan la etiqueta provisional o no disponible de la ruta.
 - La etiqueta debe acompañar siempre al color; no comunicar el estado únicamente mediante color.
-- Cuando se muestren resultados del cálculo provisional, identificarlos visualmente como **provisionales / de demostración**. No presentarlos como resultados financieros definitivos.
 
 ### 8.6 Estado congelado
 
@@ -275,7 +273,7 @@ Prioridad visual:
 
 La tabla debe representar los datos definidos en requisitos: período/mes del ejercicio, moneda, capital invertido, TNA, plazo en días, impuestos, rendimiento bruto, gastos del mes, rendimiento neto y resultado de cobertura. El PDF anual, cuando se implemente, se organiza en doce bloques mensuales en orden cronológico (enero-diciembre, incluyendo vacíos), con encabezado `Wall-et` y año del ejercicio. El mes identifica cada bloque y no es una columna financiera. Cada bloque contiene exactamente siete columnas, en orden: capital invertido, TNA, plazo, rendimiento bruto, gastos mensuales, rendimiento neto y cobertura de gastos. Si un mes tiene múltiples cauciones, se representan individualmente dentro de ese bloque con esas mismas siete columnas, sin totales, promedios, agregaciones ni indicadores no definidos. Exportar no modifica ni elimina datos y puede repetirse.
 
-El alta se inicia desde el contexto/fila del mes; el mes queda fijo/read-only en el formulario de alta desde fila y no es editable al modificar una inversión existente. En edición, la interfaz no expone el mes y el contrato/backend rechazan explícitamente cualquier actualización que incluya `month`, aunque coincida con el original (D-037). El formulario incluye selector explícito ARS/USD con ARS como valor predeterminado. Los datos ingresados manualmente deben distinguirse de los resultados calculados. La apariencia no debe sugerir que los resultados provisionales son definitivos.
+El alta se inicia desde el contexto/fila del mes; el mes queda fijo/read-only en el formulario de alta desde fila y no es editable al modificar una inversión existente. En edición, la interfaz no expone el mes y el contrato/backend rechazan explícitamente cualquier actualización que incluya `month`, aunque coincida con el original (D-037). El formulario incluye selector explícito ARS/USD con ARS como valor predeterminado. Los datos ingresados manualmente deben distinguirse de los resultados calculados. El desglose previo al guardado es una lista de solo lectura con etiqueta a la izquierda e importe a la derecha, separada por bordes. Una caución con costo cargado a mano muestra `(ajustada)` junto al importe.
 
 No agregar gráficos históricos, proyecciones, cotizaciones, cartera avanzada, archivado/historial interno, recuperación de registros eliminados ni métricas de inversión no definidas.
 
@@ -395,7 +393,6 @@ Los tokens se pueden adaptar a la estrategia de estilos elegida por el proyecto.
 - Usar tokens Romer compartidos para foco, selección y acciones principales.
 - Mantener importes alineados y con cifras tabulares.
 - Usar superficies sólidas/bordes estructurales con fallback simple.
-- Etiquetar explícitamente resultados provisionales.
 - Mostrar funcionalidades futuras solo como deshabilitadas, sin acciones ficticias.
 
 **Evitar**
@@ -403,7 +400,6 @@ Los tokens se pueden adaptar a la estrategia de estilos elegida por el proyecto.
 - Implementar Dividir gastos en fase 7 o simular su dominio/UI funcional.
 - Agregar botones o controles cuya funcionalidad no esté definida.
 - Mostrar servicios congelados como activos o sumarlos a los totales.
-- Representar cálculos provisionales como definitivos.
 - Introducir cotizaciones, conversión de moneda, integración IA o funcionalidades de fase 8 en fase 7.
 - Sacrificar contraste por transparencias, blur o efectos decorativos.
 
@@ -418,7 +414,6 @@ Los tokens se pueden adaptar a la estrategia de estilos elegida por el proyecto.
 - [ ] Tablas legibles y adaptables al ancho de la ventana.
 - [ ] Formularios con etiquetas, foco y validación visual.
 - [ ] Totales de servicios claramente diferenciados.
-- [ ] Resultados provisionales de inversiones identificados como tales.
 - [ ] Contraste, teclado y movimiento reducido verificados.
 - [ ] Ningún elemento visual interpretado como requisito funcional nuevo.
 

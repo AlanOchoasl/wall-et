@@ -96,10 +96,7 @@ mod tests {
         CreateServiceInput, DeleteConfirmation, UpdateServiceInput, create_service, delete_service,
         freeze_service, reactivate_service, update_service,
     };
-    use crate::domain::calculations::provisional::ProvisionalCalculator;
-    use crate::domain::calculations::{
-        CalculationReason, CalculationStatus, Coverage, FinancialCalculator, FinancialResult,
-    };
+    use crate::domain::calculations::{Coverage, coverage};
     use crate::domain::service::ServiceStatus;
     use crate::infrastructure::database;
     use crate::infrastructure::investment_repository::SqliteInvestmentRepository;
@@ -169,13 +166,6 @@ mod tests {
         connection
             .query_row("SELECT COUNT(*) FROM investment", [], |row| row.get(0))
             .unwrap()
-    }
-
-    fn provisional_net(value: ExactMoney) -> FinancialResult<ExactMoney> {
-        FinancialResult::Provisional {
-            value,
-            reason: CalculationReason::ApprovedDemoPv02,
-        }
     }
 
     struct FailingServiceRepository;
@@ -252,6 +242,24 @@ mod tests {
     }
 
     impl InvestmentRepository for FailingInvestmentRepository {
+        fn fee_rates(
+            &self,
+            _connection: &Connection,
+            _currency: Currency,
+        ) -> Result<crate::application::investment_repository::CurrentFeeRates, DomainError>
+        {
+            Err(Self::error())
+        }
+
+        fn set_fee_rates(
+            &self,
+            _connection: &Connection,
+            _currency: Currency,
+            _rates: crate::domain::fee_rates::FeeRates,
+        ) -> Result<(), DomainError> {
+            Err(Self::error())
+        }
+
         fn insert(
             &self,
             _connection: &Connection,
@@ -612,14 +620,11 @@ mod tests {
         )
         .unwrap();
         let totals = get_service_totals(&connection, &SERVICE_REPOSITORY).unwrap();
-        let net_yield = provisional_net(ExactMoney::from_parts(800_000, 1, Currency::Ars).unwrap());
+        let net_yield = ExactMoney::from_parts(800_000, 1, Currency::Ars).unwrap();
 
-        let coverage = ProvisionalCalculator
-            .coverage(Currency::Ars, &net_yield, &totals)
-            .unwrap();
+        let verdict = coverage(Currency::Ars, &net_yield, &totals).unwrap();
 
-        assert_eq!(coverage.status(), CalculationStatus::Provisional);
-        assert!(matches!(coverage.value(), Some(Coverage::Covered)));
+        assert!(matches!(verdict, Coverage::Covered));
     }
 
     #[test]
@@ -632,29 +637,22 @@ mod tests {
         )
         .unwrap();
         let totals = get_service_totals(&connection, &SERVICE_REPOSITORY).unwrap();
-        let net_yield = provisional_net(ExactMoney::from_parts(800_000, 1, Currency::Ars).unwrap());
+        let net_yield = ExactMoney::from_parts(800_000, 1, Currency::Ars).unwrap();
 
-        let coverage = ProvisionalCalculator
-            .coverage(Currency::Ars, &net_yield, &totals)
-            .unwrap();
+        let verdict = coverage(Currency::Ars, &net_yield, &totals).unwrap();
 
-        assert!(matches!(
-            coverage.value(),
-            Some(Coverage::IncompatibleCurrencies)
-        ));
+        assert!(matches!(verdict, Coverage::IncompatibleCurrencies));
     }
 
     #[test]
     fn cobertura_detecta_gastos_cero_derivados() {
         let connection = database::open_in_memory().unwrap();
         let totals = get_service_totals(&connection, &SERVICE_REPOSITORY).unwrap();
-        let net_yield = provisional_net(ExactMoney::from_parts(0, 1, Currency::Ars).unwrap());
+        let net_yield = ExactMoney::from_parts(0, 1, Currency::Ars).unwrap();
 
-        let coverage = ProvisionalCalculator
-            .coverage(Currency::Ars, &net_yield, &totals)
-            .unwrap();
+        let verdict = coverage(Currency::Ars, &net_yield, &totals).unwrap();
 
-        assert!(matches!(coverage.value(), Some(Coverage::ZeroExpenses)));
+        assert!(matches!(verdict, Coverage::ZeroExpenses));
     }
 
     #[test]
@@ -667,11 +665,9 @@ mod tests {
         )
         .unwrap();
         let totals = get_service_totals(&connection, &SERVICE_REPOSITORY).unwrap();
-        let net_yield = provisional_net(ExactMoney::from_parts(800_000, 1, Currency::Usd).unwrap());
+        let net_yield = ExactMoney::from_parts(800_000, 1, Currency::Usd).unwrap();
 
-        let error = ProvisionalCalculator
-            .coverage(Currency::Ars, &net_yield, &totals)
-            .unwrap_err();
+        let error = coverage(Currency::Ars, &net_yield, &totals).unwrap_err();
 
         assert!(matches!(
             error,
@@ -680,21 +676,5 @@ mod tests {
                 found: "USD",
             }
         ));
-    }
-
-    #[test]
-    fn cobertura_no_disponible_no_emite_veredicto_con_gastos_derivados() {
-        let connection = database::open_in_memory().unwrap();
-        let totals = get_service_totals(&connection, &SERVICE_REPOSITORY).unwrap();
-        let net_yield = FinancialResult::Unavailable {
-            reason: CalculationReason::PendingNetYield,
-        };
-
-        let coverage = ProvisionalCalculator
-            .coverage(Currency::Ars, &net_yield, &totals)
-            .unwrap();
-
-        assert_eq!(coverage.status(), CalculationStatus::Unavailable);
-        assert!(coverage.value().is_none());
     }
 }

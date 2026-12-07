@@ -1,3 +1,5 @@
+> Actualización 2026-12-07: D-042 reemplazó el cálculo provisional y la ruta definitiva pendiente. Las menciones a PV-01 a PV-03, estados y rutas de este documento son históricas.
+
 ## Why
 
 El proyecto cuenta con requisitos, arquitectura y decisiones en etapa de definición, pero no tiene una especificación ejecutable ni una implementación. Se necesita una propuesta OpenSpec que traduzca lo aprobado a comportamientos verificables y a un plan de tareas, para que la primera versión pueda implementarse sin reinterpretar los documentos de origen.

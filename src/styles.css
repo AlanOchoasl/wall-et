@@ -828,6 +828,39 @@ body {
   background: var(--color-status-error-bg);
 }
 
+.field-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.investment-preview {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) 0;
+  border-block: 1px solid var(--color-border);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.investment-preview > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.investment-preview dt {
+  color: var(--color-text-secondary);
+}
+
+.investment-preview dd {
+  margin: 0;
+  text-align: right;
+}
+
 .field__error,
 .form__error {
   margin: 0;

@@ -1,21 +1,53 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   createInvestment,
+  type ExactMoneyDto,
+  getFeeRates,
+  type InvestmentPreviewDto,
   type InvestmentRecordDto,
   type InvestmentSummaryDto,
+  previewInvestment,
+  setFeeRates,
   updateInvestment,
 } from "../../shared/api";
 import { InvestmentFormModal } from "./InvestmentFormModal";
 
 vi.mock("../../shared/api", () => ({
   createInvestment: vi.fn(),
+  getFeeRates: vi.fn(),
+  previewInvestment: vi.fn(),
+  setFeeRates: vi.fn(),
   updateInvestment: vi.fn(),
 }));
 
 const mockedCreateInvestment = vi.mocked(createInvestment);
 const mockedUpdateInvestment = vi.mocked(updateInvestment);
+const mockedPreviewInvestment = vi.mocked(previewInvestment);
+const mockedGetFeeRates = vi.mocked(getFeeRates);
+const mockedSetFeeRates = vi.mocked(setFeeRates);
+
+function exact(minor: string): ExactMoneyDto {
+  return { numeratorMinor: minor, denominator: "1", roundedMinor: minor, currencyCode: "ARS" };
+}
+
+const rates = { commission: "1,80", marketFee: "0,045", vat: "21,00" };
+
+const preview: InvestmentPreviewDto = {
+  grossYield: exact("5705479"),
+  breakdown: {
+    rates,
+    commission: exact("419178"),
+    commissionVat: exact("88027"),
+    marketFee: exact("43470"),
+    marketFeeVat: exact("9129"),
+  },
+  costs: exact("559804"),
+  netYield: exact("5145675"),
+  totalReceived: exact("255145675"),
+  netTna: "22,10",
+};
 
 const investment: InvestmentRecordDto = {
   id: "00000000-0000-4000-8000-000000000001",
@@ -50,7 +82,7 @@ function fillValidForm({
   capital?: string;
   tna?: string;
   termDays?: string;
-  taxes?: string;
+  taxes?: string | null;
 } = {}) {
   fireEvent.change(screen.getByLabelText("Mes"), {
     target: { value: month },
@@ -67,9 +99,12 @@ function fillValidForm({
   fireEvent.change(screen.getByLabelText("Plazo (días)"), {
     target: { value: termDays },
   });
-  fireEvent.change(screen.getByLabelText("Impuestos"), {
-    target: { value: taxes },
-  });
+  if (taxes !== null) {
+    fireEvent.click(screen.getByLabelText("Cargar el costo real a mano"));
+    fireEvent.change(screen.getByLabelText("Costo real"), {
+      target: { value: taxes },
+    });
+  }
 }
 
 function submitForm() {
@@ -90,9 +125,10 @@ describe("InvestmentFormModal", () => {
     vi.clearAllMocks();
     mockedCreateInvestment.mockResolvedValue({} as InvestmentSummaryDto);
     mockedUpdateInvestment.mockResolvedValue({} as InvestmentSummaryDto);
+    mockedPreviewInvestment.mockReturnValue(new Promise(() => {}));
   });
 
-  it("renderiza el alta con seis campos, ARS predeterminado, ceros iniciales y foco inicial", () => {
+  it("renderiza el alta con cinco campos, ARS predeterminado, ceros iniciales y foco inicial", () => {
     const onClose = vi.fn();
 
     render(<InvestmentFormModal onClose={onClose} onSaved={vi.fn()} />);
@@ -105,7 +141,8 @@ describe("InvestmentFormModal", () => {
     expect(screen.getByLabelText("Capital")).toHaveValue("0");
     expect(screen.getByLabelText("TNA")).toHaveValue("0");
     expect(screen.getByLabelText("Plazo (días)")).toHaveValue("0");
-    expect(screen.getByLabelText("Impuestos")).toHaveValue("0");
+    expect(screen.getByLabelText("Cargar el costo real a mano")).not.toBeChecked();
+    expect(screen.queryByLabelText("Costo real")).not.toBeInTheDocument();
     expect(document.activeElement).toBe(screen.getByLabelText("Mes"));
 
     fireEvent.change(screen.getByLabelText("Moneda"), {
@@ -134,7 +171,7 @@ describe("InvestmentFormModal", () => {
     expect(screen.getByLabelText("Capital")).toHaveValue("1000,00");
     expect(screen.getByLabelText("TNA")).toHaveValue("25,50");
     expect(screen.getByLabelText("Plazo (días)")).toHaveValue("30");
-    expect(screen.getByLabelText("Impuestos")).toHaveValue("50,00");
+    expect(screen.getByLabelText("Costo real")).toHaveValue("50,00");
     expect(screen.queryByLabelText("Rendimiento bruto")).not.toBeInTheDocument();
     expect(screen.queryByText("Rendimiento bruto")).not.toBeInTheDocument();
   });
@@ -261,7 +298,7 @@ describe("InvestmentFormModal", () => {
     fillValidForm({ taxes: "-1" });
     submitForm();
 
-    expectFieldError("Impuestos", "Los impuestos no pueden ser negativos.");
+    expectFieldError("Costo real", "El costo real no puede ser negativo.");
     expect(mockedCreateInvestment).not.toHaveBeenCalled();
   });
 
@@ -285,7 +322,7 @@ describe("InvestmentFormModal", () => {
     },
     {
       field: "taxes",
-      label: "Impuestos",
+      label: "Costo real",
       message: "Error del backend en impuestos.",
     },
   ])("asocia el error del backend de $field al campo", async ({ field, label, message }) => {
@@ -406,11 +443,11 @@ describe("InvestmentFormModal", () => {
       "Plazo (días)",
       "El plazo debe ser un entero no negativo.",
     ],
-    [{ taxes: "" }, "Impuestos", "Los impuestos son obligatorios."],
+    [{ taxes: "" }, "Costo real", "El costo real es obligatorio."],
     [
       { taxes: "0,555" },
-      "Impuestos",
-      "Ingresá impuestos válidos con hasta dos decimales.",
+      "Costo real",
+      "Ingresá un costo válido con hasta dos decimales.",
     ],
   ])("muestra el mensaje de %o solo en su campo", (values, label, message) => {
     render(<InvestmentFormModal onClose={vi.fn()} onSaved={vi.fn()} />);
@@ -419,6 +456,107 @@ describe("InvestmentFormModal", () => {
 
     expectFieldError(label, message);
     expect(document.querySelectorAll('[aria-invalid="true"]')).toHaveLength(1);
+    expect(mockedCreateInvestment).not.toHaveBeenCalled();
+  });
+
+  it("envía el alta sin costo cuando se calcula solo", async () => {
+    render(<InvestmentFormModal onClose={vi.fn()} onSaved={vi.fn()} />);
+    fillValidForm({ taxes: null });
+    submitForm();
+
+    await waitFor(() => {
+      expect(mockedCreateInvestment).toHaveBeenCalledWith(
+        expect.objectContaining({ capital: "1000,50", taxes: null }),
+      );
+    });
+  });
+
+  it("muestra el desglose del backend antes de guardar y lo oculta con datos inválidos", async () => {
+    mockedPreviewInvestment.mockResolvedValue(preview);
+    render(<InvestmentFormModal fixedMonth="2026-05" onClose={vi.fn()} onSaved={vi.fn()} />);
+
+    const breakdown = await screen.findByLabelText("Desglose");
+    expect(
+      Array.from(breakdown.children, (row) => row.textContent),
+    ).toEqual([
+      "Interés brutoARS 57054,79",
+      "Comisión (1,80 % anual)ARS 4191,78",
+      "IVA de la comisión (21,00 %)ARS 880,27",
+      "Derechos (0,045 % cada 90 días)ARS 434,70",
+      "IVA de los derechos (21,00 %)ARS 91,29",
+      "Total de costosARS 5598,04",
+      "Interés netoARS 51456,75",
+      "Total a recibirARS 2551456,75",
+      "TNA neta22,10 %",
+    ]);
+
+    fireEvent.change(screen.getByLabelText("Capital"), { target: { value: "" } });
+    expect(screen.queryByLabelText("Desglose")).not.toBeInTheDocument();
+    expect(mockedCreateInvestment).not.toHaveBeenCalled();
+  });
+
+  it("propone el costo calculado al ajustarlo a mano", async () => {
+    mockedPreviewInvestment.mockResolvedValue(preview);
+    render(<InvestmentFormModal fixedMonth="2026-05" onClose={vi.fn()} onSaved={vi.fn()} />);
+    await screen.findByLabelText("Desglose");
+
+    fireEvent.click(screen.getByLabelText("Cargar el costo real a mano"));
+
+    expect(screen.getByLabelText("Costo real")).toHaveValue("5598,04");
+    await waitFor(() => {
+      expect(mockedPreviewInvestment).toHaveBeenLastCalledWith(
+        null,
+        expect.objectContaining({ taxes: "5598,04" }),
+      );
+    });
+  });
+
+  it("usa las tarifas de la caución al editar y no ofrece cambiarlas", async () => {
+    mockedPreviewInvestment.mockResolvedValue(preview);
+    render(
+      <InvestmentFormModal
+        initialInvestment={{ ...investment, taxes: null }}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+
+    await screen.findByLabelText("Desglose");
+    expect(mockedPreviewInvestment).toHaveBeenCalledWith(
+      investment.id,
+      expect.objectContaining({ taxes: null }),
+    );
+    expect(screen.queryByRole("button", { name: "Tarifas" })).not.toBeInTheDocument();
+  });
+
+  it("informa si no se puede calcular el desglose", async () => {
+    mockedPreviewInvestment.mockRejectedValue({ code: "internal", message: "Importe excesivo." });
+    render(<InvestmentFormModal fixedMonth="2026-05" onClose={vi.fn()} onSaved={vi.fn()} />);
+
+    expect(
+      await screen.findByText("No se pudo calcular el desglose: Importe excesivo."),
+    ).toBeInTheDocument();
+  });
+
+  it("recalcula el desglose al guardar tarifas y conserva lo cargado", async () => {
+    mockedPreviewInvestment.mockResolvedValue(preview);
+    mockedGetFeeRates.mockResolvedValue({ rates, verified: true });
+    mockedSetFeeRates.mockResolvedValue({ rates, verified: true });
+    render(<InvestmentFormModal fixedMonth="2026-05" onClose={vi.fn()} onSaved={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Capital"), { target: { value: "2500000" } });
+    await screen.findByLabelText("Desglose");
+    const calls = mockedPreviewInvestment.mock.calls.length;
+
+    fireEvent.click(screen.getByRole("button", { name: "Tarifas" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Tarifas" }));
+    await waitFor(() => expect(dialog.getByLabelText("Comisión anual (%)")).toHaveValue("1,80"));
+    fireEvent.change(dialog.getByLabelText("Comisión anual (%)"), { target: { value: "2" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Guardar tarifas" }));
+
+    await waitFor(() => expect(mockedPreviewInvestment.mock.calls.length).toBe(calls + 1));
+    expect(mockedSetFeeRates).toHaveBeenCalledWith("ARS", { ...rates, commission: "2" });
+    expect(screen.queryByRole("dialog", { name: "Tarifas" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Capital")).toHaveValue("2500000");
     expect(mockedCreateInvestment).not.toHaveBeenCalled();
   });
 });

@@ -2,22 +2,75 @@ use chrono::{DateTime, Duration, SecondsFormat, Utc};
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::application::investment_repository::{
-    InvestmentId, InvestmentRecord, InvestmentRepository,
+    CurrentFeeRates, InvestmentId, InvestmentRecord, InvestmentRepository,
 };
 use crate::domain::error::DomainError;
-use crate::domain::investment::{Investment, Month};
+use crate::domain::fee_rates::FeeRates;
+use crate::domain::investment::{Costs, Investment, Month};
 use crate::domain::money::{Currency, Money};
 use crate::infrastructure::database;
 
-const SELECT_BY_ID: &str = "SELECT id, month, capital_minor, currency_code, tna_basis_points, term_days, tax_minor, created_at, updated_at FROM investment WHERE id = ?1";
-const SELECT_BY_MONTH: &str = "SELECT id, month, capital_minor, currency_code, tna_basis_points, term_days, tax_minor, created_at, updated_at FROM investment WHERE month = ?1 ORDER BY created_at ASC, id ASC";
-const SELECT_BY_YEAR_RANGE: &str = "SELECT id, month, capital_minor, currency_code, tna_basis_points, term_days, tax_minor, created_at, updated_at FROM investment WHERE month >= ?1 AND month <= ?2 ORDER BY month ASC, created_at ASC, id ASC";
+const SELECT_BY_ID: &str = "SELECT id, month, capital_minor, currency_code, tna_basis_points, term_days, tax_minor, created_at, updated_at, costs_mode, commission_ppm, market_fee_ppm, vat_ppm FROM investment WHERE id = ?1";
+const SELECT_BY_MONTH: &str = "SELECT id, month, capital_minor, currency_code, tna_basis_points, term_days, tax_minor, created_at, updated_at, costs_mode, commission_ppm, market_fee_ppm, vat_ppm FROM investment WHERE month = ?1 ORDER BY created_at ASC, id ASC";
+const SELECT_BY_YEAR_RANGE: &str = "SELECT id, month, capital_minor, currency_code, tna_basis_points, term_days, tax_minor, created_at, updated_at, costs_mode, commission_ppm, market_fee_ppm, vat_ppm FROM investment WHERE month >= ?1 AND month <= ?2 ORDER BY month ASC, created_at ASC, id ASC";
 const SELECT_TIMESTAMPS_BY_ID: &str = "SELECT created_at, updated_at FROM investment WHERE id = ?1";
+
+const MODE_MANUAL: &str = "manual";
+const MODE_AUTOMATIC: &str = "automatic";
 
 #[derive(Debug, Default)]
 pub struct SqliteInvestmentRepository;
 
 impl InvestmentRepository for SqliteInvestmentRepository {
+    fn fee_rates(
+        &self,
+        connection: &Connection,
+        currency: Currency,
+    ) -> Result<CurrentFeeRates, DomainError> {
+        let (commission, market_fee, vat, verified) = connection
+            .query_row(
+                "SELECT commission_ppm, market_fee_ppm, vat_ppm, verified FROM fee_rate WHERE currency_code = ?1",
+                params![currency.code()],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+            )
+            .map_err(database::sqlite_error)?;
+        let rates = FeeRates::from_ppm(commission, market_fee, vat).map_err(|error| {
+            DomainError::persistence(format!(
+                "registro corrupto en fee_rate.currency_code={}: {error}",
+                currency.code()
+            ))
+        })?;
+
+        Ok(CurrentFeeRates { rates, verified })
+    }
+
+    fn set_fee_rates(
+        &self,
+        connection: &Connection,
+        currency: Currency,
+        rates: FeeRates,
+    ) -> Result<(), DomainError> {
+        let rows = connection
+            .execute(
+                "UPDATE fee_rate SET commission_ppm = ?1, market_fee_ppm = ?2, vat_ppm = ?3, verified = 1 WHERE currency_code = ?4",
+                params![
+                    rates.commission_ppm(),
+                    rates.market_fee_ppm(),
+                    rates.vat_ppm(),
+                    currency.code()
+                ],
+            )
+            .map_err(database::sqlite_error)?;
+
+        if rows == 0 {
+            return Err(DomainError::persistence(format!(
+                "faltan las tarifas de {}",
+                currency.code()
+            )));
+        }
+        Ok(())
+    }
+
     fn insert(
         &self,
         connection: &Connection,
@@ -28,10 +81,11 @@ impl InvestmentRepository for SqliteInvestmentRepository {
         let now = now_truncated_to_millis();
         let tna_basis_points =
             tna_to_sqlite(investment.tna_basis_points(), Some(id_text.as_str()))?;
+        let costs = CostColumns::from(investment.costs());
 
         connection
             .execute(
-                "INSERT INTO investment (id, month, capital_minor, currency_code, tna_basis_points, term_days, tax_minor, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                "INSERT INTO investment (id, month, capital_minor, currency_code, tna_basis_points, term_days, tax_minor, created_at, updated_at, costs_mode, commission_ppm, market_fee_ppm, vat_ppm) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
                 params![
                     id_text.as_str(),
                     investment.month().code(),
@@ -39,9 +93,13 @@ impl InvestmentRepository for SqliteInvestmentRepository {
                     investment.currency().code(),
                     tna_basis_points,
                     i64::from(investment.term_days()),
-                    investment.taxes().minor_units(),
+                    costs.tax_minor,
                     format_timestamp(now),
                     format_timestamp(now),
+                    costs.mode,
+                    costs.commission_ppm,
+                    costs.market_fee_ppm,
+                    costs.vat_ppm,
                 ],
             )
             .map_err(database::sqlite_error)?;
@@ -96,18 +154,23 @@ impl InvestmentRepository for SqliteInvestmentRepository {
         let next_updated_at = next_timestamp(created_at, updated_at);
         let tna_basis_points =
             tna_to_sqlite(investment.tna_basis_points(), Some(id_text.as_str()))?;
+        let costs = CostColumns::from(investment.costs());
 
         let rows = transaction
             .execute(
-                "UPDATE investment SET capital_minor = ?1, currency_code = ?2, tna_basis_points = ?3, term_days = ?4, tax_minor = ?5, updated_at = ?6 WHERE id = ?7",
+                "UPDATE investment SET capital_minor = ?1, currency_code = ?2, tna_basis_points = ?3, term_days = ?4, tax_minor = ?5, updated_at = ?6, costs_mode = ?8, commission_ppm = ?9, market_fee_ppm = ?10, vat_ppm = ?11 WHERE id = ?7",
                 params![
                     investment.capital().minor_units(),
                     investment.currency().code(),
                     tna_basis_points,
                     i64::from(investment.term_days()),
-                    investment.taxes().minor_units(),
+                    costs.tax_minor,
                     format_timestamp(next_updated_at),
                     id_text.as_str(),
+                    costs.mode,
+                    costs.commission_ppm,
+                    costs.market_fee_ppm,
+                    costs.vat_ppm,
                 ],
             )
             .map_err(database::sqlite_error)?;
@@ -202,6 +265,37 @@ struct RawInvestmentRow {
     tax_minor: i64,
     created_at: String,
     updated_at: String,
+    costs_mode: String,
+    commission_ppm: Option<u32>,
+    market_fee_ppm: Option<u32>,
+    vat_ppm: Option<u32>,
+}
+
+struct CostColumns {
+    mode: &'static str,
+    tax_minor: i64,
+    commission_ppm: Option<u32>,
+    market_fee_ppm: Option<u32>,
+    vat_ppm: Option<u32>,
+}
+
+impl From<Costs> for CostColumns {
+    fn from(costs: Costs) -> Self {
+        let rates = costs.rates();
+        let amount = costs.manual_amount();
+
+        Self {
+            mode: if amount.is_some() {
+                MODE_MANUAL
+            } else {
+                MODE_AUTOMATIC
+            },
+            tax_minor: amount.map_or(0, |amount| amount.minor_units()),
+            commission_ppm: rates.map(|rates| rates.commission_ppm()),
+            market_fee_ppm: rates.map(|rates| rates.market_fee_ppm()),
+            vat_ppm: rates.map(|rates| rates.vat_ppm()),
+        }
+    }
 }
 
 impl RawInvestmentRow {
@@ -216,6 +310,10 @@ impl RawInvestmentRow {
             tax_minor: row.get(6)?,
             created_at: row.get(7)?,
             updated_at: row.get(8)?,
+            costs_mode: row.get(9)?,
+            commission_ppm: row.get(10)?,
+            market_fee_ppm: row.get(11)?,
+            vat_ppm: row.get(12)?,
         })
     }
 
@@ -255,7 +353,35 @@ impl RawInvestmentRow {
             )
         })?;
         let capital = Money::from_minor_units(self.capital_minor, currency);
-        let taxes = Money::from_minor_units(self.tax_minor, currency);
+        let rates = match (self.commission_ppm, self.market_fee_ppm, self.vat_ppm) {
+            (None, None, None) => None,
+            (Some(commission), Some(market_fee), Some(vat)) => Some(
+                FeeRates::from_ppm(commission, market_fee, vat).map_err(|error| {
+                    persistence_context("tarifas", error.to_string(), Some(id_text.as_str()))
+                })?,
+            ),
+            _ => {
+                return Err(persistence_context(
+                    "tarifas",
+                    "incompletas",
+                    Some(id_text.as_str()),
+                ));
+            }
+        };
+        let costs = match (self.costs_mode.as_str(), rates) {
+            (MODE_MANUAL, rates) => Costs::Manual {
+                amount: Money::from_minor_units(self.tax_minor, currency),
+                rates,
+            },
+            (MODE_AUTOMATIC, Some(rates)) => Costs::Automatic(rates),
+            (mode, _) => {
+                return Err(persistence_context(
+                    "costs_mode",
+                    mode,
+                    Some(id_text.as_str()),
+                ));
+            }
+        };
         let created_at = parse_timestamp(
             self.created_at.as_str(),
             "created_at",
@@ -267,7 +393,7 @@ impl RawInvestmentRow {
             Some(id_text.as_str()),
         )?;
 
-        let investment = Investment::from_parts(month, capital, tna_basis_points, term_days, taxes)
+        let investment = Investment::from_parts(month, capital, tna_basis_points, term_days, costs)
             .map_err(|error| map_domain_error(error, "investment", Some(id_text.as_str())))?;
 
         Ok(InvestmentRecord {
@@ -441,7 +567,15 @@ mod tests {
         assert_eq!(loaded.investment().currency(), Currency::Ars);
         assert_eq!(loaded.investment().tna_basis_points(), 2550);
         assert_eq!(loaded.investment().term_days(), 30);
-        assert_eq!(loaded.investment().taxes().minor_units(), 50_000);
+        assert_eq!(
+            loaded
+                .investment()
+                .costs()
+                .manual_amount()
+                .unwrap()
+                .minor_units(),
+            50_000
+        );
     }
 
     #[test]
@@ -457,7 +591,15 @@ mod tests {
         assert_eq!(loaded.investment().currency(), Currency::Usd);
         assert_eq!(loaded.investment().tna_basis_points(), 3000);
         assert_eq!(loaded.investment().term_days(), 15);
-        assert_eq!(loaded.investment().taxes().minor_units(), 0);
+        assert_eq!(
+            loaded
+                .investment()
+                .costs()
+                .manual_amount()
+                .unwrap()
+                .minor_units(),
+            0
+        );
     }
 
     #[test]
@@ -502,7 +644,15 @@ mod tests {
         assert_eq!(updated.investment().currency(), Currency::Usd);
         assert_eq!(updated.investment().tna_basis_points(), 4_050);
         assert_eq!(updated.investment().term_days(), 45);
-        assert_eq!(updated.investment().taxes().minor_units(), 1_500);
+        assert_eq!(
+            updated
+                .investment()
+                .costs()
+                .manual_amount()
+                .unwrap()
+                .minor_units(),
+            1_500
+        );
     }
 
     #[test]
@@ -1309,7 +1459,37 @@ mod tests {
                 "tax_minor",
                 "created_at",
                 "updated_at",
+                "costs_mode",
+                "commission_ppm",
+                "market_fee_ppm",
+                "vat_ppm",
             ]
         );
+    }
+
+    #[test]
+    fn rechaza_modo_de_costos_o_tarifas_corruptos() {
+        for (change, fragment) in [
+            ("costs_mode = 'otro'", "costs_mode"),
+            ("costs_mode = 'automatic'", "costs_mode"),
+            ("commission_ppm = 1", "tarifas"),
+            (
+                "commission_ppm = 1000001, market_fee_ppm = 1, vat_ppm = 1",
+                "tarifas",
+            ),
+        ] {
+            let connection = database::open_in_memory().unwrap();
+            let record = REPOSITORY
+                .insert(&connection, &ars("1000", "25", "30", "5"))
+                .unwrap();
+            connection
+                .execute(&format!("UPDATE investment SET {change}"), [])
+                .unwrap();
+
+            assert_persistence(
+                &REPOSITORY.get(&connection, record.id()).unwrap_err(),
+                fragment,
+            );
+        }
     }
 }

@@ -18,18 +18,10 @@ const arsInvestment: InvestmentSummaryDto = {
   },
   derived: {
     monthlyExpenses: { numeratorMinor: "550000", denominator: "1", roundedMinor: "550000", currencyCode: "ARS" },
-    grossYield: {
-      definitive: { status: "no_disponible", reason: "pending_gross_yield_formula", value: null },
-      provisional: { status: "provisional", reason: "approved_demo_pv01", value: { numeratorMinor: "36500", denominator: "1", roundedMinor: "36500", currencyCode: "ARS" } },
-    },
-    netYield: {
-      definitive: { status: "no_disponible", reason: "pending_net_yield_treatment", value: null },
-      provisional: { status: "provisional", reason: "approved_demo_pv02", value: { numeratorMinor: "-10000", denominator: "1", roundedMinor: "-10000", currencyCode: "ARS" } },
-    },
-    coverage: {
-      definitive: { status: "no_disponible", reason: "pending_net_yield", value: null },
-      provisional: { status: "provisional", reason: "approved_demo_pv03", value: { outcome: "deficit", amount: { numeratorMinor: "150000", denominator: "1", roundedMinor: "150000", currencyCode: "ARS" } } },
-    },
+    costs: { numeratorMinor: "50000", denominator: "1", roundedMinor: "50000", currencyCode: "ARS" },
+    grossYield: { numeratorMinor: "36500", denominator: "1", roundedMinor: "36500", currencyCode: "ARS" },
+    netYield: { numeratorMinor: "-10000", denominator: "1", roundedMinor: "-10000", currencyCode: "ARS" },
+    coverage: { outcome: "deficit", amount: { numeratorMinor: "150000", denominator: "1", roundedMinor: "150000", currencyCode: "ARS" } },
   },
 };
 
@@ -41,44 +33,16 @@ const usdInvestment: InvestmentSummaryDto = {
     capital: { minorUnits: "200000", currencyCode: "USD" },
     tna: "5,00",
     termDays: 15,
-    taxes: { minorUnits: "0", currencyCode: "USD" },
+    taxes: null,
     createdAt: "2026-02-01T00:00:00Z",
     updatedAt: "2026-02-01T00:00:00Z",
   },
   derived: {
     monthlyExpenses: { numeratorMinor: "10000", denominator: "1", roundedMinor: "10000", currencyCode: "USD" },
-    grossYield: {
-      definitive: { status: "disponible", reason: null, value: { numeratorMinor: "200", denominator: "1", roundedMinor: "200", currencyCode: "USD" } },
-      provisional: { status: "disponible", reason: null, value: { numeratorMinor: "300", denominator: "1", roundedMinor: "300", currencyCode: "USD" } },
-    },
-    netYield: {
-      definitive: { status: "disponible", reason: null, value: { numeratorMinor: "100", denominator: "1", roundedMinor: "100", currencyCode: "USD" } },
-      provisional: { status: "disponible", reason: null, value: { numeratorMinor: "150", denominator: "1", roundedMinor: "150", currencyCode: "USD" } },
-    },
-    coverage: {
-      definitive: { status: "disponible", reason: null, value: { outcome: "covered" } },
-      provisional: { status: "disponible", reason: null, value: { outcome: "covered" } },
-    },
-  },
-};
-
-const noVerdictInvestment: InvestmentSummaryDto = {
-  ...usdInvestment,
-  record: { ...usdInvestment.record, id: "inv-sin-veredicto", month: "2026-03" },
-  derived: {
-    ...usdInvestment.derived,
-    coverage: {
-      definitive: {
-        status: "disponible",
-        reason: null,
-        value: { outcome: "incompatible_currencies" },
-      },
-      provisional: {
-        status: "disponible",
-        reason: null,
-        value: { outcome: "zero_expenses" },
-      },
-    },
+    costs: { numeratorMinor: "0", denominator: "1", roundedMinor: "0", currencyCode: "USD" },
+    grossYield: { numeratorMinor: "300", denominator: "1", roundedMinor: "300", currencyCode: "USD" },
+    netYield: { numeratorMinor: "150", denominator: "1", roundedMinor: "150", currencyCode: "USD" },
+    coverage: { outcome: "covered" },
   },
 };
 
@@ -134,7 +98,7 @@ describe("InvestmentsTable", () => {
     expect(table.getAllByRole("rowheader", { name: /Enero.*2026/ })).toHaveLength(1);
   });
 
-  it("conserva ARS/USD, rutas derivadas y acciones por fila", () => {
+  it("conserva ARS/USD, resultados y acciones por fila", () => {
     render(<InvestmentsTable months={annualMonths([arsInvestment, usdInvestment])} />);
 
     const table = screen.getByRole("table", { name: "Inversiones" });
@@ -145,7 +109,7 @@ describe("InvestmentsTable", () => {
     expect(body.getAllByText("USD")).toHaveLength(1);
     expect(body.getByText("25,50 %")).toBeInTheDocument();
     expect(body.getByText("5,00 %")).toBeInTheDocument();
-    expect(body.getByText((content) => content.includes("Definitivo: no disponible") && content.includes("Provisional: ARS 365,00") && content.includes("PV-01"))).toBeInTheDocument();
+    expect(body.getByText("ARS 365,00")).toBeInTheDocument();
     expect(within(table).getAllByRole("button", { name: "Editar" })).toHaveLength(2);
   });
 
@@ -186,24 +150,17 @@ describe("InvestmentsTable", () => {
 
     const table = within(screen.getByRole("table", { name: "Inversiones" }));
     expect(table.getByText("ARS 5500,00")).toBeInTheDocument();
-    expect(table.getByText("ARS 500,00")).toBeInTheDocument();
+    expect(table.getByText("ARS 500,00 (ajustada)")).toBeInTheDocument();
     expect(table.getByText("USD 0,00")).toBeInTheDocument();
-    expect(table.getByText(/Provisional: ARS -100,00 \(PV-02/)).toBeInTheDocument();
-    expect(table.getByText(/Déficit de: ARS 1500,00 \(PV-03/)).toBeInTheDocument();
-    expect(table.getByText("Definitivo: Cubierto (disponible) · Provisional: Cubierto (disponible)")).toBeInTheDocument();
+    expect(table.getByText("ARS -100,00")).toBeInTheDocument();
+    expect(table.getByText("Déficit de: ARS 1500,00")).toBeInTheDocument();
+    expect(table.getByText("Cubierto")).toBeInTheDocument();
   });
 
-  it("etiqueta PV-01 a PV-03 como provisionales y no reemplaza ausencias por cero", () => {
+  it("muestra un solo resultado por columna", () => {
     render(<InvestmentsTable months={annualMonths([arsInvestment, usdInvestment])} />);
 
-    const table = within(screen.getByRole("table", { name: "Inversiones" }));
-    expect(table.getByText("Definitivo: no disponible · Provisional: ARS 365,00 (PV-01 · Provisional / demostración)")).toBeInTheDocument();
-    expect(table.getByText("Definitivo: no disponible · Provisional: ARS -100,00 (PV-02 · Provisional / demostración)")).toBeInTheDocument();
-    expect(table.getByText("Definitivo: no disponible · Provisional: Déficit de: ARS 1500,00 (PV-03 · Provisional / demostración)")).toBeInTheDocument();
-    expect(table.getByText("Definitivo: USD 2,00 (disponible) · Provisional: USD 3,00 (disponible)")).toBeInTheDocument();
-    expect(table.queryByText(/Definitivo: (ARS|USD) 0,00/)).toBeNull();
-    expect(table.queryByText(/¡Sí cubre!/)).toBeNull();
-    expect(table.queryByText(/Déficit: ARS/)).toBeNull();
+    expect(screen.queryByText(/definitivo|provisional|no disponible/i)).toBeNull();
   });
 
   it("no permite editar los resultados derivados", () => {
@@ -216,13 +173,17 @@ describe("InvestmentsTable", () => {
     expect(table.querySelectorAll("td:not(:last-child) button, th button")).toHaveLength(0);
   });
 
-  it("muestra estados de cobertura sin veredicto como estados diferenciados", () => {
-    render(<InvestmentsTable months={annualMonths([noVerdictInvestment])} />);
+  it.each([
+    ["incompatible_currencies", "Monedas incompatibles"],
+    ["zero_expenses", "Gastos en cero"],
+  ] as const)("muestra la cobertura %s sin veredicto", (outcome, text) => {
+    const investment: InvestmentSummaryDto = {
+      ...usdInvestment,
+      derived: { ...usdInvestment.derived, coverage: { outcome } },
+    };
+    render(<InvestmentsTable months={annualMonths([investment])} />);
 
-    const table = within(screen.getByRole("table", { name: "Inversiones" }));
-    expect(table.getByText("Definitivo: Monedas incompatibles · Provisional: Gastos en cero")).toBeInTheDocument();
-    expect(table.queryByText(/Monedas incompatibles \(disponible\)/)).toBeNull();
-    expect(table.queryByText(/Gastos en cero \(disponible\)/)).toBeNull();
+    expect(screen.getByText(text)).toBeInTheDocument();
   });
 
   it("aplica prioridad a error, carga y ejercicio vacío", () => {
