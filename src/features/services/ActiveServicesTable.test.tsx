@@ -43,6 +43,8 @@ describe("ActiveServicesTable", () => {
         services={[arsService]}
         onEdit={vi.fn()}
         onDelete={vi.fn()}
+        freezingId={null}
+        onFreeze={vi.fn()}
       />,
     );
 
@@ -69,6 +71,8 @@ describe("ActiveServicesTable", () => {
         services={[arsService, usdService]}
         onEdit={vi.fn()}
         onDelete={vi.fn()}
+        freezingId={null}
+        onFreeze={vi.fn()}
       />,
     );
 
@@ -87,6 +91,8 @@ describe("ActiveServicesTable", () => {
         services={[arsService, usdService]}
         onEdit={vi.fn()}
         onDelete={vi.fn()}
+        freezingId={null}
+        onFreeze={vi.fn()}
       />,
     );
 
@@ -110,6 +116,8 @@ describe("ActiveServicesTable", () => {
         services={[arsService, usdService]}
         onEdit={onEdit}
         onDelete={vi.fn()}
+        freezingId={null}
+        onFreeze={vi.fn()}
       />,
     );
 
@@ -131,6 +139,8 @@ describe("ActiveServicesTable", () => {
         services={[arsService, usdService]}
         onEdit={vi.fn()}
         onDelete={onDelete}
+        freezingId={null}
+        onFreeze={vi.fn()}
       />,
     );
 
@@ -144,17 +154,59 @@ describe("ActiveServicesTable", () => {
     expect(onDelete).toHaveBeenCalledWith(usdService);
   });
 
-  it("no muestra acciones de congelación ni reactivación", () => {
+  it("no muestra acciones de reactivación", () => {
     render(
       <ActiveServicesTable
         services={[arsService]}
         onEdit={vi.fn()}
         onDelete={vi.fn()}
+        freezingId={null}
+        onFreeze={vi.fn()}
       />,
     );
 
     expect(
-      screen.queryByRole("button", { name: /congelar|reactivar/i }),
+      screen.queryByRole("button", { name: /reactivar/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("asocia la acción Congelar con su fila e ignora el segundo clic de un doble clic", () => {
+    const onFreeze = vi.fn();
+
+    render(
+      <ActiveServicesTable
+        services={[arsService, usdService]}
+        freezingId={null}
+        onEdit={vi.fn()}
+        onFreeze={onFreeze}
+        onDelete={vi.fn()}
+      />,
+    );
+
+    const button = screen.getByRole("button", { name: "Congelar Netflix" });
+    fireEvent.click(button, { detail: 1 });
+    fireEvent.click(button, { detail: 2 });
+
+    expect(onFreeze).toHaveBeenCalledTimes(1);
+    expect(onFreeze).toHaveBeenCalledWith(usdService);
+  });
+
+  it("bloquea las acciones mientras se congela un servicio", () => {
+    render(
+      <ActiveServicesTable
+        services={[arsService, usdService]}
+        freezingId={arsService.id}
+        onEdit={vi.fn()}
+        onFreeze={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Congelar Luz" })).toHaveTextContent(
+      "Congelando…",
+    );
+    for (const button of screen.getAllByRole("button")) {
+      expect(button).toBeDisabled();
+    }
   });
 });
