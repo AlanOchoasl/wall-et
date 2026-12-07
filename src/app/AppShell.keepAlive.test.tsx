@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../App";
-import { getAppStatus, getMonthlySummary, setTheme } from "../shared/api";
+import { getAnnualSummary, getAppStatus, setTheme } from "../shared/api";
+import type { AnnualSummaryDto } from "../shared/api";
 
 vi.mock("../shared/api", async () => {
   const actual = await vi.importActual<typeof import("../shared/api")>(
@@ -12,7 +13,7 @@ vi.mock("../shared/api", async () => {
   return {
     ...actual,
     getAppStatus: vi.fn(),
-    getMonthlySummary: vi.fn(),
+    getAnnualSummary: vi.fn(),
     setTheme: vi.fn(),
   };
 });
@@ -23,17 +24,11 @@ vi.mock("../features/services/ServicesScreen", async () => {
   const React = await vi.importActual<typeof import("react")>("react");
   function ServicesScreenMock() {
     const [count, setCount] = React.useState(0);
-    React.useEffect(() => {
-      return () => {
-        servicesUnmounts += 1;
-      };
-    }, []);
+    React.useEffect(() => () => { servicesUnmounts += 1; }, []);
     return (
       <div>
         <div data-testid="services-screen">Servicios</div>
-        <button type="button" onClick={() => setCount((value) => value + 1)}>
-          Incrementar servicio
-        </button>
+        <button type="button" onClick={() => setCount((value) => value + 1)}>Incrementar servicio</button>
         <span data-testid="services-count">{count}</span>
       </div>
     );
@@ -42,13 +37,24 @@ vi.mock("../features/services/ServicesScreen", async () => {
 });
 
 const mockedGetAppStatus = vi.mocked(getAppStatus);
-const mockedGetMonthlySummary = vi.mocked(getMonthlySummary);
+const mockedGetAnnualSummary = vi.mocked(getAnnualSummary);
+
+function annualSummary(year: string): AnnualSummaryDto {
+  return {
+    year,
+    serviceTotals: {
+      ars: { totalCost: { minorUnits: "0", currencyCode: "ARS" }, userShare: { numeratorMinor: "0", denominator: "1", currencyCode: "ARS" } },
+      usd: { totalCost: { minorUnits: "0", currencyCode: "USD" }, userShare: { numeratorMinor: "0", denominator: "1", currencyCode: "USD" } },
+    },
+    months: Array.from({ length: 12 }, (_, index) => ({ month: `${year}-${String(index + 1).padStart(2, "0")}`, investments: [] })),
+  };
+}
 
 describe("App shell keep-alive 7.A", () => {
   beforeEach(() => {
     servicesUnmounts = 0;
     mockedGetAppStatus.mockReset();
-    mockedGetMonthlySummary.mockReset();
+    mockedGetAnnualSummary.mockReset();
     vi.mocked(setTheme).mockReset();
     mockedGetAppStatus.mockResolvedValue({
       appName: "App de Finanzas",
@@ -57,20 +63,7 @@ describe("App shell keep-alive 7.A", () => {
       schemaVersion: 1,
       currencyCode: "ARS",
     });
-    mockedGetMonthlySummary.mockResolvedValue({
-      month: "2026-12",
-      serviceTotals: {
-        ars: {
-          totalCost: { minorUnits: "0", currencyCode: "ARS" },
-          userShare: { numeratorMinor: "0", denominator: "1", currencyCode: "ARS" },
-        },
-        usd: {
-          totalCost: { minorUnits: "0", currencyCode: "USD" },
-          userShare: { numeratorMinor: "0", denominator: "1", currencyCode: "USD" },
-        },
-      },
-      investments: [],
-    });
+    mockedGetAnnualSummary.mockImplementation(async (year: string) => annualSummary(year));
   });
 
   it("conserva estado local de ServicesScreen al navegar", async () => {
@@ -91,23 +84,22 @@ describe("App shell keep-alive 7.A", () => {
   it("consulta Cauciones con deltas exactos y sin consulta inicial", async () => {
     const user = userEvent.setup();
     render(<App initialTheme="dark" />);
+    const year = String(new Date().getFullYear());
 
-    expect(mockedGetMonthlySummary).toHaveBeenCalledTimes(0);
+    expect(mockedGetAnnualSummary).toHaveBeenCalledTimes(0);
 
     await user.click(screen.getByRole("button", { name: "Cauciones bursátiles" }));
-    expect(mockedGetMonthlySummary).toHaveBeenCalledTimes(1);
-    const firstMonth = mockedGetMonthlySummary.mock.calls[0]?.[0];
-    expect(firstMonth).toMatch(/^\d{4}-\d{2}$/);
-    expect(mockedGetMonthlySummary).toHaveBeenLastCalledWith(firstMonth);
+    expect(mockedGetAnnualSummary).toHaveBeenCalledTimes(1);
+    expect(mockedGetAnnualSummary).toHaveBeenLastCalledWith(year);
 
     await user.click(screen.getByRole("button", { name: "Inicio" }));
-    expect(mockedGetMonthlySummary).toHaveBeenCalledTimes(1);
+    expect(mockedGetAnnualSummary).toHaveBeenCalledTimes(1);
 
     await user.click(screen.getByRole("button", { name: "Cauciones bursátiles" }));
-    expect(mockedGetMonthlySummary).toHaveBeenCalledTimes(2);
-    expect(mockedGetMonthlySummary).toHaveBeenLastCalledWith(firstMonth);
+    expect(mockedGetAnnualSummary).toHaveBeenCalledTimes(2);
+    expect(mockedGetAnnualSummary).toHaveBeenLastCalledWith(year);
 
     await user.click(screen.getByRole("button", { name: "Cauciones bursátiles" }));
-    expect(mockedGetMonthlySummary).toHaveBeenCalledTimes(2);
+    expect(mockedGetAnnualSummary).toHaveBeenCalledTimes(2);
   });
 });

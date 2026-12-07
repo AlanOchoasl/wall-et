@@ -127,7 +127,8 @@ describe("InvestmentFormModal", () => {
     );
 
     expect(screen.getByRole("dialog", { name: "Editar inversión" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Mes")).toHaveValue("2026-03");
+    expect(screen.queryByLabelText("Mes")).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(screen.getByLabelText("Capital"));
     expect(screen.getByLabelText("Moneda")).toHaveValue("USD");
     expect(screen.getByLabelText("Moneda")).toBeDisabled();
     expect(screen.getByLabelText("Capital")).toHaveValue("1000,00");
@@ -136,6 +137,19 @@ describe("InvestmentFormModal", () => {
     expect(screen.getByLabelText("Impuestos")).toHaveValue("50,00");
     expect(screen.queryByLabelText("Rendimiento bruto")).not.toBeInTheDocument();
     expect(screen.queryByText("Rendimiento bruto")).not.toBeInTheDocument();
+  });
+
+  it("muestra el mes fijo y no permite editarlo en el alta desde una fila", () => {
+    render(
+      <InvestmentFormModal
+        fixedMonth="2026-05"
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByLabelText("Mes")).toHaveValue("2026-05");
+    expect(screen.getByLabelText("Mes")).toHaveAttribute("readonly");
   });
 
   it("cancela sin invocar comandos", () => {
@@ -312,6 +326,27 @@ describe("InvestmentFormModal", () => {
     );
   });
 
+  it("muestra como error general un error de mes recibido en edición", async () => {
+    mockedUpdateInvestment.mockRejectedValue({
+      code: "validation",
+      message: "El mes de la inversión no puede modificarse.",
+      field: "month",
+    });
+
+    render(
+      <InvestmentFormModal
+        initialInvestment={investment}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+    submitForm();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "El mes de la inversión no puede modificarse.",
+    );
+  });
+
   it("envía la edición sin currencyCode ni resultados derivados", async () => {
     const onSaved = vi.fn();
 
@@ -326,7 +361,6 @@ describe("InvestmentFormModal", () => {
 
     await waitFor(() => {
       expect(mockedUpdateInvestment).toHaveBeenCalledWith(usdInvestment.id, {
-        month: "2026-03",
         capital: "1000,00",
         tna: "25,50",
         termDays: "30",

@@ -11,12 +11,12 @@ export function ServiceTotalsSummary({
   error,
 }: ServiceTotalsSummaryProps) {
   return (
-    <section className="service-totals" aria-label="Totales de servicios activos">
+    <section className="service-totals" aria-label="Totales de servicios activos" aria-busy={!error && !totals ? "true" : undefined}>
       {error ? (
-        <p role="alert">No se pudieron cargar los totales: {error}</p>
+        <p className="feedback feedback--error" role="alert">No se pudieron cargar los totales: {error}</p>
       ) : null}
 
-      {!error && !totals ? <p>Cargando totales…</p> : null}
+      {!error && !totals ? <p className="feedback feedback--status" role="status">Cargando totales…</p> : null}
 
       {!error && totals ? (
         <>

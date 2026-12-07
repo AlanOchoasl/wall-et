@@ -303,9 +303,9 @@ export function ServicesScreen() {
     : "No hay servicios activos.";
 
   return (
-    <section className="services-screen" aria-labelledby="services-title">
+    <section className="services-screen" aria-labelledby="services-title" aria-busy={!error && (!services || loadingAfterReactivation) ? "true" : undefined}>
       <div className="services-screen__header">
-        <h2 id="services-title">Servicios</h2>
+        <div className="services-screen__title-block"><p className="home-screen__eyebrow">Gestión mensual</p><h2 id="services-title">Suscripciones y servicios</h2></div>
         <button
           type="button"
           className="button button--primary"
@@ -344,7 +344,7 @@ export function ServicesScreen() {
         </button>
       </div>
 
-      {error ? <p role="alert">{error}</p> : null}
+      {error ? <p className="feedback feedback--error" role="alert">{error}</p> : null}
 
       {!error && (!services || loadingAfterReactivation) ? (
         <p>{loadingText}</p>

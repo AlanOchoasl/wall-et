@@ -25,6 +25,8 @@ rusqlite = { version = "0.43.0", features = ["bundled"] }
 uuid = { version = "1.29.3", features = ["v4"] }
 chrono = "0.4.45"
 thiserror = "2.0.21"
+printpdf = { version = "0.12", default-features = false, features = ["text_layout"] }
+rfd = "0.17.2"
 
 [dev-dependencies]
 tempfile = "3.27.0"

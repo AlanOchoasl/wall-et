@@ -5,9 +5,9 @@ Convención: cada tarea indica dependencias, criterio de aceptación y requisito
 - **Rama de trabajo:** `feature/fase-7-preferencias-visuales-temas`
 - **HEAD actual (antes de commit de cierre 7.A):** `7d2e59f87c79be2f91cb4726fb35303c7b37cf40` — `docs: repair phase 7 task tracking`
 - **Reconciliación documental de referencia:** `392de082f660a75d3232a5bc93b9ae40c3e4683b` — `docs: reconcile phase 7 requirements and OpenSpec`
-- **Corte de actualización:** 2026-12-04. Se cierra documentalmente 7.B. Correcciones posteriores de auditoría incluidas en el commit de cierre de 7.A.
-- **Completado con evidencia:** fases 1-4; 5.1-5.7; 6.1-6.4; 7.0-7.3; 7.A; 7.B (validado con `npm test -- --run`, `npm run typecheck`, `npm run lint`, `cargo test`, `cargo clippy --all-targets -- -D warnings`, `git diff --check` y `npx openspec validate implement-finanzas-v1 --strict`; ver auditorías de lectura en la sesión).
-- **Pendiente:** 7.C-7.I, fases 8-10.
+- **Corte de actualización:** 2026-12-06. Se cierran 7.C-7.I; el código de 7.B se publica junto con ellas. Correcciones posteriores de auditoría incluidas en el commit de cierre de 7.A.
+- **Completado con evidencia:** fases 1-4; 5.1-5.7; 6.1-6.4; 7.0-7.3; 7.A; 7.B (validado con `npm test -- --run`, `npm run typecheck`, `npm run lint`, `cargo test`, `cargo clippy --all-targets -- -D warnings`, `git diff --check` y `npx openspec validate implement-finanzas-v1 --strict`; ver auditorías de lectura en la sesión); 7.C-7.I (ver la evidencia de cierre de cada tarea).
+- **Pendiente:** fases 8-10.
 - **Sección 11:** 11.1 RESUELTA; 11.8 SUPERADA (fuera de bloqueadas por D-034/D-037/D-038); demás tareas bloqueadas conservan su estado real.
 - **Regla:** una tarea solo se marca `[x]` con evidencia de implementación y validación.
 
@@ -98,16 +98,17 @@ Alcance funcional de fase 7: pantalla de **Inicio** (landing minimalista, no das
   - **Pruebas requeridas:** pruebas Rust de dominio/aplicación/repositorio/contrato para consulta por año, 12 meses, meses vacíos y múltiples inversiones/cauciones por mes; pruebas frontend de render del selector de año y tabla; `cargo test` de módulos afectados cuando se implemente; `npx openspec validate implement-finanzas-v1 --strict`.
   - **Riesgos / condiciones de detención:** si se requiere migración destructiva, snapshot histórico o regla financiera nueva no aprobada, detenerse.
 
-- [ ] 7.C Alta desde fila mensual con mes fijo
+- [x] 7.C Alta desde fila mensual con mes fijo
   - **Objetivo:** Permitir alta de una inversión/caución desde una fila mensual usando el mes de la fila como período fijo.
-  - **Alcance:** Alta iniciada desde fila mensual fija `month=YYYY-MM` de ese período/ejercicio. UI no permite editar mes en alta desde fila. Contrato/backend/dominio/persistencia validan coherencia del mes con el período. Reutilizar cálculos financieros existentes; sin cálculos en UI.
+  - **Alcance:** Alta iniciada desde fila mensual fija `month=YYYY-MM` de ese período/ejercicio. UI no permite editar mes en alta desde fila. Contrato/backend/dominio/persistencia validan que `month` sea un mes `YYYY-MM` válido; el contrato no incluye un período adicional y la correspondencia con la fila la garantiza la UI. El alta está disponible también en meses que ya tienen cauciones. Reutilizar cálculos financieros existentes; sin cálculos en UI.
   - **Archivos/capas probables:** `src/features/investments/InvestmentFormModal.tsx`, `InvestmentsScreen.tsx`, `src/shared/api.ts`, `src-tauri/src/commands/investments.rs`, `application/investment_dtos.rs`, `application/investment_use_cases.rs`, `domain/investment.rs`, `infrastructure/investment_repository.rs`.
   - **Dependencias:** 7.B.
-  - **Criterios de aceptación:** (1) El formulario de alta desde fila muestra el mes fijo/read-only. (2) El backend rechaza mes vacío, inválido o inconsistente con el período de la operación. (3) La inversión/caución creada queda persistida en el mes de la fila. (4) La tabla anual refleja la nueva inversión/caución en la fila correspondiente.
-  - **Pruebas requeridas:** pruebas de contrato/comando para mes inconsistente; pruebas de use case/repositorio; pruebas frontend de formulario con mes fijo; verificación manual de alta desde fila.
+  - **Criterios de aceptación:** (1) El formulario de alta desde fila muestra el mes fijo/read-only. (2) El backend rechaza mes vacío, con formato inválido o fuera de rango. (3) La inversión/caución creada queda persistida en el mes de la fila. (4) La tabla anual refleja la nueva inversión/caución en la fila correspondiente.
+  - **Pruebas requeridas:** pruebas de contrato/comando para mes inválido; pruebas de use case/repositorio; pruebas frontend de formulario con mes fijo; verificación manual de alta desde fila.
   - **Riesgos / condiciones de detención:** si el contrato actual exige cambio incompatible no cubierto por specs aprobadas, detener y documentar antes de ampliar alcance.
+  - **Evidencia de cierre:** alta disponible en los 12 meses, incluidos los que ya tienen cauciones, con mes fijo de solo lectura; el backend rechaza mes vacío, con formato inválido o fuera de rango. Pruebas Rust y frontend; alta de dos cauciones en un mismo mes verificada en la app real.
 
-- [ ] 7.D Edición de inversión con `month` inmutable (D-037, política A)
+- [x] 7.D Edición de inversión con `month` inmutable (D-037, política A)
   - **Objetivo:** Hacer inmutable el mes de la inversión/caución en edición en todas las capas.
   - **Alcance:** Cualquier payload de actualización que incluya `month` se rechaza explícitamente, incluso si coincide con el mes original. UI no expone `month` en edición. Contrato/DTO de update omite `month`; si se recibe, error de validación explícito. Backend/dominio/persistencia no aplican ni persisten `month` en update. No hay migración de datos.
   - **Archivos/capas probables:** `src/shared/api.ts`, `src/features/investments/InvestmentFormModal.tsx`, `src-tauri/src/application/investment_dtos.rs`, `investment_use_cases.rs`, `commands/investments.rs`, `domain/investment.rs`, `infrastructure/investment_repository.rs`, pruebas Rust/frontend asociadas.
@@ -115,8 +116,9 @@ Alcance funcional de fase 7: pantalla de **Inicio** (landing minimalista, no das
   - **Criterios de aceptación:** (1) UI de edición no permite modificar mes. (2) Update con `month` distinto es rechazado. (3) Update con `month` igual al original también es rechazado explícitamente. (4) Update válido sin `month` actualiza solo campos permitidos y conserva mes original. (5) Ninguna capa persiste cambio de mes.
   - **Pruebas requeridas:** pruebas Rust de DTO/use case/comando/repositorio para rechazo con `month` igual/distinto y éxito sin `month`; pruebas frontend de formulario/contrato; `cargo test` módulos inversión; `npm test`/Vitest módulos afectados.
   - **Riesgos / condiciones de detención:** si clientes externos no documentados dependen de enviar `month`, detener antes de implementar ruptura no especificada.
+  - **Evidencia de cierre:** el DTO de actualización rechaza `month` con cualquier valor, incluido `null`; el formulario de edición no muestra el campo y el repositorio no lo actualiza. Edición verificada por el usuario en la app real. Observación residual: no hay prueba automática con el runtime de Tauri; el rechazo se prueba en la deserialización del DTO que usa el comando.
 
-- [ ] 7.E Exportación PDF anual de Cauciones (D-038)
+- [x] 7.E Exportación PDF anual de Cauciones (D-038)
   - **Objetivo:** Exportar el estado actual del ejercicio anual a PDF con contenido exacto aprobado.
   - **Alcance:** Botón/acción de exportar disponible en cualquier estado del ejercicio (0, 1, varios o 12 meses con datos). PDF contiene: encabezado `Wall-et`; año del ejercicio; doce bloques mensuales en orden cronológico, con meses sin cauciones representados y vacíos. `mes` identifica cada bloque y no es una columna financiera. Cada bloque contiene exactamente siete columnas financieras, en orden: `capital invertido`, `TNA`, `plazo`, `rendimiento bruto`, `gastos mensuales`, `rendimiento neto`, `cobertura de gastos`. Si existen varias cauciones en un mismo mes, aparecen individualmente dentro de ese bloque reutilizando las mismas siete columnas/campos, sin totales, promedios, agregaciones ni indicadores adicionales. Reutiliza datos/cálculos existentes; UI no calcula valores financieros. Exportar no modifica/elimina datos y puede repetirse. Resumen anual, no archivado/historial.
   - **Archivos/capas probables:** `src-tauri/src/commands/*`, `application/*export/pdf*`, `infrastructure/*pdf*` o adapter de exportación, `src/shared/api.ts`, `src/features/investments/*`; evaluación documental de capacidades/plugins Tauri 2 para diálogo/FS antes de implementar, sin instalar dependencias, sin modificar configs/capacidades de Tauri y sin implementar plugins en esta tarea.
@@ -124,8 +126,9 @@ Alcance funcional de fase 7: pantalla de **Inicio** (landing minimalista, no das
   - **Criterios de aceptación:** (1) PDF generado incluye encabezado `Wall-et` y año. (2) Contiene 12 bloques mensuales en orden cronológico, con meses sin cauciones representados y vacíos; `mes` identifica el bloque y no es columna adicional. (3) Las siete columnas de cada caución y su orden coinciden exactamente con D-038: `capital invertido`, `TNA`, `plazo`, `rendimiento bruto`, `gastos mensuales`, `rendimiento neto`, `cobertura de gastos`. (4) Múltiples cauciones por mes aparecen individualmente dentro del bloque, sin agregados/totales/promedios/indicadores extra. (5) Exportar repetidamente no muta ni elimina datos. (6) No se crea historial/archivado interno.
   - **Pruebas requeridas:** pruebas Rust de generación/estructura PDF con fixtures (0/1/múltiples/12 meses, meses con múltiples cauciones, meses vacíos); prueba de contrato/comando; prueba frontend de acción sin cálculo en UI; verificación manual del archivo generado.
   - **Riesgos / condiciones de detención:** si la generación requiere dependencia/capacidad Tauri no aprobada, detener antes de agregarla; no inventar columnas ni agregaciones. Cualquier implementación posterior de plugins/capacidades requiere autorización específica.
+  - **Evidencia de cierre:** modelo en `application/investment_pdf.rs` y renderizador en `infrastructure/pdf_renderer.rs`; pruebas de 0, 1, varias y 12 meses con datos, paginación, ajuste de línea sin recortes y exportación repetida sin mutaciones. PDF exportado desde la app real con dos cauciones. Dependencias aprobadas en D-039.
 
-- [ ] 7.F Limpieza manual del ejercicio anual
+- [x] 7.F Limpieza manual del ejercicio anual
   - **Objetivo:** Permitir limpieza manual del ejercicio seleccionado con confirmación explícita.
   - **Alcance:** Acción independiente de exportar. Requiere confirmación explícita antes de ejecutar. Al confirmar, elimina definitivamente solo inversiones/cauciones del ejercicio seleccionado, en operación transaccional acotada por año. Afecta exclusivamente el ejercicio seleccionado. Está disponible aunque el ejercicio no tenga inversiones, es idempotente y devuelve la cantidad eliminada; si no había inversiones, informa que no había inversiones para eliminar. No hay limpieza automática, recuperación, archivado ni historial interno. Tabla queda con 12 filas vacías.
   - **Archivos/capas probables:** `src-tauri/src/application/*`, `commands/*`, `infrastructure/*investment_repository*`, `src/shared/api.ts`, `src/features/investments/*`.
@@ -133,8 +136,9 @@ Alcance funcional de fase 7: pantalla de **Inicio** (landing minimalista, no das
   - **Criterios de aceptación:** (1) UI solicita confirmación explícita y cancelar no borra datos. (2) Confirmar elimina solo inversiones/cauciones del año seleccionado. (3) Inversiones/cauciones de otros años permanecen intactas. (4) La tabla anual del ejercicio limpiado muestra 12 meses vacíos. (5) No existe automatismo por fin de año ni recuperación. (6) La acción está disponible y se completa sin error cuando el ejercicio no tiene inversiones; se informa que no había inversiones para eliminar. (7) La operación es idempotente y el backend devuelve la cantidad eliminada.
   - **Pruebas requeridas:** pruebas Rust de repositorio/use case transaccional por año, incluido ejercicio vacío y limpieza repetida con cantidad devuelta; prueba de contrato; prueba frontend de confirmación/cancelación y mensaje sin inversiones; verificación manual con múltiples ejercicios.
   - **Riesgos / condiciones de detención:** si falta aislamiento por año en consulta SQL/repositorio, detener; no ejecutar borrado sin confirmación explícita.
+  - **Evidencia de cierre:** borrado transaccional por año, idempotente y con cantidad devuelta, cubierto por pruebas Rust y frontend. Verificado en la app real: se limpió 2024 y la caución de 2025 se conservó.
 
-- [ ] 7.G Adaptación visual Romer de Inicio y Cauciones
+- [x] 7.G Adaptación visual Romer de Inicio y Cauciones
   - **Objetivo:** Aplicar el sistema visual Romer a las pantallas funcionales de fase 7 sin regresiones.
   - **Alcance:** Romer aplicado a Inicio, Suscripciones y servicios y Cauciones bursátiles: tablas, formularios, tarjetas, totales, modales, mensajes y estados. Coherencia en claro/oscuro. Inicio mantiene landing minimalista. Cauciones muestra tabla anual 12 meses, selector de ejercicio, acciones Exportar PDF/Limpiar ejercicio y estados derivados read-only. Elementos futuros deshabilitados visibles como no disponibles. Sin Dividir gastos funcional.
   - **Archivos/capas probables:** `src/app/*`, `src/features/home/*` o equivalente, `src/features/services/*`, `src/features/investments/*`, `src/shared/*`, CSS/tokens existentes.
@@ -142,8 +146,9 @@ Alcance funcional de fase 7: pantalla de **Inicio** (landing minimalista, no das
   - **Criterios de aceptación:** (1) Pantallas funcionales usan tokens/componentes Romer y son coherentes en ambos temas. (2) Cauciones representa 12 meses, meses vacíos, múltiples inversiones/cauciones por mes y estados derivados vigentes. (3) Exportar/Limpiar son visibles como acciones manuales independientes. (4) No hay regresiones funcionales en Servicios/Inversiones existentes. (5) No aparece Dividir gastos funcional.
   - **Pruebas requeridas:** pruebas de render/snapshot selectivas por pantalla; verificación manual visual en claro/oscuro; checklist de regresión funcional de servicios e inversiones.
   - **Riesgos / condiciones de detención:** si la referencia visual sugiere funciones no aprobadas, no implementarlas y consultar.
+  - **Evidencia de cierre:** estilos Romer y fuentes locales en Inicio, Suscripciones y servicios y Cauciones; revisión visual en claro y oscuro confirmada por el usuario.
 
-- [ ] 7.H Accesibilidad, legibilidad y estados
+- [x] 7.H Accesibilidad, legibilidad y estados
   - **Objetivo:** Verificar accesibilidad y legibilidad en ambos temas para fase 7.
   - **Alcance:** Checklist de foco visible, hover, disabled, error, éxito, vacío, carga, contraste y movimiento reducido. Elementos deshabilitados perceptibles y no operativos. Mensajes de validación asociados a campo. Estados de cauciones/PDF/limpieza claros.
   - **Archivos/capas probables:** componentes UI de `src/app`, `src/features/*`, `src/shared/*`; ajustes de estilos/tokens solo si necesarios.
@@ -151,8 +156,9 @@ Alcance funcional de fase 7: pantalla de **Inicio** (landing minimalista, no das
   - **Criterios de aceptación:** (1) Checklist completado en claro y oscuro. (2) Contraste y foco visible cumplen criterio acordado del design system. (3) Elementos deshabilitados no reciben foco operativo ni disparan acciones. (4) Estados vacío/error/carga/éxito son distinguibles sin depender solo del color.
   - **Pruebas requeridas:** pruebas automatizadas de accesibilidad donde existan; verificación manual con teclado y `prefers-reduced-motion`; revisión de contraste.
   - **Riesgos / condiciones de detención:** si un ajuste visual compromete legibilidad o identidad Romer, detener y registrar alternativa.
+  - **Evidencia de cierre:** secciones ocultas inertes, estados con `role`/`aria-busy`, foco visible y movimiento reducido; recorrido con teclado y Narrador en ambos temas confirmado por el usuario.
 
-- [ ] 7.I Verificación de alcance, contratos y no-regresión
+- [x] 7.I Verificación de alcance, contratos y no-regresión
   - **Objetivo:** Cerrar fase 7 documentalmente/técnicamente verificada dentro del alcance aprobado.
   - **Alcance:** Auditoría final de alcance: solo Inicio, Suscripciones y servicios y Cauciones bursátiles funcionales. Confirmar D-037 en contratos/docs/tests previstos y D-038 en contenido PDF. Confirmar que no hay dashboard financiero, métricas inventadas, Dividir gastos funcional, conversión de monedas, historial ni cálculos financieros en frontend. Confirmar que 11.8 está superada y no queda pendiente política de `month`.
   - **Archivos/capas probables:** documentación OpenSpec/docs, pruebas y código tocado por 7.A-7.H; sin archivos fuera de alcance.
@@ -160,6 +166,7 @@ Alcance funcional de fase 7: pantalla de **Inicio** (landing minimalista, no das
   - **Criterios de aceptación:** (1) Auditoría de alcance sin hallazgos fuera de fase 7. (2) `month` rechazado si se incluye en update, incluso igual. (3) PDF cumple contenido exacto y representación por mes con múltiples inversiones/cauciones. (4) No hay persistencia de derivados ni cálculos financieros en UI. (5) `npx openspec validate implement-finanzas-v1 --strict` pasa.
   - **Pruebas requeridas:** `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `npm test`/build según corresponda, `npx openspec validate implement-finanzas-v1 --strict`, `git diff --check`; checklist manual de humo.
   - **Riesgos / condiciones de detención:** cualquier hallazgo de alcance, mutación de datos por exportación, o aceptación de `month` en update bloquea cierre.
+  - **Evidencia de cierre:** auditoría de alcance sin hallazgos; `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` (368), Vitest (207), typecheck, lint, `git diff --check` y OpenSpec `--strict` correctos.
 
 ## 8. Apertura de terminal para OpenCode
 

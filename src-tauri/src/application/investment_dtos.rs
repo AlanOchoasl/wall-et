@@ -96,6 +96,28 @@ pub struct MonthlySummaryDto {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct AnnualMonthSummaryDto {
+    pub month: String,
+    pub investments: Vec<InvestmentSummaryDto>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AnnualSummaryDto {
+    pub year: String,
+    pub service_totals: ServiceTotalsDto,
+    pub months: Vec<AnnualMonthSummaryDto>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "outcome", rename_all = "camelCase")]
+pub enum ExportAnnualSummaryResultDto {
+    Exported { path: String },
+    Cancelled,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CreateInvestmentInputDto {
     pub month: String,
     pub currency_code: String,
@@ -105,14 +127,62 @@ pub struct CreateInvestmentInputDto {
     pub taxes: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateInvestmentInputDto {
-    pub month: String,
     pub capital: String,
     pub tna: String,
     pub term_days: String,
     pub taxes: String,
+}
+
+/// Detecta la presencia del campo con cualquier valor, incluido `null` (D-037).
+fn field_is_present<'de, D>(deserializer: D) -> Result<bool, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    serde::de::IgnoredAny::deserialize(deserializer).map(|_| true)
+}
+
+impl<'de> Deserialize<'de> for UpdateInvestmentInputDto {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        #[serde(rename_all = "camelCase")]
+        struct RawUpdateInvestmentInputDto {
+            #[serde(default, deserialize_with = "field_is_present")]
+            month: bool,
+            capital: Option<String>,
+            tna: Option<String>,
+            term_days: Option<String>,
+            taxes: Option<String>,
+        }
+
+        let raw = RawUpdateInvestmentInputDto::deserialize(deserializer)?;
+        if raw.month {
+            return Err(serde::de::Error::custom(
+                "El mes de la inversión no puede modificarse.",
+            ));
+        }
+
+        Ok(Self {
+            capital: raw
+                .capital
+                .ok_or_else(|| serde::de::Error::missing_field("capital"))?,
+            tna: raw
+                .tna
+                .ok_or_else(|| serde::de::Error::missing_field("tna"))?,
+            term_days: raw
+                .term_days
+                .ok_or_else(|| serde::de::Error::missing_field("termDays"))?,
+            taxes: raw
+                .taxes
+                .ok_or_else(|| serde::de::Error::missing_field("taxes"))?,
+        })
+    }
 }
 
 impl From<CalculationStatus> for CalculationStatusDto {
@@ -244,6 +314,45 @@ impl TryFrom<&MonthlySummary> for MonthlySummaryDto {
     }
 }
 
+impl TryFrom<&crate::application::investment_queries::AnnualMonthSummary>
+    for AnnualMonthSummaryDto
+{
+    type Error = DomainError;
+
+    fn try_from(
+        value: &crate::application::investment_queries::AnnualMonthSummary,
+    ) -> Result<Self, Self::Error> {
+        Ok(Self {
+            month: value.month().code(),
+            investments: value
+                .investments()
+                .iter()
+                .map(InvestmentSummaryDto::try_from)
+                .collect::<Result<Vec<_>, _>>()?,
+        })
+    }
+}
+
+impl TryFrom<&crate::application::investment_queries::AnnualSummary> for AnnualSummaryDto {
+    type Error = DomainError;
+
+    fn try_from(
+        value: &crate::application::investment_queries::AnnualSummary,
+    ) -> Result<Self, Self::Error> {
+        let year = value.year().start_month().code();
+        let year = year[..4].to_owned();
+        Ok(Self {
+            year,
+            service_totals: ServiceTotalsDto::try_from(value.service_totals())?,
+            months: value
+                .months()
+                .iter()
+                .map(AnnualMonthSummaryDto::try_from)
+                .collect::<Result<Vec<_>, _>>()?,
+        })
+    }
+}
+
 impl TryFrom<CreateInvestmentInputDto> for CreateInvestmentInput {
     type Error = DomainError;
 
@@ -266,7 +375,6 @@ impl TryFrom<UpdateInvestmentInputDto> for UpdateInvestmentInput {
 
     fn try_from(value: UpdateInvestmentInputDto) -> Result<Self, Self::Error> {
         Ok(Self {
-            month: value.month,
             capital: value.capital,
             tna: value.tna,
             term_days: value.term_days,
@@ -368,6 +476,82 @@ mod tests {
         assert_eq!(input.taxes, "0.00");
     }
 
+    #[test]
+    fn convierte_update_dto_sin_month_a_input() {
+        let dto: UpdateInvestmentInputDto = serde_json::from_value(json!({
+            "capital": "1000.00",
+            "tna": "25.50",
+            "termDays": "15",
+            "taxes": "0.00"
+        }))
+        .unwrap();
+
+        let input = UpdateInvestmentInput::try_from(dto).unwrap();
+        assert_eq!(input.capital, "1000.00");
+        assert_eq!(input.tna, "25.50");
+        assert_eq!(input.term_days, "15");
+        assert_eq!(input.taxes, "0.00");
+    }
+
+    #[test]
+    fn rechaza_month_en_payload_de_actualizacion() {
+        let error = serde_json::from_value::<UpdateInvestmentInputDto>(json!({
+            "month": "2026-04",
+            "capital": "1000.00",
+            "tna": "25.50",
+            "termDays": "15",
+            "taxes": "0.00"
+        }))
+        .unwrap_err()
+        .to_string();
+
+        assert!(error.contains("El mes de la inversión no puede modificarse."));
+    }
+
+    #[test]
+    fn rechaza_month_igual_en_payload_de_actualizacion() {
+        let error = serde_json::from_value::<UpdateInvestmentInputDto>(json!({
+            "month": "2026-03",
+            "capital": "1000.00",
+            "tna": "25.50",
+            "termDays": "15",
+            "taxes": "0.00"
+        }))
+        .unwrap_err()
+        .to_string();
+
+        assert!(error.contains("El mes de la inversión no puede modificarse."));
+    }
+
+    #[test]
+    fn rechaza_month_null_o_de_otro_tipo_en_payload_de_actualizacion() {
+        for month in [json!(null), json!(""), json!(3), json!({})] {
+            let error = serde_json::from_value::<UpdateInvestmentInputDto>(json!({
+                "month": month,
+                "capital": "1000.00",
+                "tna": "25.50",
+                "termDays": "15",
+                "taxes": "0.00"
+            }))
+            .unwrap_err()
+            .to_string();
+
+            assert!(error.contains("El mes de la inversión no puede modificarse."));
+        }
+    }
+
+    #[test]
+    fn rechaza_campo_desconocido_en_payload_de_actualizacion() {
+        let result = serde_json::from_value::<UpdateInvestmentInputDto>(json!({
+            "capital": "1000.00",
+            "tna": "25.50",
+            "termDays": "15",
+            "taxes": "0.00",
+            "currencyCode": "USD"
+        }));
+
+        assert!(result.is_err());
+    }
     #[test]
     fn rechaza_moneda_no_admitida_con_campo_currency_code() {
         let dto = CreateInvestmentInputDto {

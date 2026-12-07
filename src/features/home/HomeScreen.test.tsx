@@ -24,7 +24,7 @@ describe("HomeScreen", () => {
       screen.getByRole("heading", { name: "Tu espacio personal de finanzas" }),
     ).toBeInTheDocument();
     expect(screen.getByText("0.1.0")).toBeInTheDocument();
-    expect(screen.getByText("lista (esquema 1)")).toBeInTheDocument();
+    expect(screen.getByText("Lista (esquema 1)")).toBeInTheDocument();
     expect(screen.getByText("ARS")).toBeInTheDocument();
     expect(screen.queryByText(/KPI/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/gráfico/i)).not.toBeInTheDocument();
