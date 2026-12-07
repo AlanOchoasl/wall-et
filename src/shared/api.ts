@@ -174,6 +174,10 @@ export function setTheme(value: ThemePreference): Promise<ThemePreference> {
   return invokeCommand<ThemePreference>("set_theme", { value });
 }
 
+export function openTerminal(): Promise<null> {
+  return invokeCommand<null>("open_terminal");
+}
+
 export function createService(
   input: CreateServiceInputDto,
 ): Promise<ServiceRecordDto> {

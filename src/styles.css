@@ -317,6 +317,22 @@ body {
   font-weight: var(--font-weight-semibold);
 }
 
+.app-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: var(--space-4);
+}
+
+.app-header__terminal {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: end;
+  max-width: 360px;
+  overflow-wrap: anywhere;
+}
+
 .app-header__theme {
   display: grid;
   gap: var(--space-2);
@@ -518,6 +534,11 @@ body {
     align-items: stretch;
   }
 
+  .app-header__actions {
+    justify-content: flex-start;
+  }
+
+  .app-header__terminal,
   .app-header__theme {
     justify-items: start;
   }
