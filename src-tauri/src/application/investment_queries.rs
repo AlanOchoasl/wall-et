@@ -300,10 +300,9 @@ fn derive_details_with_totals(
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
-    use std::path::{Path, PathBuf};
-    use std::time::{SystemTime, UNIX_EPOCH};
 
     use rusqlite::Connection;
+    use tempfile::TempDir;
 
     use super::*;
     use crate::application::service_repository::{ServiceId, ServiceRecord, ServiceRepository};
@@ -377,22 +376,12 @@ mod tests {
         }
     }
 
-    fn temp_db_path(name: &str) -> PathBuf {
-        let unique = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        std::env::temp_dir().join(format!("wallet_annual_{name}_{unique}.sqlite3"))
-    }
-
-    fn setup(name: &str) -> (PathBuf, Connection) {
-        let path = temp_db_path(name);
-        let connection = database::open(&path).unwrap();
-        (path, connection)
-    }
-
-    fn cleanup(path: &Path) {
-        let _ = std::fs::remove_file(path);
+    // La conexión se declara después del directorio en cada prueba, así se cierra
+    // antes de que `TempDir` lo elimine (Windows no borra archivos abiertos).
+    fn setup() -> (TempDir, Connection) {
+        let directory = tempfile::tempdir().unwrap();
+        let connection = database::open(&database::resolve_path(directory.path())).unwrap();
+        (directory, connection)
     }
 
     fn create_active_service(
@@ -421,7 +410,7 @@ mod tests {
 
     #[test]
     fn annual_summary_devuelve_12_meses_en_orden_y_vacios() {
-        let (path, connection) = setup("twelve");
+        let (_directory, connection) = setup();
         let summary = get_annual_summary(
             &connection,
             &SERVICE_REPOSITORY,
@@ -440,12 +429,11 @@ mod tests {
             ]
         );
         assert!(summary.months().iter().all(|m| m.investments().is_empty()));
-        cleanup(&path);
     }
 
     #[test]
     fn annual_summary_agrupa_varias_cauciones_por_mes_sin_agregar() {
-        let (path, connection) = setup("group");
+        let (_directory, connection) = setup();
         let first = insert_investment(&connection, "2026-03", Currency::Ars, "1000,00");
         let second = insert_investment(&connection, "2026-03", Currency::Ars, "2000,00");
         let other_month = insert_investment(&connection, "2026-05", Currency::Ars, "3000,00");
@@ -479,12 +467,11 @@ mod tests {
         assert_eq!(may.investments().len(), 1);
         assert_eq!(may.investments()[0].record.id(), other_month.id());
         assert!(april.investments().is_empty());
-        cleanup(&path);
     }
 
     #[test]
     fn annual_summary_obtiene_totales_de_servicios_una_sola_vez() {
-        let (path, connection) = setup("once");
+        let (_directory, connection) = setup();
         create_active_service(&connection, "Netflix", "1000,00", Currency::Ars, 2);
         insert_investment(&connection, "2026-01", Currency::Ars, "1000,00");
         insert_investment(&connection, "2026-06", Currency::Ars, "2000,00");
@@ -511,12 +498,11 @@ mod tests {
                 .numerator_minor(),
             expected.numerator_minor()
         );
-        cleanup(&path);
     }
 
     #[test]
     fn annual_summary_reutiliza_derivaciones_existentes_y_moneda_distinta() {
-        let (path, connection) = setup("derived");
+        let (_directory, connection) = setup();
         create_active_service(&connection, "Spotify", "30,00", Currency::Usd, 1);
         let record = insert_investment(&connection, "2026-08", Currency::Usd, "100,00");
 
@@ -568,12 +554,11 @@ mod tests {
             from_annual.derived.monthly_expenses.currency(),
             Currency::Usd
         );
-        cleanup(&path);
     }
 
     #[test]
     fn annual_summary_ejercicio_vacio_y_ano_invalido() {
-        let (path, connection) = setup("empty");
+        let (_directory, connection) = setup();
         let summary = get_annual_summary(
             &connection,
             &SERVICE_REPOSITORY,
@@ -595,12 +580,11 @@ mod tests {
             DomainError::Validation { field, .. } => assert_eq!(field, "year"),
             other => panic!("expected validation error, got {other:?}"),
         }
-        cleanup(&path);
     }
 
     #[test]
     fn clear_annual_investments_elimina_solo_el_ejercicio_y_devuelve_cantidad() {
-        let (path, connection) = setup("clear");
+        let (_directory, connection) = setup();
         insert_investment(&connection, "2025-12", Currency::Ars, "1000,00");
         insert_investment(&connection, "2026-01", Currency::Ars, "1000,00");
         insert_investment(&connection, "2026-12", Currency::Usd, "1000.00");
@@ -647,12 +631,11 @@ mod tests {
             .len(),
             1
         );
-        cleanup(&path);
     }
 
     #[test]
     fn clear_annual_investments_es_idempotente_en_ejercicio_vacio() {
-        let (path, connection) = setup("clear-empty");
+        let (_directory, connection) = setup();
         insert_investment(&connection, "2025-12", Currency::Ars, "1000,00");
 
         let deleted =
@@ -674,23 +657,21 @@ mod tests {
             .len(),
             1
         );
-        cleanup(&path);
     }
 
     #[test]
     fn clear_annual_investments_rechaza_ano_invalido() {
-        let (path, connection) = setup("clear-invalid");
+        let (_directory, connection) = setup();
         let error =
             clear_annual_investments(&connection, &INVESTMENT_REPOSITORY, "26").unwrap_err();
         assert!(matches!(
             error,
             DomainError::Validation { field: "year", .. }
         ));
-        cleanup(&path);
     }
     #[test]
     fn monthly_summary_sigue_funcionando_sin_regresion() {
-        let (path, connection) = setup("monthly");
+        let (_directory, connection) = setup();
         create_active_service(&connection, "Luz", "900,00", Currency::Ars, 3);
         insert_investment(&connection, "2026-03", Currency::Ars, "1000,00");
 
@@ -710,6 +691,5 @@ mod tests {
                 .numerator_minor(),
             30000
         );
-        cleanup(&path);
     }
 }

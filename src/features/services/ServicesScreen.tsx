@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import {
   deleteService,
+  freezeService,
   getServiceTotals,
   listActiveServices,
   listFrozenServices,
@@ -41,6 +42,7 @@ export function ServicesScreen() {
   const [reloadToken, setReloadToken] = useState(0);
   const [frozenToken, setFrozenToken] = useState(0);
   const [reactivatingId, setReactivatingId] = useState<string | null>(null);
+  const [freezingId, setFreezingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ServiceRecordDto | null>(
     null,
   );
@@ -48,6 +50,7 @@ export function ServicesScreen() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const pendingReactivation = useRef<ServiceRecordDto | null>(null);
   const deleteSubmittingRef = useRef(false);
+  const freezeSubmittingRef = useRef(false);
 
   useEffect(() => {
     if (view !== "active") {
@@ -167,8 +170,10 @@ export function ServicesScreen() {
     };
   }, [view, frozenToken]);
 
+  const switchingDisabled = reactivatingId !== null || freezingId !== null;
+
   function handleViewChange(nextView: ServiceView) {
-    if (nextView === view || reactivatingId !== null) {
+    if (nextView === view || switchingDisabled) {
       return;
     }
 
@@ -220,6 +225,37 @@ export function ServicesScreen() {
     setTotals(null);
     setTotalsError(null);
     setView("active");
+  }
+
+  async function handleFreeze(service: ServiceRecordDto) {
+    if (freezeSubmittingRef.current) {
+      return;
+    }
+
+    freezeSubmittingRef.current = true;
+    setFreezingId(service.id);
+    setError(null);
+
+    try {
+      const result = await freezeService(service.id);
+
+      if (result.outcome !== "frozen" && result.outcome !== "already_frozen") {
+        setError(`No se pudo congelar el servicio ${service.name}.`);
+        return;
+      }
+
+      setActiveServices(null);
+      setTotals(null);
+      setTotalsError(null);
+      setReloadToken((token) => token + 1);
+    } catch (reason: unknown) {
+      setError(
+        errorMessage(reason, `No se pudo congelar el servicio ${service.name}.`),
+      );
+    } finally {
+      setFreezingId(null);
+      freezeSubmittingRef.current = false;
+    }
   }
 
   function handleSaved() {
@@ -328,7 +364,7 @@ export function ServicesScreen() {
           type="button"
           className="button button--secondary button--compact"
           aria-pressed={!showingFrozen}
-          disabled={reactivatingId !== null}
+          disabled={switchingDisabled}
           onClick={() => handleViewChange("active")}
         >
           Activos
@@ -337,7 +373,7 @@ export function ServicesScreen() {
           type="button"
           className="button button--secondary button--compact"
           aria-pressed={showingFrozen}
-          disabled={reactivatingId !== null}
+          disabled={switchingDisabled}
           onClick={() => handleViewChange("frozen")}
         >
           Congelados
@@ -365,7 +401,9 @@ export function ServicesScreen() {
         ) : (
           <ActiveServicesTable
             services={services}
+            freezingId={freezingId}
             onEdit={(service) => setModal({ mode: "edit", service })}
+            onFreeze={handleFreeze}
             onDelete={handleDeleteRequest}
           />
         )

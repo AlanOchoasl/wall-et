@@ -218,13 +218,19 @@ pub fn get_annual_summary(
 #[tauri::command]
 pub fn clear_annual_investments(state: State<'_, AppState>, year: String) -> Result<u64, AppError> {
     let connection = database::open(&state.database_path)?;
-    let deleted = investment_queries::clear_annual_investments(
-        &connection,
-        &INVESTMENT_REPOSITORY,
-        year.as_str(),
-    )
-    .map_err(map_investment_error)?;
-    Ok(deleted)
+    clear_annual_investments_with(&connection, &INVESTMENT_REPOSITORY, year.as_str())
+}
+
+fn clear_annual_investments_with<I>(
+    connection: &Connection,
+    repository: &I,
+    year: &str,
+) -> Result<u64, AppError>
+where
+    I: InvestmentRepository + ?Sized,
+{
+    investment_queries::clear_annual_investments(connection, repository, year)
+        .map_err(map_investment_error)
 }
 
 fn build_annual_export(connection: &Connection, year: &str) -> Result<(u16, Vec<u8>), AppError> {
@@ -1594,5 +1600,139 @@ mod tests {
 
         assert_monthly_expenses_match_service_totals(&summary, "ARS");
         assert_monthly_expenses_match_service_totals(&summary, "USD");
+    }
+
+    #[test]
+    fn limpiar_ejercicio_devuelve_la_cantidad_y_conserva_los_demas() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = database_path(&directory);
+        for month in ["2025-12", "2026-01", "2026-12"] {
+            create_at(
+                &path,
+                create_input(month, "ARS", "365,00", "100", "365", "65,00"),
+            )
+            .unwrap();
+        }
+        let connection = database::open(&path).unwrap();
+
+        for expected in [2, 0] {
+            let deleted =
+                clear_annual_investments_with(&connection, &INVESTMENT_REPOSITORY, "2026").unwrap();
+            assert_eq!(
+                serde_json::to_value(deleted).unwrap(),
+                serde_json::json!(expected)
+            );
+        }
+
+        assert_eq!(list_at(&path, "2025-12").unwrap().len(), 1);
+    }
+
+    #[test]
+    fn limpiar_ejercicio_informa_errores_de_ano_y_de_persistencia() {
+        let connection = database::open_in_memory().unwrap();
+
+        let invalid =
+            clear_annual_investments_with(&connection, &INVESTMENT_REPOSITORY, "26").unwrap_err();
+        assert_eq!(invalid.code, "validation");
+        assert_eq!(invalid.field.as_deref(), Some("year"));
+
+        let failure =
+            clear_annual_investments_with(&connection, &FailingInvestmentRepository, "2026")
+                .unwrap_err();
+        assert_eq!(failure.code, "persistence");
+        assert!(failure.field.is_none());
+    }
+
+    #[test]
+    fn resultado_de_exportacion_serializa_el_contrato_de_la_interfaz() {
+        assert_eq!(
+            serde_json::to_value(ExportAnnualSummaryResultDto::Exported {
+                path: "cauciones-2026.pdf".to_owned()
+            })
+            .unwrap(),
+            serde_json::json!({ "outcome": "exported", "path": "cauciones-2026.pdf" })
+        );
+        assert_eq!(
+            serde_json::to_value(ExportAnnualSummaryResultDto::Cancelled).unwrap(),
+            serde_json::json!({ "outcome": "cancelled" })
+        );
+    }
+
+    #[test]
+    fn mismos_datos_producen_los_mismos_resultados_sin_depender_del_orden() {
+        let services = [
+            ("Luz", Currency::Ars, "100,00", 3),
+            ("Gas", Currency::Ars, "50,00", 7),
+            ("Agua", Currency::Ars, "0,01", 2),
+        ];
+        let summary_with = |reversed: bool| {
+            let directory = tempfile::tempdir().unwrap();
+            let path = database_path(&directory);
+            let mut ordered = services.to_vec();
+            if reversed {
+                ordered.reverse();
+            }
+            for (name, currency, cost, people) in ordered {
+                create_service_at(&path, name, currency, cost, people);
+            }
+            create_at(
+                &path,
+                create_input("2026-03", "ARS", "1234,56", "33,33", "31", "7,89"),
+            )
+            .unwrap();
+
+            let first = summary_at(&path, "2026-03").unwrap();
+            for _ in 0..5 {
+                assert_eq!(summary_at(&path, "2026-03").unwrap(), first);
+            }
+            (first.service_totals, first.investments[0].derived.clone())
+        };
+
+        assert_eq!(summary_with(false), summary_with(true));
+    }
+
+    #[test]
+    fn cada_dato_de_origen_de_la_inversion_actualiza_los_derivados() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = database_path(&directory);
+        create_service_at(&path, "Principal", Currency::Ars, "100,00", 1);
+        let original = create_at(
+            &path,
+            create_input("2026-03", "ARS", "365,00", "100", "365", "65,00"),
+        )
+        .unwrap();
+
+        // (capital, TNA, plazo, impuestos) -> (bruto, neto) en centavos.
+        for (capital, tna, term_days, taxes, gross, net) in [
+            ("730,00", "100", "365", "65,00", "73000", "66500"),
+            ("365,00", "50", "365", "65,00", "18250", "11750"),
+            ("365,00", "100", "730", "65,00", "73000", "66500"),
+            ("365,00", "100", "365", "100,00", "36500", "26500"),
+            ("365,00", "50", "365", "100,00", "18250", "8250"),
+        ] {
+            update_at(
+                &path,
+                &original.record.id,
+                update_input(capital, tna, term_days, taxes),
+            )
+            .unwrap();
+
+            let derived = list_unique_summary(&path).derived;
+            let gross_yield = derived.gross_yield.provisional.value.unwrap();
+            let net_yield = derived.net_yield.provisional.value.unwrap();
+            assert_eq!(gross_yield.numerator_minor, gross);
+            assert_eq!(gross_yield.denominator, "1");
+            assert_eq!(net_yield.numerator_minor, net);
+            assert_eq!(net_yield.denominator, "1");
+        }
+        assert_deficit(&list_unique_summary(&path), "1750", "1");
+
+        update_at(
+            &path,
+            &original.record.id,
+            update_input("365,00", "100", "365", "65,00"),
+        )
+        .unwrap();
+        assert_eq!(list_unique_summary(&path).derived, original.derived);
     }
 }
