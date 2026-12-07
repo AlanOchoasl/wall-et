@@ -133,7 +133,7 @@ El sistema SHALL calcular el rendimiento neto restando al rendimiento bruto los 
 
 ### Requirement: Evaluar la cobertura del mes
 
-El sistema SHALL evaluar la cobertura usando los totales de servicios activos separados por moneda y el rendimiento neto de la inversión, sin convertir importes. Cuando no existan gastos activos en ninguna moneda, MUST mostrar "Gastos en cero" y MUST NOT emitir veredicto. Cuando existan gastos no nulos en otra moneda o en ambas monedas, MUST mostrar "Monedas incompatibles" y MUST NOT calcular un déficit, convertir importes ni comparar parcialmente los gastos. Cuando solo existan gastos en la moneda de la inversión, si el rendimiento neto es mayor o igual que los gastos MUST mostrar "Cubierto"; si es menor, MUST mostrar "Déficit de: [importe faltante]" con código de moneda y fracción exacta según D-028. Cuando el rendimiento neto sea provisional, el resultado MUST identificarse como provisional. Si el rendimiento neto no está disponible, el sistema MUST mostrar el estado de cobertura como no disponible y MUST NOT emitir un veredicto.
+El sistema SHALL evaluar la cobertura usando los totales de servicios activos separados por moneda y el rendimiento neto de la inversión, sin convertir importes. Cuando no existan gastos activos en ninguna moneda, MUST mostrar "Gastos en cero" y MUST NOT emitir veredicto. Cuando existan gastos no nulos en otra moneda o en ambas monedas, MUST mostrar "Monedas incompatibles" y MUST NOT calcular un déficit, convertir importes ni comparar parcialmente los gastos. Cuando solo existan gastos en la moneda de la inversión, si el rendimiento neto es mayor o igual que los gastos MUST mostrar "Cubierto"; si es menor, MUST mostrar "Déficit de: [importe faltante]" con código de moneda e importe presentado según D-028. Cuando el rendimiento neto sea provisional, el resultado MUST identificarse como provisional. Si el rendimiento neto no está disponible, el sistema MUST mostrar el estado de cobertura como no disponible y MUST NOT emitir un veredicto.
 
 #### Scenario: Cobertura suficiente
 
@@ -145,10 +145,10 @@ El sistema SHALL evaluar la cobertura usando los totales de servicios activos se
 - **WHEN** el rendimiento neto disponible es ARS 4000,00 y los gastos del mes son ARS 5500,00
 - **THEN** el sistema muestra "Déficit de: ARS 1500,00"
 
-#### Scenario: Cobertura insuficiente con fracción exacta
+#### Scenario: Cobertura insuficiente con importe fraccionario
 
 - **WHEN** los gastos del mes son ARS 100,00 compartidos entre tres personas y el rendimiento neto disponible es ARS 0,00
-- **THEN** el sistema muestra "Déficit de: ARS 100,00 ÷ 3"
+- **THEN** el sistema muestra "Déficit de: ARS 33,33"
 
 #### Scenario: Cobertura con monedas incompatibles
 
@@ -186,7 +186,7 @@ El sistema SHALL recalcular los resultados derivados de una inversión cuando ca
 
 ### Requirement: Consultar el resumen mensual
 
-El sistema SHALL permitir consultar un mes con identificador `YYYY-MM` y devolver una respuesta de solo lectura que contenga el mes validado, los totales de servicios activos separados por moneda, el gasto personal separado por moneda y todas las inversiones registradas en ese mes con sus datos originales y resultados derivados. Los totales de servicios MUST obtenerse una sola vez por consulta y MUST reutilizarse para derivar cada inversión usando su propia moneda. Las inversiones MUST devolverse individualmente, sin agregarse ni imponerse unicidad por mes. El sistema MUST NOT convertir ni sumar importes de monedas distintas, MUST NOT redondear fracciones exactas y MUST NOT persistir resultados derivados.
+El sistema SHALL permitir consultar un mes con identificador `YYYY-MM` y devolver una respuesta de solo lectura que contenga el mes validado, los totales de servicios activos separados por moneda, el gasto personal separado por moneda y todas las inversiones registradas en ese mes con sus datos originales y resultados derivados. Los totales de servicios MUST obtenerse una sola vez por consulta y MUST reutilizarse para derivar cada inversión usando su propia moneda. Las inversiones MUST devolverse individualmente, sin agregarse ni imponerse unicidad por mes. El sistema MUST NOT convertir ni sumar importes de monedas distintas, MUST NOT redondear las fracciones usadas en los cálculos y MUST NOT persistir resultados derivados.
 El resumen MUST usar los servicios activos actuales y MUST NOT presentarse como una fotografía histórica del mes consultado. Los estados y motivos de los cálculos MUST conservarse sin que la interfaz decida su validez.
 
 #### Scenario: Resumen con servicios e inversión

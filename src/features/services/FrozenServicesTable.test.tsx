@@ -11,6 +11,7 @@ const arsService: ServiceRecordDto = {
   myShare: {
     numeratorMinor: "10000",
     denominator: "3",
+    roundedMinor: "3333",
     currencyCode: "ARS",
   },
   sharedPeopleCount: 3,
@@ -28,6 +29,7 @@ const usdService: ServiceRecordDto = {
   myShare: {
     numeratorMinor: "5000",
     denominator: "2",
+    roundedMinor: "2500",
     currencyCode: "USD",
   },
   sharedPeopleCount: 2,
@@ -69,11 +71,11 @@ describe("FrozenServicesTable", () => {
     expect(screen.getByText("Luz")).toBeInTheDocument();
     expect(screen.getByText("ARS")).toBeInTheDocument();
     expect(screen.getByText("ARS 100,00")).toBeInTheDocument();
-    expect(screen.getByText("ARS 100,00 ÷ 3")).toBeInTheDocument();
+    expect(screen.getByText("ARS 33,33")).toBeInTheDocument();
     expect(screen.getByText("Netflix")).toBeInTheDocument();
     expect(screen.getByText("USD")).toBeInTheDocument();
     expect(screen.getByText("USD 50,00")).toBeInTheDocument();
-    expect(screen.getByText("USD 50,00 ÷ 2")).toBeInTheDocument();
+    expect(screen.getByText("USD 25,00")).toBeInTheDocument();
     expect(screen.getByText("Pago compartido")).toBeInTheDocument();
   });
 

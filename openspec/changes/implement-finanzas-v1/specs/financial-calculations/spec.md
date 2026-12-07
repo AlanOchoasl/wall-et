@@ -77,7 +77,7 @@ El sistema SHALL comparar y sumar importes solo cuando estén expresados en la m
 
 ### Requirement: Representar importes monetarios con precisión exacta
 
-El sistema SHALL almacenar y operar los importes monetarios sin pérdida de precisión por punto flotante binario. Los importes de origen MUST conservarse exactamente como fueron ingresados, con hasta dos decimales para ARS y USD. Durante la fase 3, la precisión interna MUST conservar las fracciones exactas sin redondeo anticipado y la persistencia MUST NOT almacenar importes derivados redondeados. La presentación se rige por D-028.
+El sistema SHALL almacenar y operar los importes monetarios sin pérdida de precisión por punto flotante binario. Los importes de origen MUST conservarse exactamente como fueron ingresados, con hasta dos decimales para ARS y USD. Durante la fase 3, la precisión interna MUST conservar las fracciones exactas sin redondeo anticipado y la persistencia MUST NOT almacenar importes derivados redondeados. La presentación se rige por D-028: dos decimales, redondeados al centavo más cercano con los medios hacia arriba, sin afectar los cálculos.
 
 #### Scenario: Conservación exacta de un importe
 
@@ -86,8 +86,8 @@ El sistema SHALL almacenar y operar los importes monetarios sin pérdida de prec
 
 #### Scenario: División con resultado no entero
 
-- **WHEN** el usuario divide un costo total de 10000,00 entre 3 personas
-- **THEN** el sistema no redondea ni trunca silenciosamente y presenta la división exacta según D-028
+- **WHEN** el usuario divide un costo total de 8556,13 entre 4 personas
+- **THEN** el sistema muestra 2139,03, redondeado al centavo más cercano según D-028, y conserva la fracción exacta para los cálculos
 
 #### Scenario: Operaciones sucesivas
 

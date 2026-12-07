@@ -33,7 +33,7 @@ El instalador no está firmado, por lo que Windows puede mostrar un aviso de Sma
 ## Alcance de la primera versión
 
 - Servicios mensuales: alta, edición, eliminación, congelación y reactivación.
-- Gastos compartidos en partes iguales, con "Mi parte" calculada automáticamente y sin redondeo.
+- Gastos compartidos en partes iguales, con "Mi parte" calculada automáticamente. Los importes se muestran redondeados al centavo; los cálculos internos son exactos.
 - Totales de servicios activos separados por ARS y USD.
 - Tabla anual de cauciones, con varias por mes y datos ingresados manualmente.
 - Comparación provisional entre el rendimiento de cada caución y los gastos del mes.

@@ -16,8 +16,9 @@ function exact(
   numeratorMinor: string,
   denominator: string,
   currencyCode: ExactMoneyDto["currencyCode"],
+  roundedMinor = numeratorMinor,
 ): ExactMoneyDto {
-  return { numeratorMinor, denominator, currencyCode };
+  return { numeratorMinor, denominator, roundedMinor, currencyCode };
 }
 
 describe("formatTna", () => {
@@ -77,17 +78,17 @@ describe("formatFinancialResult", () => {
     ).toBe("no disponible");
   });
 
-  it("conserva moneda y fracción exacta sin convertir ni redondear", () => {
+  it("muestra la moneda original y el importe redondeado por el backend", () => {
     expect(
       formatFinancialResult(
         {
           status: "provisional",
           reason: "approved_demo_pv01",
-          value: exact("300", "3", "USD"),
+          value: exact("300", "3", "USD", "100"),
         },
         formatExactMoney,
       ),
-    ).toBe("USD 3,00 ÷ 3 (PV-01 · Provisional / demostración)");
+    ).toBe("USD 1,00 (PV-01 · Provisional / demostración)");
   });
 });
 
@@ -102,12 +103,12 @@ describe("formatFinancialRoutes", () => {
       provisional: {
         status: "provisional",
         reason: "approved_demo_pv01",
-        value: exact("36500", "3", "ARS"),
+        value: exact("36500", "3", "ARS", "12167"),
       },
     };
 
     expect(formatFinancialRoutes(routes, formatExactMoney)).toBe(
-      "Definitivo: no disponible · Provisional: ARS 365,00 ÷ 3 (PV-01 · Provisional / demostración)",
+      "Definitivo: no disponible · Provisional: ARS 121,67 (PV-01 · Provisional / demostración)",
     );
   });
 });
@@ -126,13 +127,13 @@ describe("formatCoverageOutcome", () => {
     );
   });
 
-  it("muestra código de moneda y fracción exacta en el déficit", () => {
+  it("muestra código de moneda e importe redondeado en el déficit", () => {
     expect(
       formatCoverageOutcome({
         outcome: "deficit",
-        amount: exact("10000", "3", "ARS"),
+        amount: exact("10000", "3", "ARS", "3333"),
       }),
-    ).toBe("Déficit de: ARS 100,00 ÷ 3");
+    ).toBe("Déficit de: ARS 33,33");
     expect(
       formatCoverageOutcome({
         outcome: "deficit",

@@ -23,6 +23,7 @@ const service: ServiceRecordDto = {
   myShare: {
     numeratorMinor: "10000",
     denominator: "3",
+    roundedMinor: "3333",
     currencyCode: "ARS",
   },
   sharedPeopleCount: 3,
@@ -40,6 +41,7 @@ const usdService: ServiceRecordDto = {
   myShare: {
     numeratorMinor: "2000",
     denominator: "1",
+    roundedMinor: "2000",
     currencyCode: "USD",
   },
   sharedPeopleCount: 1,

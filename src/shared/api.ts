@@ -12,6 +12,8 @@ export type MoneyDto = {
 export type ExactMoneyDto = {
   numeratorMinor: string;
   denominator: string;
+  /** Centavos redondeados por el backend, solo para mostrar (D-028). */
+  roundedMinor: string;
   currencyCode: CurrencyCode;
 };
 

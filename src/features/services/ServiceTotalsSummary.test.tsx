@@ -10,6 +10,7 @@ const totals: ServiceTotalsDto = {
     userShare: {
       numeratorMinor: "20000",
       denominator: "3",
+      roundedMinor: "6667",
       currencyCode: "ARS",
     },
   },
@@ -18,6 +19,7 @@ const totals: ServiceTotalsDto = {
     userShare: {
       numeratorMinor: "1000",
       denominator: "1",
+      roundedMinor: "1000",
       currencyCode: "USD",
     },
   },
@@ -29,6 +31,7 @@ const zeroTotals: ServiceTotalsDto = {
     userShare: {
       numeratorMinor: "0",
       denominator: "1",
+      roundedMinor: "0",
       currencyCode: "ARS",
     },
   },
@@ -37,6 +40,7 @@ const zeroTotals: ServiceTotalsDto = {
     userShare: {
       numeratorMinor: "0",
       denominator: "1",
+      roundedMinor: "0",
       currencyCode: "USD",
     },
   },
@@ -63,7 +67,7 @@ describe("ServiceTotalsSummary", () => {
     expect(screen.queryByText("Mi gasto")).not.toBeInTheDocument();
   });
 
-  it("muestra etiquetas distintas y montos por moneda sin redondear", () => {
+  it("muestra etiquetas distintas y montos redondeados por moneda", () => {
     render(<ServiceTotalsSummary totals={totals} error={null} />);
 
     const region = within(
@@ -75,7 +79,7 @@ describe("ServiceTotalsSummary", () => {
     expect(region.getByText("Mi gasto")).toBeInTheDocument();
     expect(region.getByText("ARS 16000,00")).toBeInTheDocument();
     expect(region.getByText("USD 20,00")).toBeInTheDocument();
-    expect(region.getByText("ARS 200,00 ÷ 3")).toBeInTheDocument();
+    expect(region.getByText("ARS 66,67")).toBeInTheDocument();
     expect(region.getByText("USD 10,00")).toBeInTheDocument();
   });
 

@@ -40,11 +40,11 @@ describe("App theme 7.2/7.3", () => {
       serviceTotals: {
         ars: {
           totalCost: { minorUnits: "0", currencyCode: "ARS" },
-          userShare: { numeratorMinor: "0", denominator: "1", currencyCode: "ARS" },
+          userShare: { numeratorMinor: "0", denominator: "1", roundedMinor: "0", currencyCode: "ARS" },
         },
         usd: {
           totalCost: { minorUnits: "0", currencyCode: "USD" },
-          userShare: { numeratorMinor: "0", denominator: "1", currencyCode: "USD" },
+          userShare: { numeratorMinor: "0", denominator: "1", roundedMinor: "0", currencyCode: "USD" },
         },
       },
       investments: [],

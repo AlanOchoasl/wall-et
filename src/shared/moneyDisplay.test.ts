@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  formatExactMinor,
   formatExactMoney,
   formatMinorUnits,
   formatMoney,
@@ -32,32 +31,6 @@ describe("formatMinorUnits", () => {
   });
 });
 
-describe("formatExactMinor", () => {
-  it("muestra la división exacta sin redondear", () => {
-    expect(formatExactMinor("10000", "3", "ARS")).toBe("ARS 100,00 ÷ 3");
-    expect(formatExactMinor("00010000", "0003", "USD")).toBe(
-      "USD 100,00 ÷ 3",
-    );
-  });
-
-  it("muestra el importe convencional cuando el denominador es 1", () => {
-    expect(formatExactMinor("10000", "1", "ARS")).toBe("ARS 100,00");
-  });
-
-  it("conserva el signo en fracciones exactas", () => {
-    expect(formatExactMinor("-10000", "3", "ARS")).toBe("ARS -100,00 ÷ 3");
-  });
-
-  it("rechaza denominador cero y valores inválidos", () => {
-    expect(() => formatExactMinor("10000", "0", "ARS")).toThrow(
-      /denominator/,
-    );
-    expect(() => formatExactMinor("100,00", "3", "ARS")).toThrow(
-      /numeratorMinor/,
-    );
-  });
-});
-
 describe("formatMoney y formatExactMoney", () => {
   it("formatea DTOs con su propia moneda", () => {
     expect(formatMoney({ minorUnits: "-500", currencyCode: "USD" })).toBe(
@@ -67,8 +40,9 @@ describe("formatMoney y formatExactMoney", () => {
       formatExactMoney({
         numeratorMinor: "10000",
         denominator: "3",
+        roundedMinor: "3333",
         currencyCode: "ARS",
       }),
-    ).toBe("ARS 100,00 ÷ 3");
+    ).toBe("ARS 33,33");
   });
 });
