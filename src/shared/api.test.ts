@@ -15,6 +15,7 @@ import {
   listActiveServices,
   listFrozenServices,
   listInvestmentsByMonth,
+  openTerminal,
   reactivateService,
   setTheme,
   updateInvestment,
@@ -113,6 +114,13 @@ describe("tema API", () => {
 
     await expect(setTheme("light")).resolves.toBe("light");
     expect(mockedInvoke).toHaveBeenCalledWith("set_theme", { value: "light" });
+  });
+
+  it("openTerminal invoca open_terminal sin argumentos", async () => {
+    mockedInvoke.mockResolvedValue(null);
+
+    await expect(openTerminal()).resolves.toBeNull();
+    expect(mockedInvoke).toHaveBeenCalledWith("open_terminal", undefined);
   });
 });
 
