@@ -575,4 +575,43 @@ mod tests {
         assert_eq!(active.notes(), Some("compartida"));
         assert_eq!(service.status(), ServiceStatus::Frozen);
     }
+
+    #[test]
+    fn mi_parte_sin_gasto_compartido_es_el_costo_completo() {
+        let share = Service::new("Gimnasio", "8000,00", 1, None)
+            .unwrap()
+            .my_share()
+            .unwrap();
+
+        assert_eq!(share.numerator_minor(), 800_000);
+        assert_eq!(share.denominator(), 1);
+    }
+
+    #[test]
+    fn editar_solo_el_costo_o_solo_las_personas_recalcula_mi_parte() {
+        let service = Service::new("Spotify", "10000,00", 4, None).unwrap();
+
+        let by_cost = service.edit("Spotify", "12000,00", 4, None).unwrap();
+        let by_cost = by_cost.my_share().unwrap();
+        assert_eq!(by_cost.numerator_minor(), 300_000);
+        assert_eq!(by_cost.denominator(), 1);
+
+        let by_people = service.edit("Spotify", "10000,00", 3, None).unwrap();
+        let by_people = by_people.my_share().unwrap();
+        assert_eq!(by_people.numerator_minor(), 1_000_000);
+        assert_eq!(by_people.denominator(), 3);
+    }
+
+    #[test]
+    fn editar_con_datos_invalidos_se_rechaza_y_conserva_el_original() {
+        let service = Service::new("Spotify", "10000,00", 4, None).unwrap();
+
+        assert!(service.edit("", "10000,00", 4, None).is_err());
+        assert!(service.edit("Spotify", "10000,00", 0, None).is_err());
+        assert!(service.edit("Spotify", "-100,00", 4, None).is_err());
+
+        assert_eq!(service.name(), "Spotify");
+        assert_eq!(service.shared_people_count().get(), 4);
+        assert_eq!(service.total_cost().minor_units(), 1_000_000);
+    }
 }
