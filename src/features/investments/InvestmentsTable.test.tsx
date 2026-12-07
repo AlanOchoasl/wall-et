@@ -17,18 +17,18 @@ const arsInvestment: InvestmentSummaryDto = {
     updatedAt: "2026-01-01T00:00:00Z",
   },
   derived: {
-    monthlyExpenses: { numeratorMinor: "550000", denominator: "1", currencyCode: "ARS" },
+    monthlyExpenses: { numeratorMinor: "550000", denominator: "1", roundedMinor: "550000", currencyCode: "ARS" },
     grossYield: {
       definitive: { status: "no_disponible", reason: "pending_gross_yield_formula", value: null },
-      provisional: { status: "provisional", reason: "approved_demo_pv01", value: { numeratorMinor: "36500", denominator: "1", currencyCode: "ARS" } },
+      provisional: { status: "provisional", reason: "approved_demo_pv01", value: { numeratorMinor: "36500", denominator: "1", roundedMinor: "36500", currencyCode: "ARS" } },
     },
     netYield: {
       definitive: { status: "no_disponible", reason: "pending_net_yield_treatment", value: null },
-      provisional: { status: "provisional", reason: "approved_demo_pv02", value: { numeratorMinor: "-10000", denominator: "1", currencyCode: "ARS" } },
+      provisional: { status: "provisional", reason: "approved_demo_pv02", value: { numeratorMinor: "-10000", denominator: "1", roundedMinor: "-10000", currencyCode: "ARS" } },
     },
     coverage: {
       definitive: { status: "no_disponible", reason: "pending_net_yield", value: null },
-      provisional: { status: "provisional", reason: "approved_demo_pv03", value: { outcome: "deficit", amount: { numeratorMinor: "150000", denominator: "1", currencyCode: "ARS" } } },
+      provisional: { status: "provisional", reason: "approved_demo_pv03", value: { outcome: "deficit", amount: { numeratorMinor: "150000", denominator: "1", roundedMinor: "150000", currencyCode: "ARS" } } },
     },
   },
 };
@@ -46,14 +46,14 @@ const usdInvestment: InvestmentSummaryDto = {
     updatedAt: "2026-02-01T00:00:00Z",
   },
   derived: {
-    monthlyExpenses: { numeratorMinor: "10000", denominator: "1", currencyCode: "USD" },
+    monthlyExpenses: { numeratorMinor: "10000", denominator: "1", roundedMinor: "10000", currencyCode: "USD" },
     grossYield: {
-      definitive: { status: "disponible", reason: null, value: { numeratorMinor: "200", denominator: "1", currencyCode: "USD" } },
-      provisional: { status: "disponible", reason: null, value: { numeratorMinor: "300", denominator: "1", currencyCode: "USD" } },
+      definitive: { status: "disponible", reason: null, value: { numeratorMinor: "200", denominator: "1", roundedMinor: "200", currencyCode: "USD" } },
+      provisional: { status: "disponible", reason: null, value: { numeratorMinor: "300", denominator: "1", roundedMinor: "300", currencyCode: "USD" } },
     },
     netYield: {
-      definitive: { status: "disponible", reason: null, value: { numeratorMinor: "100", denominator: "1", currencyCode: "USD" } },
-      provisional: { status: "disponible", reason: null, value: { numeratorMinor: "150", denominator: "1", currencyCode: "USD" } },
+      definitive: { status: "disponible", reason: null, value: { numeratorMinor: "100", denominator: "1", roundedMinor: "100", currencyCode: "USD" } },
+      provisional: { status: "disponible", reason: null, value: { numeratorMinor: "150", denominator: "1", roundedMinor: "150", currencyCode: "USD" } },
     },
     coverage: {
       definitive: { status: "disponible", reason: null, value: { outcome: "covered" } },

@@ -129,7 +129,7 @@ Comparar el rendimiento neto mostrado con los gastos del mes aplicando D-031. La
 - Si no hay gastos activos en ninguna moneda: `Gastos en cero`.
 - Si hay gastos no nulos en otra moneda o en ambas monedas: `Monedas incompatibles`, sin veredicto ni déficit.
 - Si solo hay gastos en la moneda de la inversión y el rendimiento alcanza o supera los gastos: `Cubierto`.
-- Si no alcanza: `Déficit de: [importe faltante]`, con código de moneda y fracción exacta según D-028.
+- Si no alcanza: `Déficit de: [importe faltante]`, con código de moneda e importe presentado según D-028.
 
 La cobertura de la primera versión se muestra con PV-03 mientras la ruta definitiva permanece pendiente. Debe quedar aislada para poder sustituirse por la fórmula definitiva.
 
@@ -146,11 +146,11 @@ La cobertura de la primera versión se muestra con PV-03 mientras la ruta defini
 El sistema debe permitir consultar un mes mediante su identificador `YYYY-MM` y devolver, en una sola respuesta de solo lectura:
 
 - el mes solicitado, validado con las reglas existentes;
-- los totales de servicios activos y el gasto personal, separados por ARS y USD, conservando las fracciones exactas según D-028 y excluyendo servicios congelados;
+- los totales de servicios activos y el gasto personal, separados por ARS y USD, calculados con fracciones exactas, presentados según D-028 y excluyendo servicios congelados;
 - todas las inversiones registradas en ese mes, individualmente, sin agregarlas ni imponer unicidad por fila mensual; la tabla anual permite múltiples inversiones por mes;
 - para cada inversión, sus datos originales, moneda, capital, TNA, plazo, impuestos, gastos del mes, rendimiento bruto, rendimiento neto, cobertura y los estados y motivos de cada cálculo.
 
-Los totales de servicios se obtienen una sola vez por consulta y se reutilizan para derivar todas las inversiones. No se suman importes de monedas distintas, no se realizan conversiones, no se redondean fracciones exactas y no se persisten resultados derivados.
+Los totales de servicios se obtienen una sola vez por consulta y se reutilizan para derivar todas las inversiones. No se suman importes de monedas distintas, no se realizan conversiones, no se redondean las fracciones usadas en los cálculos y no se persisten resultados derivados.
 
 El resumen utiliza los servicios activos actuales. No constituye una fotografía histórica de los servicios que estaban activos durante el mes consultado; esta limitación debe entenderse así cada vez que se consulte o interprete el resumen. No se implementa historial financiero ni almacenamiento de instantáneas.
 

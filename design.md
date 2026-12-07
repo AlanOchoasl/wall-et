@@ -215,7 +215,7 @@ Las tablas son el componente central de ambos módulos.
 ### 8.5 Indicador de cobertura
 
 - Resultado positivo: verde semántico y texto `Cubierto`.
-- Déficit: rojo o ámbar semántico, con `Déficit de: [importe exacto]` legible, código de moneda y fracción exacta cuando corresponda.
+- Déficit: rojo o ámbar semántico, con `Déficit de: [importe faltante]` legible, con código de moneda y dos decimales (D-028).
 - Gastos en cero y monedas incompatibles: texto `Gastos en cero` o `Monedas incompatibles`, sin veredicto ni importe faltante.
 - El sufijo `(disponible)` acompaña solo a `Cubierto` y `Déficit` cuando el estado general es disponible; los estados sin veredicto conservan la etiqueta provisional o no disponible de la ruta.
 - La etiqueta debe acompañar siempre al color; no comunicar el estado únicamente mediante color.

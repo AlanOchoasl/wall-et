@@ -25,11 +25,11 @@ const mockedClearAnnualInvestments = vi.mocked(clearAnnualInvestments);
 const serviceTotals: ServiceTotalsDto = {
   ars: {
     totalCost: { minorUnits: "1600000", currencyCode: "ARS" },
-    userShare: { numeratorMinor: "20000", denominator: "3", currencyCode: "ARS" },
+    userShare: { numeratorMinor: "20000", denominator: "3", roundedMinor: "6667", currencyCode: "ARS" },
   },
   usd: {
     totalCost: { minorUnits: "2000", currencyCode: "USD" },
-    userShare: { numeratorMinor: "1000", denominator: "1", currencyCode: "USD" },
+    userShare: { numeratorMinor: "1000", denominator: "1", roundedMinor: "1000", currencyCode: "USD" },
   },
 };
 
@@ -47,14 +47,14 @@ function investment(month: string, expensesMinorUnits: string): InvestmentSummar
       updatedAt: "2026-03-01T00:00:00.000Z",
     },
     derived: {
-      monthlyExpenses: { numeratorMinor: expensesMinorUnits, denominator: "1", currencyCode: "ARS" },
+      monthlyExpenses: { numeratorMinor: expensesMinorUnits, denominator: "1", roundedMinor: expensesMinorUnits, currencyCode: "ARS" },
       grossYield: {
-        definitive: { status: "disponible", reason: null, value: { numeratorMinor: "100000", denominator: "1", currencyCode: "ARS" } },
-        provisional: { status: "disponible", reason: null, value: { numeratorMinor: "100000", denominator: "1", currencyCode: "ARS" } },
+        definitive: { status: "disponible", reason: null, value: { numeratorMinor: "100000", denominator: "1", roundedMinor: "100000", currencyCode: "ARS" } },
+        provisional: { status: "disponible", reason: null, value: { numeratorMinor: "100000", denominator: "1", roundedMinor: "100000", currencyCode: "ARS" } },
       },
       netYield: {
-        definitive: { status: "disponible", reason: null, value: { numeratorMinor: "50000", denominator: "1", currencyCode: "ARS" } },
-        provisional: { status: "disponible", reason: null, value: { numeratorMinor: "50000", denominator: "1", currencyCode: "ARS" } },
+        definitive: { status: "disponible", reason: null, value: { numeratorMinor: "50000", denominator: "1", roundedMinor: "50000", currencyCode: "ARS" } },
+        provisional: { status: "disponible", reason: null, value: { numeratorMinor: "50000", denominator: "1", roundedMinor: "50000", currencyCode: "ARS" } },
       },
       coverage: {
         definitive: { status: "disponible", reason: null, value: { outcome: "covered" } },
@@ -103,7 +103,7 @@ describe("InvestmentsScreen", () => {
     expect(within(screen.getByRole("table", { name: "Inversiones" })).getAllByRole("rowheader")).toHaveLength(12);
     const totals = within(screen.getByRole("region", { name: "Totales de servicios activos" }));
     expect(totals.getByText("ARS 16000,00")).toBeInTheDocument();
-    expect(totals.getByText("ARS 200,00 ÷ 3")).toBeInTheDocument();
+    expect(totals.getByText("ARS 66,67")).toBeInTheDocument();
   });
 
   it("abre el alta con el mes fijo desde un mes que ya tiene cauciones", async () => {
