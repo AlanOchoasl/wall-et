@@ -8,7 +8,9 @@ import {
   exportAnnualSummary,
   getAnnualSummary,
   type AnnualSummaryDto,
+  type ExactMoneyDto,
   type InvestmentSummaryDto,
+  type MonthResultDto,
   type ServiceTotalsDto,
 } from "../../shared/api";
 import { InvestmentsScreen } from "./InvestmentsScreen";
@@ -61,13 +63,27 @@ function investment(month: string, expensesMinorUnits: string): InvestmentSummar
   };
 }
 
+function exact(roundedMinor: string): ExactMoneyDto {
+  return { numeratorMinor: roundedMinor, denominator: "1", roundedMinor, currencyCode: "ARS" };
+}
+
+function highlights() {
+  return within(screen.getByRole("region", { name: "Resumen del ejercicio" }));
+}
+
 function annualSummary(year: string, monthInvestments: Partial<Record<string, string[]>> = {}): AnnualSummaryDto {
   return {
     year,
     serviceTotals,
+    averageTna: Object.keys(monthInvestments).length > 0 ? "25,50" : null,
     months: Array.from({ length: 12 }, (_, index) => {
       const month = `${year}-${String(index + 1).padStart(2, "0")}`;
-      return { month, investments: (monthInvestments[month] ?? []).map((expense) => investment(month, expense)) };
+      const investments = (monthInvestments[month] ?? []).map((expense) => investment(month, expense));
+      const result: MonthResultDto | null =
+        investments.length > 0
+          ? { netYield: investments[0].derived.netYield, coverage: { outcome: "covered" }, balance: exact("43333") }
+          : null;
+      return { month, result, investments };
     }),
   };
 }
@@ -89,7 +105,7 @@ describe("InvestmentsScreen", () => {
     mockedClearAnnualInvestments.mockResolvedValue(0);
   });
 
-  it("consulta ejercicio vigente por defecto y muestra 12 meses con totales", async () => {
+  it("consulta ejercicio vigente por defecto y muestra 12 meses con las tarjetas", async () => {
     const year = String(new Date().getFullYear());
     mockedGetAnnualSummary.mockResolvedValue(annualSummary(year, { [`${year}-03`]: ["550000"] }));
 
@@ -99,9 +115,12 @@ describe("InvestmentsScreen", () => {
     expect(mockedGetAnnualSummary).toHaveBeenCalledWith(year);
     expect(screen.getByLabelText("Ejercicio")).toHaveValue(year);
     expect(within(screen.getByRole("table", { name: "Inversiones" })).getAllByRole("rowheader")).toHaveLength(12);
-    const totals = within(screen.getByRole("region", { name: "Totales de servicios activos" }));
-    expect(totals.getByText("ARS 16000,00")).toBeInTheDocument();
-    expect(totals.getByText("ARS 66,67")).toBeInTheDocument();
+    expect(highlights().getByText("+$500,00")).toBeInTheDocument();
+    expect(highlights().getByText(`Marzo de ${year} · Tras impuestos`)).toBeInTheDocument();
+    expect(highlights().getByText("25,50 %")).toBeInTheDocument();
+    expect(highlights().getByText("Mar")).toBeInTheDocument();
+    expect(highlights().getByText("+$433,33")).toBeInTheDocument();
+    expect(highlights().getByText("Superávit · Tras gastos de $66,67")).toBeInTheDocument();
   });
 
   it("abre el alta con el mes fijo desde un mes vacío", async () => {
@@ -130,7 +149,7 @@ describe("InvestmentsScreen", () => {
     await screen.findByRole("table", { name: "Inversiones" });
     await user.selectOptions(screen.getByLabelText("Ejercicio"), previousYear);
 
-    expect(await screen.findByText("ARS 7000,00")).toBeInTheDocument();
+    expect(await screen.findByText("$7.000,00")).toBeInTheDocument();
     expect(mockedGetAnnualSummary).toHaveBeenCalledTimes(2);
     expect(mockedGetAnnualSummary).toHaveBeenNthCalledWith(1, currentYear);
     expect(mockedGetAnnualSummary).toHaveBeenNthCalledWith(2, previousYear);
@@ -146,9 +165,9 @@ describe("InvestmentsScreen", () => {
     expect(mockedGetAnnualSummary).not.toHaveBeenCalled();
 
     rerender(<InvestmentsScreen enabled refreshToken={0} />);
-    expect(await screen.findByText("ARS 5500,00")).toBeInTheDocument();
+    expect(await screen.findByText("$5.500,00")).toBeInTheDocument();
     rerender(<InvestmentsScreen enabled refreshToken={1} />);
-    expect(await screen.findByText("ARS 7000,00")).toBeInTheDocument();
+    expect(await screen.findByText("$7.000,00")).toBeInTheDocument();
     expect(mockedGetAnnualSummary).toHaveBeenCalledTimes(2);
   });
 
@@ -162,14 +181,14 @@ describe("InvestmentsScreen", () => {
 
     render(<InvestmentsScreen enabled />);
     await act(async () => { first.resolve(annualSummary(currentYear, { [`${currentYear}-01`]: ["550000"] })); });
-    expect(await screen.findByText("ARS 5500,00")).toBeInTheDocument();
+    expect(await screen.findByText("$5.500,00")).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText("Ejercicio"), previousYear);
     expect(mockedGetAnnualSummary).toHaveBeenNthCalledWith(2, previousYear);
 
     await act(async () => { second.resolve(annualSummary(previousYear, { [`${previousYear}-01`]: ["700000"] })); });
-    expect(await screen.findByText("ARS 7000,00")).toBeInTheDocument();
-    expect(screen.queryByText("ARS 5500,00")).not.toBeInTheDocument();
+    expect(await screen.findByText("$7.000,00")).toBeInTheDocument();
+    expect(screen.queryByText("$5.500,00")).not.toBeInTheDocument();
   });
 
   it("presenta el error del ejercicio y oculta datos anteriores", async () => {
@@ -181,14 +200,14 @@ describe("InvestmentsScreen", () => {
 
     const user = userEvent.setup();
     render(<InvestmentsScreen enabled />);
-    expect(await screen.findByText("ARS 5500,00")).toBeInTheDocument();
+    expect(await screen.findByText("$5.500,00")).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText("Ejercicio"), previousYear);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "No se pudo cargar el ejercicio anual: sin conexión",
     );
-    expect(screen.queryByText("ARS 5500,00")).not.toBeInTheDocument();
+    expect(screen.queryByText("$5.500,00")).not.toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
@@ -279,7 +298,7 @@ describe("InvestmentsScreen", () => {
 
     expect(confirmSpy).toHaveBeenCalledTimes(1);
     expect(mockedClearAnnualInvestments).not.toHaveBeenCalled();
-    expect(screen.getByText("ARS 100000,00")).toBeInTheDocument();
+    expect(screen.getByText("$100.000,00")).toBeInTheDocument();
     confirmSpy.mockRestore();
   });
 
@@ -313,7 +332,7 @@ describe("InvestmentsScreen", () => {
     await user.click(screen.getByRole("button", { name: "Limpiar ejercicio" }));
 
     await waitFor(() => expect(screen.getByText("fallo limpieza")).toBeInTheDocument());
-    expect(screen.getByText("ARS 100000,00")).toBeInTheDocument();
+    expect(screen.getByText("$100.000,00")).toBeInTheDocument();
     confirmSpy.mockRestore();
   });
 
@@ -342,7 +361,7 @@ describe("InvestmentsScreen", () => {
 
     const dialog = screen.getByRole("dialog", { name: "Eliminar caución" });
     expect(dialog).toHaveTextContent(
-      `¿Eliminar la caución de marzo de ${year} por ARS 100000,00, con TNA de 25,50 % y plazo de 30 días? Esta acción no se puede deshacer.`,
+      `¿Eliminar la caución de marzo de ${year} por $100.000,00, con TNA de 25,50 % y plazo de 30 días? Esta acción no se puede deshacer.`,
     );
     expect(mockedDeleteInvestment).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole("button", { name: "Eliminar" }));
@@ -369,7 +388,25 @@ describe("InvestmentsScreen", () => {
     const dialog = screen.getByRole("dialog", { name: "Eliminar caución" });
     await user.click(within(dialog).getByRole("button", { name: "Eliminar" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("fallo eliminación");
-    expect(screen.getByText("ARS 100000,00")).toBeInTheDocument();
+    expect(screen.getByText("$100.000,00")).toBeInTheDocument();
     expect(mockedGetAnnualSummary).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<[string, MonthResultDto | null, string]>([
+    ["déficit", { netYield: exact("100"), coverage: { outcome: "deficit", amount: exact("6567") }, balance: exact("-6567") }, "Déficit · Tras gastos de $66,67"],
+    ["gastos en cero", { netYield: exact("100"), coverage: { outcome: "zero_expenses" }, balance: null }, "Gastos en cero"],
+    ["gastos en dólares", { netYield: exact("100"), coverage: { outcome: "incompatible_currencies" }, balance: null }, "Monedas incompatibles · Hay gastos en dólares"],
+    ["ejercicio vacío", null, "Sin cauciones en pesos"],
+  ])("la tarjeta de cobertura informa %s", async (_name, result, detail) => {
+    const summary = annualSummary(String(new Date().getFullYear()));
+    summary.months[0].result = result;
+    mockedGetAnnualSummary.mockResolvedValue(summary);
+
+    render(<InvestmentsScreen enabled />);
+    await screen.findByRole("table", { name: "Inversiones" });
+
+    const card = highlights().getByText("Cobertura mensual").parentElement;
+    expect(card).toHaveTextContent(detail);
+    expect(card).toHaveTextContent(result?.balance ? "-$65,67" : "—");
   });
 });

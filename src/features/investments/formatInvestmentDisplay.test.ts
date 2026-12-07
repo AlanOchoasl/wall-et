@@ -31,7 +31,7 @@ describe("formatCoverageOutcome", () => {
     };
 
     expect(formatCoverageOutcome({ outcome: "covered" })).toBe("Cubierto");
-    expect(formatCoverageOutcome(deficit)).toBe("Déficit de: ARS 1500,00");
+    expect(formatCoverageOutcome(deficit)).toBe("Déficit de: $1.500,00");
     expect(formatCoverageOutcome({ outcome: "covered" })).not.toBe(
       "¡Sí cubre!",
     );
@@ -43,13 +43,13 @@ describe("formatCoverageOutcome", () => {
         outcome: "deficit",
         amount: exact("10000", "3", "ARS", "3333"),
       }),
-    ).toBe("Déficit de: ARS 33,33");
+    ).toBe("Déficit de: $33,33");
     expect(
       formatCoverageOutcome({
         outcome: "deficit",
         amount: exact("25050", "1", "USD"),
       }),
-    ).toBe("Déficit de: USD 250,50");
+    ).toBe("Déficit de: US$ 250,50");
   });
 
   it("muestra estados sin veredicto", () => {

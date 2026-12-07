@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "./App";
@@ -29,11 +29,12 @@ describe("App", () => {
     mockedSetTheme.mockReset();
     mockedGetAnnualSummary.mockImplementation(async (year: string) => ({
       year,
+      averageTna: null,
       serviceTotals: {
         ars: { totalCost: { minorUnits: "0", currencyCode: "ARS" }, userShare: { numeratorMinor: "0", denominator: "1", roundedMinor: "0", currencyCode: "ARS" } },
         usd: { totalCost: { minorUnits: "0", currencyCode: "USD" }, userShare: { numeratorMinor: "0", denominator: "1", roundedMinor: "0", currencyCode: "USD" } },
       },
-      months: Array.from({ length: 12 }, (_, i) => ({ month: `${year}-${String(i + 1).padStart(2, "0")}`, investments: [] })),
+      months: Array.from({ length: 12 }, (_, i) => ({ month: `${year}-${String(i + 1).padStart(2, "0")}`, result: null, investments: [] })),
     }));
   });
 
@@ -49,7 +50,7 @@ describe("App", () => {
     render(<App initialTheme="dark" />);
 
     expect(
-      screen.getByRole("heading", { name: "Inicio", level: 1 }),
+      screen.getByRole("heading", { name: "Tu espacio personal de finanzas", level: 1 }),
     ).toBeInTheDocument();
     expect(await screen.findByText("0.1.0")).toBeInTheDocument();
     expect(screen.getByText("Lista (esquema 1)")).toBeInTheDocument();
@@ -60,7 +61,7 @@ describe("App", () => {
     expect(screen.getByTestId("services-screen")).toBeInTheDocument();
   });
 
-  it("muestra el selector de tema con opciones claro y oscuro", async () => {
+  it("muestra el interruptor de tema en la barra lateral", async () => {
     mockedGetAppStatus.mockResolvedValue({
       appName: "App de Finanzas",
       version: "0.1.0",
@@ -71,8 +72,11 @@ describe("App", () => {
 
     render(<App initialTheme="dark" />);
 
-    expect(screen.getByRole("button", { name: "Oscuro" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Claro" })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("complementary", { name: "Barra lateral" })).getByRole("switch", {
+        name: "Tema oscuro",
+      }),
+    ).toBeChecked();
   });
 
   it("muestra un error si el estado no se puede cargar", async () => {

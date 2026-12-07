@@ -58,7 +58,7 @@ describe("App theme 7.2/7.3", () => {
 
   it("selector coherente con tema inicial light", async () => {
     render(<App initialTheme="light" />);
-    expect(screen.getByRole("button", { name: "Claro" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("switch", { name: "Tema oscuro" })).not.toBeChecked();
   });
 
   it("cambio manual posterior de tema y persistencia", async () => {
@@ -66,11 +66,11 @@ describe("App theme 7.2/7.3", () => {
     const user = userEvent.setup();
     render(<App initialTheme="dark" />);
 
-    await user.click(screen.getByRole("button", { name: "Claro" }));
+    await user.click(screen.getByRole("switch", { name: "Tema oscuro" }));
 
     expect(document.documentElement.dataset.theme).toBe("light");
     await waitFor(() => expect(mockedSetTheme).toHaveBeenCalledWith("light"));
-    expect(screen.getByRole("button", { name: "Claro" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("switch", { name: "Tema oscuro" })).not.toBeChecked();
   });
 
   it("fallo al guardar mantiene tema elegido durante la sesión y muestra error", async () => {
@@ -78,13 +78,13 @@ describe("App theme 7.2/7.3", () => {
     const user = userEvent.setup();
 
     render(<App initialTheme="dark" />);
-    await user.click(screen.getByRole("button", { name: "Claro" }));
+    await user.click(screen.getByRole("switch", { name: "Tema oscuro" }));
 
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("No se pudo guardar el tema"),
     );
     expect(document.documentElement.dataset.theme).toBe("light");
-    expect(screen.getByRole("button", { name: "Claro" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("switch", { name: "Tema oscuro" })).not.toBeChecked();
   });
 
   it("fallo al guardar oscuro es equivalente", async () => {
@@ -92,12 +92,12 @@ describe("App theme 7.2/7.3", () => {
     const user = userEvent.setup();
 
     render(<App initialTheme="light" />);
-    await user.click(screen.getByRole("button", { name: "Oscuro" }));
+    await user.click(screen.getByRole("switch", { name: "Tema oscuro" }));
 
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("No se pudo guardar el tema"),
     );
     expect(document.documentElement.dataset.theme).toBe("dark");
-    expect(screen.getByRole("button", { name: "Oscuro" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("switch", { name: "Tema oscuro" })).toBeChecked();
   });
 });

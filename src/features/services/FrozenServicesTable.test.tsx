@@ -70,12 +70,12 @@ describe("FrozenServicesTable", () => {
 
     expect(screen.getByText("Luz")).toBeInTheDocument();
     expect(screen.getByText("ARS")).toBeInTheDocument();
-    expect(screen.getByText("ARS 100,00")).toBeInTheDocument();
-    expect(screen.getByText("ARS 33,33")).toBeInTheDocument();
+    expect(screen.getByText("$100,00")).toBeInTheDocument();
+    expect(screen.getByText("$33,33")).toBeInTheDocument();
     expect(screen.getByText("Netflix")).toBeInTheDocument();
     expect(screen.getByText("USD")).toBeInTheDocument();
-    expect(screen.getByText("USD 50,00")).toBeInTheDocument();
-    expect(screen.getByText("USD 25,00")).toBeInTheDocument();
+    expect(screen.getByText("US$ 50,00")).toBeInTheDocument();
+    expect(screen.getByText("US$ 25,00")).toBeInTheDocument();
     expect(screen.getByText("Pago compartido")).toBeInTheDocument();
   });
 
@@ -119,7 +119,6 @@ describe("FrozenServicesTable", () => {
     expect(reactivateButtons[0]).toBeDisabled();
     expect(reactivateButtons[0]).toHaveAttribute("aria-busy", "true");
     expect(reactivateButtons[1]).toBeDisabled();
-    expect(screen.getByText("Reactivando…")).toBeInTheDocument();
   });
 
   it("asocia la acción Eliminar con el servicio de cada fila", () => {

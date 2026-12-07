@@ -1,14 +1,29 @@
+import type { IconName } from "../shared/Icon";
+
 export type AppSectionId = "inicio" | "servicios" | "cauciones";
 
 export type AppSection = {
   id: AppSectionId;
   label: string;
+  /** Nombre visible en el menú expandido. */
+  shortLabel: string;
+  icon: IconName;
 };
 
 export const APP_SECTIONS: readonly AppSection[] = [
-  { id: "inicio", label: "Inicio" },
-  { id: "servicios", label: "Suscripciones y servicios" },
-  { id: "cauciones", label: "Cauciones bursátiles" },
+  { id: "inicio", label: "Inicio", shortLabel: "Inicio", icon: "home" },
+  {
+    id: "servicios",
+    label: "Suscripciones y servicios",
+    shortLabel: "Suscripciones",
+    icon: "services",
+  },
+  {
+    id: "cauciones",
+    label: "Cauciones bursátiles",
+    shortLabel: "Cauciones",
+    icon: "investments",
+  },
 ];
 
 export function getSectionById(id: AppSectionId): AppSection {

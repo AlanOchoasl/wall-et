@@ -10,24 +10,24 @@ import {
 
 describe("formatMinorUnits", () => {
   it("formatea centavos en ARS", () => {
-    expect(formatMinorUnits("10000", "ARS")).toBe("ARS 100,00");
+    expect(formatMinorUnits("10000", "ARS")).toBe("$100,00");
   });
 
   it("formatea centavos en USD", () => {
-    expect(formatMinorUnits("2000", "USD")).toBe("USD 20,00");
+    expect(formatMinorUnits("2000", "USD")).toBe("US$ 20,00");
   });
 
   it("muestra cero", () => {
-    expect(formatMinorUnits("0", "ARS")).toBe("ARS 0,00");
+    expect(formatMinorUnits("0", "ARS")).toBe("$0,00");
   });
 
   it("normaliza ceros iniciales", () => {
-    expect(formatMinorUnits("00010000", "ARS")).toBe("ARS 100,00");
+    expect(formatMinorUnits("00010000", "ARS")).toBe("$100,00");
   });
 
   it("conserva precisión en importes grandes", () => {
     expect(formatMinorUnits("123456789012345678901234", "ARS")).toBe(
-      "ARS 1234567890123456789012,34",
+      "$1.234.567.890.123.456.789.012,34",
     );
   });
 
@@ -40,7 +40,7 @@ describe("formatMoney y formatExactMoney", () => {
   it("formatea un DTO de importe", () => {
     expect(
       formatMoney({ minorUnits: "1000000", currencyCode: "ARS" }),
-    ).toBe("ARS 10000,00");
+    ).toBe("$10.000,00");
   });
 
   it("muestra el importe redondeado de una fracción exacta", () => {
@@ -51,7 +51,7 @@ describe("formatMoney y formatExactMoney", () => {
         roundedMinor: "3333",
         currencyCode: "ARS",
       }),
-    ).toBe("ARS 33,33");
+    ).toBe("$33,33");
   });
 });
 

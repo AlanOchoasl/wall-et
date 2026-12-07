@@ -11,7 +11,7 @@ use crate::application::service_repository::ServiceRepository;
 use crate::domain::calculations::{self, Coverage, InvestmentResult};
 use crate::domain::error::DomainError;
 use crate::domain::investment::{ExerciseYear, Investment, Month};
-use crate::domain::money::ExactMoney;
+use crate::domain::money::{Currency, ExactMoney};
 use crate::domain::service_totals::ServiceTotals;
 
 #[derive(Debug, Clone)]
@@ -59,6 +59,15 @@ impl MonthlySummary {
     }
 }
 
+/// Resultado de las cauciones en pesos de un mes frente a los gastos (D-044).
+#[derive(Debug, Clone)]
+pub struct MonthResult {
+    pub net_yield: ExactMoney,
+    pub coverage: Coverage,
+    /// Neto menos gastos; ausente cuando la cobertura no emite veredicto.
+    pub balance: Option<ExactMoney>,
+}
+
 #[derive(Debug, Clone)]
 pub struct AnnualMonthSummary {
     month: Month,
@@ -93,6 +102,46 @@ impl AnnualSummary {
 
     pub fn months(&self) -> &[AnnualMonthSummary] {
         &self.months
+    }
+
+    /// TNA ponderada por capital de las cauciones en pesos del ejercicio.
+    pub fn average_tna_basis_points(&self) -> Result<Option<u64>, DomainError> {
+        calculations::weighted_tna_basis_points(
+            self.months
+                .iter()
+                .flat_map(|month| &month.investments)
+                .map(|details| details.record.investment())
+                .filter(|investment| investment.currency() == Currency::Ars),
+        )
+    }
+
+    /// Ausente cuando el mes no tiene cauciones en pesos.
+    pub fn month_result(
+        &self,
+        month: &AnnualMonthSummary,
+    ) -> Result<Option<MonthResult>, DomainError> {
+        let mut yields = month
+            .investments
+            .iter()
+            .map(|details| &details.derived.net_yield)
+            .filter(|net_yield| net_yield.currency() == Currency::Ars);
+        let Some(first) = yields.next() else {
+            return Ok(None);
+        };
+        let net_yield = yields.try_fold(first.clone(), |total, value| total.checked_add(value))?;
+        let coverage = calculations::coverage(Currency::Ars, &net_yield, &self.service_totals)?;
+        let balance = match coverage {
+            Coverage::Covered | Coverage::Deficit { .. } => {
+                Some(net_yield.checked_sub(self.service_totals.user_share(Currency::Ars))?)
+            }
+            Coverage::IncompatibleCurrencies | Coverage::ZeroExpenses => None,
+        };
+
+        Ok(Some(MonthResult {
+            net_yield,
+            coverage,
+            balance,
+        }))
     }
 }
 

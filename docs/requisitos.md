@@ -107,6 +107,10 @@ La consulta anual devuelve los doce meses agrupados, incluidos los meses vacíos
 - En edición, el mes/período no es modificable. La restricción aplica en UI, contrato, backend, dominio y persistencia.
 - Los resultados calculados no se editan directamente: se modifican los datos de origen.
 
+#### Tarjetas del ejercicio
+
+Sobre la tabla se muestran interés neto del mes, TNA ponderada y cobertura mensual, calculados por el backend solo con cauciones en pesos según D-044.
+
 #### Costos y tarifas
 
 La fórmula, las tarifas iniciales y el caso de referencia están en D-042.

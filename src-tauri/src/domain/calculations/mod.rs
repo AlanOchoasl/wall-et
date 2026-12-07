@@ -137,6 +137,33 @@ pub fn coverage(
     }
 }
 
+/// TNA promedio ponderada por capital, en puntos básicos con medio hacia arriba (D-044).
+///
+/// No existe cuando el capital total es cero.
+pub fn weighted_tna_basis_points<'a>(
+    investments: impl IntoIterator<Item = &'a Investment>,
+) -> Result<Option<u64>, DomainError> {
+    let overflow = || DomainError::arithmetic_overflow("tna", "TNA ponderada");
+    let mut weighted = 0_u128;
+    let mut capital = 0_u128;
+
+    for investment in investments {
+        let amount = u128::from(investment.capital().minor_units().unsigned_abs());
+        weighted = amount
+            .checked_mul(u128::from(investment.tna_basis_points()))
+            .and_then(|value| weighted.checked_add(value))
+            .ok_or_else(overflow)?;
+        capital = capital.checked_add(amount).ok_or_else(overflow)?;
+    }
+
+    if capital == 0 {
+        return Ok(None);
+    }
+    u64::try_from((weighted + capital / 2) / capital)
+        .map(Some)
+        .map_err(|_| overflow())
+}
+
 fn cost_breakdown(
     capital: &ExactMoney,
     gross_yield: &ExactMoney,
@@ -241,6 +268,25 @@ mod tests {
             net_tna_basis_points(&investment, &result.net_yield).unwrap(),
             Some(2_210)
         );
+    }
+
+    #[test]
+    fn tna_ponderada_pesa_por_capital_y_redondea_medio_hacia_arriba() {
+        let average = |items: &[(&str, &str)]| {
+            let investments = items
+                .iter()
+                .map(|(capital, tna)| manual(capital, Currency::Ars, tna, "30", "0"))
+                .collect::<Vec<_>>();
+            weighted_tna_basis_points(&investments).unwrap()
+        };
+
+        assert_eq!(average(&[("3000", "40"), ("1000", "20")]), Some(3_500));
+        assert_eq!(
+            average(&[("1000", "10,00"), ("1000", "10,01")]),
+            Some(1_001)
+        );
+        assert_eq!(average(&[("0", "40")]), None);
+        assert_eq!(average(&[]), None);
     }
 
     #[test]

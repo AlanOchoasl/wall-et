@@ -219,7 +219,7 @@ describe("ServicesScreen", () => {
     ).toBeInTheDocument();
     expect(mockedListActiveServices).toHaveBeenCalledTimes(1);
     expect(screen.getByText("Luz")).toBeInTheDocument();
-    expect(screen.getByText("ARS 33,33")).toBeInTheDocument();
+    expect(screen.getByText("$33,33")).toBeInTheDocument();
     expect(await screen.findByRole("region", {
       name: "Totales de servicios activos",
     })).toBeInTheDocument();
@@ -303,7 +303,7 @@ describe("ServicesScreen", () => {
     await waitFor(() => {
       expect(mockedListActiveServices).toHaveBeenCalledTimes(2);
     });
-    expect(await within(totalsRegion()).findByText("ARS 120,00")).toBeInTheDocument();
+    expect(await within(totalsRegion()).findByText("$120,00")).toBeInTheDocument();
     expect(mockedGetServiceTotals).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
@@ -335,8 +335,8 @@ describe("ServicesScreen", () => {
     await waitFor(() => {
       expect(mockedListActiveServices).toHaveBeenCalledTimes(2);
     });
-    expect(await within(totalsRegion()).findByText("ARS 120,00")).toBeInTheDocument();
-    expect(within(totalsRegion()).queryByText("ARS 100,00")).not.toBeInTheDocument();
+    expect(await within(totalsRegion()).findByText("$120,00")).toBeInTheDocument();
+    expect(within(totalsRegion()).queryByText("$100,00")).not.toBeInTheDocument();
     expect(mockedGetServiceTotals).toHaveBeenCalledTimes(2);
   });
 
@@ -412,8 +412,8 @@ describe("ServicesScreen", () => {
     expect(mockedListFrozenServices).toHaveBeenCalledTimes(1);
     expect(mockedListActiveServices).toHaveBeenCalledTimes(1);
     expect(screen.getByText("Netflix")).toBeInTheDocument();
-    expect(screen.getByText("USD 50,00")).toBeInTheDocument();
-    expect(screen.getByText("USD 25,00")).toBeInTheDocument();
+    expect(screen.getByText("US$ 50,00")).toBeInTheDocument();
+    expect(screen.getByText("US$ 25,00")).toBeInTheDocument();
     expect(screen.getByText("Pago compartido")).toBeInTheDocument();
     expect(screen.getByText("Congelado")).toBeInTheDocument();
     expect(
@@ -483,7 +483,7 @@ describe("ServicesScreen", () => {
     expect(
       await screen.findByRole("table", { name: "Servicios activos" }),
     ).toBeInTheDocument();
-    expect(await within(totalsRegion()).findByText("ARS 120,00")).toBeInTheDocument();
+    expect(await within(totalsRegion()).findByText("$120,00")).toBeInTheDocument();
     expect(mockedListActiveServices).toHaveBeenCalledTimes(2);
     expect(mockedGetServiceTotals).toHaveBeenCalledTimes(2);
   });
@@ -510,13 +510,13 @@ describe("ServicesScreen", () => {
     expect(mockedReactivateService).toHaveBeenCalledTimes(1);
     expect(mockedReactivateService).toHaveBeenCalledWith(frozenService.id);
     expect(mockedListActiveServices).toHaveBeenCalledTimes(2);
-    expect(await within(totalsRegion()).findByText("USD 50,00")).toBeInTheDocument();
+    expect(await within(totalsRegion()).findByText("En dólares: US$ 50,00")).toBeInTheDocument();
     expect(mockedGetServiceTotals).toHaveBeenCalledTimes(2);
     const activeTable = within(
       screen.getByRole("table", { name: "Servicios activos" }),
     );
     expect(activeTable.getByText("Netflix")).toBeInTheDocument();
-    expect(activeTable.getByText("USD 25,00")).toBeInTheDocument();
+    expect(activeTable.getByText("US$ 25,00")).toBeInTheDocument();
     expect(activeTable.getByText("Pago compartido")).toBeInTheDocument();
     expect(
       screen.queryByRole("table", { name: "Servicios congelados" }),
@@ -674,13 +674,13 @@ describe("ServicesScreen", () => {
 
     const region = totalsRegion();
     expect(
-      within(region).getByText("Costo total de servicios activos"),
+      within(region).getByText("Costo total"),
     ).toBeInTheDocument();
     expect(within(region).getByText("Mi gasto")).toBeInTheDocument();
-    expect(within(region).getByText("ARS 100,00")).toBeInTheDocument();
-    expect(within(region).getByText("USD 50,00")).toBeInTheDocument();
-    expect(within(region).getByText("ARS 33,33")).toBeInTheDocument();
-    expect(within(region).getByText("USD 25,00")).toBeInTheDocument();
+    expect(within(region).getByText("$100,00")).toBeInTheDocument();
+    expect(within(region).getByText("En dólares: US$ 50,00")).toBeInTheDocument();
+    expect(within(region).getByText("$33,33")).toBeInTheDocument();
+    expect(within(region).getByText("En dólares: US$ 25,00")).toBeInTheDocument();
   });
 
   it("mantiene la tabla visible y no muestra totales cuando falla su consulta", async () => {
@@ -695,7 +695,7 @@ describe("ServicesScreen", () => {
       screen.getByRole("table", { name: "Servicios activos" }),
     ).toBeInTheDocument();
     expect(
-      within(totalsRegion()).queryByText("Costo total de servicios activos"),
+      within(totalsRegion()).queryByText("Costo total"),
     ).not.toBeInTheDocument();
   });
 
@@ -719,16 +719,16 @@ describe("ServicesScreen", () => {
       second.resolve(updatedTotals);
     });
     expect(
-      await within(totalsRegion()).findByText("ARS 120,00"),
+      await within(totalsRegion()).findByText("$120,00"),
     ).toBeInTheDocument();
 
     await act(async () => {
       first.resolve(totalsWithActiveServices);
     });
     expect(
-      within(totalsRegion()).queryByText("ARS 100,00"),
+      within(totalsRegion()).queryByText("$100,00"),
     ).not.toBeInTheDocument();
-    expect(within(totalsRegion()).getByText("ARS 120,00")).toBeInTheDocument();
+    expect(within(totalsRegion()).getByText("$120,00")).toBeInTheDocument();
   });
 
   it("no conserva totales anteriores cuando falla una recarga", async () => {
@@ -751,7 +751,7 @@ describe("ServicesScreen", () => {
       "No se pudieron cargar los totales: falló totales",
     );
     expect(
-      within(totalsRegion()).queryByText("ARS 100,00"),
+      within(totalsRegion()).queryByText("$100,00"),
     ).not.toBeInTheDocument();
   });
 
@@ -761,7 +761,7 @@ describe("ServicesScreen", () => {
     render(<ServicesScreen />);
     await screen.findByRole("table", { name: "Servicios activos" });
     expect(
-      await within(totalsRegion()).findByText("ARS 100,00"),
+      await within(totalsRegion()).findByText("$100,00"),
     ).toBeInTheDocument();
 
     const dialog = openDeleteDialog("Luz");
@@ -776,7 +776,7 @@ describe("ServicesScreen", () => {
     expect(
       screen.getByRole("table", { name: "Servicios activos" }),
     ).toBeInTheDocument();
-    expect(within(totalsRegion()).getByText("ARS 100,00")).toBeInTheDocument();
+    expect(within(totalsRegion()).getByText("$100,00")).toBeInTheDocument();
   });
 
   it("confirma la eliminación de un servicio activo y recarga lista y totales", async () => {
@@ -790,7 +790,7 @@ describe("ServicesScreen", () => {
     render(<ServicesScreen />);
     await screen.findByRole("table", { name: "Servicios activos" });
     expect(
-      await within(totalsRegion()).findByText("ARS 100,00"),
+      await within(totalsRegion()).findByText("$100,00"),
     ).toBeInTheDocument();
 
     const dialog = openDeleteDialog("Luz");
@@ -804,7 +804,7 @@ describe("ServicesScreen", () => {
     expect(mockedListActiveServices).toHaveBeenCalledTimes(2);
     expect(mockedGetServiceTotals).toHaveBeenCalledTimes(2);
     expect(
-      await within(totalsRegion()).findAllByText("ARS 0,00"),
+      await within(totalsRegion()).findAllByText("$0,00"),
     ).toHaveLength(2);
   });
 
