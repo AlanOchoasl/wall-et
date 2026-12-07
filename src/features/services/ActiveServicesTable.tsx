@@ -8,18 +8,26 @@ import {
 
 type ActiveServicesTableProps = {
   services: ServiceRecordDto[];
+  freezingId: string | null;
   onEdit: (service: ServiceRecordDto) => void;
+  onFreeze: (service: ServiceRecordDto) => void;
   onDelete: (service: ServiceRecordDto) => void;
 };
 
 export function ActiveServicesTable({
   services,
+  freezingId,
   onEdit,
+  onFreeze,
   onDelete,
 }: ActiveServicesTableProps) {
   return (
     <div className="services-table-scroll">
-      <table className="services-table" aria-label="Servicios activos">
+      <table
+        className="services-table"
+        aria-label="Servicios activos"
+        aria-busy={freezingId !== null ? "true" : undefined}
+      >
         <thead>
           <tr>
             <th scope="col">Nombre</th>
@@ -54,14 +62,32 @@ export function ActiveServicesTable({
                     type="button"
                     className="button button--secondary button--compact"
                     aria-label={`Editar ${service.name}`}
+                    disabled={freezingId !== null}
                     onClick={() => onEdit(service)}
                   >
                     Editar
                   </button>
                   <button
                     type="button"
+                    className="button button--secondary button--compact"
+                    aria-label={`Congelar ${service.name}`}
+                    aria-busy={freezingId === service.id ? "true" : undefined}
+                    disabled={freezingId !== null}
+                    onClick={(event) => {
+                      // El segundo clic de un doble clic puede caer en la fila
+                      // que ocupa el lugar de la recién congelada.
+                      if (event.detail <= 1) {
+                        onFreeze(service);
+                      }
+                    }}
+                  >
+                    {freezingId === service.id ? "Congelando…" : "Congelar"}
+                  </button>
+                  <button
+                    type="button"
                     className="button button--danger button--compact"
                     aria-label={`Eliminar ${service.name}`}
+                    disabled={freezingId !== null}
                     onClick={() => onDelete(service)}
                   >
                     Eliminar
