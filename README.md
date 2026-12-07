@@ -1,12 +1,25 @@
-# App de Finanzas
+# Wall-et
 
-Aplicación personal de finanzas, de escritorio y funcionamiento local.
+Aplicación personal de finanzas, de escritorio y funcionamiento local, para Windows.
 
 ## Estado
 
-La base de requisitos y arquitectura de la primera versión está definida. El objetivo inmediato es construir una versión funcional inicial que permita administrar servicios mensuales en pesos argentinos y visualizar una comparación básica con inversiones en cauciones.
+Primera versión funcional (0.1.0): administra servicios mensuales compartidos y cauciones bursátiles en ARS o USD, sin conversión entre monedas.
 
-La primera versión prioriza una base clara y extensible antes que cubrir todas las funcionalidades futuras.
+## Instalación y uso
+
+1. Generar el instalador con `npm install` y `npm run desktop:build` (ver [Desarrollo](#desarrollo)). El primer build descarga NSIS.
+2. Ejecutar `src-tauri/target/release/bundle/nsis/Wall-et_0.1.0_x64-setup.exe`. Se instala para el usuario actual, sin permisos de administrador.
+3. Abrir **Wall-et** desde el menú Inicio.
+
+El instalador no está firmado, por lo que Windows puede mostrar un aviso de SmartScreen.
+
+## Datos
+
+- La base está en `%APPDATA%\com.wallet.finanzas\wall-et.sqlite3`, fuera del repositorio.
+- La aplicación instalada y `npm run desktop:dev` usan **la misma base**: lo que se modifica en una aparece en la otra.
+- No hay copias de seguridad automáticas. Para respaldar, cerrar Wall-et y copiar ese archivo.
+- El desinstalador ofrece borrar los datos de la aplicación. Para conservarlos, no marcar esa opción.
 
 ## Stack aprobado
 
@@ -17,20 +30,27 @@ La primera versión prioriza una base clara y extensible antes que cubrir todas 
 - Rust
 - SQLite
 
-## Alcance inicial
+## Alcance de la primera versión
 
-- Gestión de servicios mensuales y gastos compartidos.
-- Cálculo automático de la parte correspondiente al usuario.
-- Servicios congelados indefinidamente hasta su reactivación.
-- Totales de servicios en pesos argentinos.
-- Tabla de inversiones con datos ingresados manualmente y valores iniciales en cero.
-- Cálculo/visualización provisional para probar la relación entre rendimiento y gastos.
+- Servicios mensuales: alta, edición, eliminación, congelación y reactivación.
+- Gastos compartidos en partes iguales, con "Mi parte" calculada automáticamente y sin redondeo.
+- Totales de servicios activos separados por ARS y USD.
+- Tabla anual de cauciones, con varias por mes y datos ingresados manualmente.
+- Comparación provisional entre el rendimiento de cada caución y los gastos del mes.
+- Exportación del ejercicio anual a PDF y limpieza del ejercicio.
 - Tema claro y oscuro.
-- Botón para abrir una terminal externa en el directorio del proyecto y ejecutar OpenCode.
+- Botón para abrir una terminal externa en el directorio del proyecto.
+
+## Límites conocidos
+
+- Los rendimientos y la cobertura son **provisionales, de demostración** (interés simple con base 365 e impuestos como importe). No son asesoramiento ni un resultado financiero exacto. La ruta definitiva figura como "no disponible" hasta que se apruebe la fórmula.
+- Los gastos del mes usan los servicios activos actuales, incluso al consultar meses anteriores.
+- Las cauciones no se eliminan de a una: solo se puede limpiar el ejercicio completo.
+- El botón **Abrir terminal** usa la ruta del proyecto fijada al compilar. Si la carpeta se mueve, hay que volver a generar el instalador.
 
 ## Extensiones futuras, fuera de esta primera versión
 
-- Conversión y visualización en otras monedas.
+- Conversión entre monedas.
 - Historial de valores y resultados financieros.
 - Fórmula definitiva y parametrización completa de los cálculos de cauciones.
 - Integración controlada para que OpenCode consulte y modifique datos de la aplicación.
@@ -78,7 +98,7 @@ npm install
 |---|---|
 | `npm run dev` | Servidor de desarrollo de la interfaz en `http://localhost:1420` |
 | `npm run desktop:dev` | Abre la aplicación de escritorio Tauri en modo desarrollo |
-| `npm run desktop:build` | Genera el build de escritorio |
+| `npm run desktop:build` | Genera el instalador de Windows (NSIS) |
 | `npm run build` | Verifica tipos y genera el build de la interfaz |
 | `npm run typecheck` | Verificación de tipos de TypeScript |
 | `npm run lint` | ESLint |
@@ -104,8 +124,6 @@ src-tauri/            Aplicación Tauri y backend Rust
     ├── infrastructure/ Persistencia y procesos externos
     └── commands/     Comandos Tauri
 ```
-
-La base de datos SQLite se ubicará en el directorio de datos de la aplicación, no en el repositorio.
 
 ## Criterio de desarrollo
 

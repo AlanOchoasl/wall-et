@@ -9,7 +9,8 @@ Convención: cada tarea indica dependencias, criterio de aceptación y requisito
 - **Completado con evidencia:** fases 1-4; 5.1-5.7; 6.1-6.4; 7.0-7.3; 7.A; 7.B (validado con `npm test -- --run`, `npm run typecheck`, `npm run lint`, `cargo test`, `cargo clippy --all-targets -- -D warnings`, `git diff --check` y `npx openspec validate implement-finanzas-v1 --strict`; ver auditorías de lectura en la sesión); 7.C-7.I (ver la evidencia de cierre de cada tarea).
 - **Fase 8:** 8.1-8.5 completadas. Prueba manual de 8.4 en Windows confirmada en general por el usuario el 2026-12-06 (directorio correcto y terminal sin comandos precargados). La permanencia de la terminal al cerrar Wall-et se incluyó en el checklist de 9.6.
 - **Fase 9:** 9.1-9.7 completadas. Se agregó la acción Congelar en la tabla de servicios activos, requerida por la especificación y ausente en la interfaz. Checklist manual de 9.6 confirmado por el usuario en Windows: alta y edición de servicio, congelación y reactivación, alta de caución, tema persistente y terminal que sigue abierta al cerrar Wall-et.
-- **Pendiente:** fase 10.
+- **Fase 10:** 10.1-10.5 completadas. Instalador NSIS `Wall-et_0.1.0_x64-setup.exe` generado e instalado para el usuario actual. Con la aplicación instalada en ejecución se verificó que el cambio de tema se guardó en `%APPDATA%/com.wallet.finanzas/wall-et.sqlite3` y que no hay archivos de datos en el proyecto. Revisión manual de estados provisionales y no disponibles, en la tabla y en el PDF, confirmada por el usuario.
+- **Pendiente:** solo las tareas de la sección 11 sin resolver.
 - **Sección 11:** 11.1 RESUELTA; 11.8 SUPERADA (fuera de bloqueadas por D-034/D-037/D-038); demás tareas bloqueadas conservan su estado real.
 - **Regla:** una tarea solo se marca `[x]` con evidencia de implementación y validación.
 
@@ -190,11 +191,11 @@ Alcance funcional de fase 7: pantalla de **Inicio** (landing minimalista, no das
 
 ## 10. Preparación de la primera versión funcional
 
-- [ ] 10.1 Generar el build de producción de la interfaz y de la aplicación de escritorio — Depende de: 9.1, 9.2, 9.3, 9.4, 9.6. Aceptación: el build finaliza y produce un ejecutable instalable. Requisitos: NFR de mantenibilidad.
-- [ ] 10.2 Verificar que la aplicación instalada use la base en el directorio de datos y no escriba en el repositorio — Depende de: 10.1. Aceptación: inspección confirma la ubicación de la base y ausencia de archivos de datos en el proyecto. Requisitos: NFR de localidad y persistencia.
-- [ ] 10.3 Documentar en el README la ejecución, la ubicación de los datos y el alcance de la primera versión — Depende de: 10.1. Aceptación: el README describe instalación, ejecución, datos y límites conocidos. Requisitos: NFR de mantenibilidad.
-- [ ] 10.4 Revisar que no existan funcionalidades fuera de alcance (conversión de monedas, servicios anuales, historial, backups, reportes, gráficos, buscadores, notificaciones, chat de IA) — Depende de: 10.1. Aceptación: checklist contra `proposal.md` sin coincidencias fuera de alcance. Requisitos: alcance aprobado.
-- [ ] 10.5 Verificar que ningún resultado bloqueado se muestre como definitivo, que los provisionales estén etiquetados y que la cobertura no emita veredicto sin rendimiento neto — Depende de: 10.1. Aceptación: pruebas y revisión manual confirman estados no disponibles y provisionales correctos. Requisitos: financial-calculations (estado de resultados y cálculo provisional), investments (cobertura).
+- [x] 10.1 Generar el build de producción de la interfaz y de la aplicación de escritorio — Depende de: 9.1, 9.2, 9.3, 9.4, 9.6. Aceptación: el build finaliza y produce un ejecutable instalable. Requisitos: NFR de mantenibilidad.
+- [x] 10.2 Verificar que la aplicación instalada use la base en el directorio de datos y no escriba en el repositorio — Depende de: 10.1. Aceptación: inspección confirma la ubicación de la base y ausencia de archivos de datos en el proyecto. Requisitos: NFR de localidad y persistencia.
+- [x] 10.3 Documentar en el README la ejecución, la ubicación de los datos y el alcance de la primera versión — Depende de: 10.1. Aceptación: el README describe instalación, ejecución, datos y límites conocidos. Requisitos: NFR de mantenibilidad.
+- [x] 10.4 Revisar que no existan funcionalidades fuera de alcance (conversión de monedas, servicios anuales, historial, backups, reportes, gráficos, buscadores, notificaciones, chat de IA) — Depende de: 10.1. Aceptación: checklist contra `proposal.md` sin coincidencias fuera de alcance. Requisitos: alcance aprobado.
+- [x] 10.5 Verificar que ningún resultado bloqueado se muestre como definitivo, que los provisionales estén etiquetados y que la cobertura no emita veredicto sin rendimiento neto — Depende de: 10.1. Aceptación: pruebas y revisión manual confirman estados no disponibles y provisionales correctos. Requisitos: financial-calculations (estado de resultados y cálculo provisional), investments (cobertura).
 
 ## 11. Tareas resueltas / bloqueadas por decisiones pendientes
 
