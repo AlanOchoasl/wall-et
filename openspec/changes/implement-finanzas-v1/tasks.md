@@ -7,8 +7,9 @@ Convención: cada tarea indica dependencias, criterio de aceptación y requisito
 - **Reconciliación documental de referencia:** `392de082f660a75d3232a5bc93b9ae40c3e4683b` — `docs: reconcile phase 7 requirements and OpenSpec`
 - **Corte de actualización:** 2026-12-06. Se cierran 7.C-7.I; el código de 7.B se publica junto con ellas. Correcciones posteriores de auditoría incluidas en el commit de cierre de 7.A.
 - **Completado con evidencia:** fases 1-4; 5.1-5.7; 6.1-6.4; 7.0-7.3; 7.A; 7.B (validado con `npm test -- --run`, `npm run typecheck`, `npm run lint`, `cargo test`, `cargo clippy --all-targets -- -D warnings`, `git diff --check` y `npx openspec validate implement-finanzas-v1 --strict`; ver auditorías de lectura en la sesión); 7.C-7.I (ver la evidencia de cierre de cada tarea).
-- **Fase 8:** 8.1-8.5 completadas. Prueba manual de 8.4 en Windows confirmada en general por el usuario el 2026-12-06 (directorio correcto y terminal sin comandos precargados). No consta por separado la comprobación de que la terminal siga abierta al cerrar Wall-et.
-- **Pendiente:** fases 9-10.
+- **Fase 8:** 8.1-8.5 completadas. Prueba manual de 8.4 en Windows confirmada en general por el usuario el 2026-12-06 (directorio correcto y terminal sin comandos precargados). La permanencia de la terminal al cerrar Wall-et se incluyó en el checklist de 9.6.
+- **Fase 9:** 9.1-9.7 completadas. Se agregó la acción Congelar en la tabla de servicios activos, requerida por la especificación y ausente en la interfaz. Checklist manual de 9.6 confirmado por el usuario en Windows: alta y edición de servicio, congelación y reactivación, alta de caución, tema persistente y terminal que sigue abierta al cerrar Wall-et.
+- **Pendiente:** fase 10.
 - **Sección 11:** 11.1 RESUELTA; 11.8 SUPERADA (fuera de bloqueadas por D-034/D-037/D-038); demás tareas bloqueadas conservan su estado real.
 - **Regla:** una tarea solo se marca `[x]` con evidencia de implementación y validación.
 
@@ -184,7 +185,7 @@ Alcance funcional de fase 7: pantalla de **Inicio** (landing minimalista, no das
 - [x] 9.3 Ejecutar las pruebas de contrato de todos los comandos Tauri — Depende de: 4.4, 5.3, 8.2. Aceptación: pruebas verifican DTOs, estados y errores. Requisitos: NFR de seguridad.
 - [x] 9.4 Ejecutar las pruebas de formularios, mensajes por campo y estados de resultados en la interfaz — Depende de: 4.6, 5.5, 5.6. Aceptación: Vitest pasa y cada validación muestra su mensaje en el campo correcto. Requisitos: services, investments, application-settings.
 - [x] 9.5 Verificar que `src/` no contenga cálculos financieros ni fórmulas de negocio — Depende de: 6.4. Aceptación: revisión y búsqueda de operaciones de cálculo no encuentran lógica financiera en la interfaz. Requisitos: financial-calculations (fuente única).
-- [ ] 9.6 Completar el checklist de humo manual: alta y edición de servicio, congelación y reactivación, alta de inversión, cambio de tema y apertura de terminal — Depende de: 8.4, 7.I. Aceptación: checklist completado sin fallos bloqueantes. Requisitos: todas las capacidades.
+- [x] 9.6 Completar el checklist de humo manual: alta y edición de servicio, congelación y reactivación, alta de inversión, cambio de tema y apertura de terminal — Depende de: 8.4, 7.I. Aceptación: checklist completado sin fallos bloqueantes. Requisitos: todas las capacidades.
 - [x] 9.7 Verificar determinismo y recálculo: mismos datos producen el mismo resultado y todo cambio de origen actualiza los derivados — Depende de: 6.1. Aceptación: pruebas repetidas producen valores idénticos y los derivados se actualizan tras cada cambio. Requisitos: financial-calculations (determinismo).
 
 ## 10. Preparación de la primera versión funcional
