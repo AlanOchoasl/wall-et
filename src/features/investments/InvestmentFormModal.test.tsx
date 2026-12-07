@@ -395,4 +395,30 @@ describe("InvestmentFormModal", () => {
       expect(onSaved).toHaveBeenCalledTimes(1);
     });
   });
+
+  it.each([
+    [{ capital: "" }, "Capital", "El capital es obligatorio."],
+    [{ tna: "" }, "TNA", "La TNA es obligatoria."],
+    [{ tna: "-1" }, "TNA", "La TNA no puede ser negativa."],
+    [{ termDays: "" }, "Plazo (días)", "El plazo es obligatorio."],
+    [
+      { termDays: "-1" },
+      "Plazo (días)",
+      "El plazo debe ser un entero no negativo.",
+    ],
+    [{ taxes: "" }, "Impuestos", "Los impuestos son obligatorios."],
+    [
+      { taxes: "0,555" },
+      "Impuestos",
+      "Ingresá impuestos válidos con hasta dos decimales.",
+    ],
+  ])("muestra el mensaje de %o solo en su campo", (values, label, message) => {
+    render(<InvestmentFormModal onClose={vi.fn()} onSaved={vi.fn()} />);
+    fillValidForm(values);
+    submitForm();
+
+    expectFieldError(label, message);
+    expect(document.querySelectorAll('[aria-invalid="true"]')).toHaveLength(1);
+    expect(mockedCreateInvestment).not.toHaveBeenCalled();
+  });
 });
