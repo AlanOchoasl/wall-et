@@ -10,8 +10,8 @@ import {
 } from "../../shared/api";
 import { DeleteConfirmationModal } from "../../shared/DeleteConfirmationModal";
 import { formatMoney } from "../../shared/moneyDisplay";
-import { ServiceTotalsSummary } from "../services/ServiceTotalsSummary";
 import { formatMonthLabel, formatTna } from "./formatInvestmentDisplay";
+import { InvestmentHighlights } from "./InvestmentHighlights";
 import { InvestmentsTable } from "./InvestmentsTable";
 import { FeeRatesModal } from "./FeeRatesModal";
 import { InvestmentFormModal } from "./InvestmentFormModal";
@@ -231,8 +231,28 @@ export function InvestmentsScreen({
       aria-labelledby="investments-title"
       aria-busy={visibleRequest.loading}
     >
-      <div className="investments-screen__header">
-        <div className="investments-screen__title-block"><p className="home-screen__eyebrow">Ejercicio anual</p><h2 id="investments-title">Cauciones bursátiles</h2></div>
+      <div className="screen-title">
+        <h1 id="investments-title">Cauciones bursátiles</h1>
+        <p>Colocaciones de corto plazo, tasas y rendimiento neto.</p>
+      </div>
+
+      {!visibleRequest.error && visibleRequest.summary ? (
+        <InvestmentHighlights summary={visibleRequest.summary} />
+      ) : null}
+
+      {exportMessage ? <p role="status">{exportMessage}</p> : null}
+      {exportError ? <p role="alert">{exportError}</p> : null}
+      {clearMessage ? <p role="status">{clearMessage}</p> : null}
+      {clearError ? <p role="alert">{clearError}</p> : null}
+
+      {visibleRequest.error ? (
+        <p role="alert">
+          No se pudo cargar el ejercicio anual: {visibleRequest.error}
+        </p>
+      ) : null}
+
+      <div className="table-card">
+      <div className="table-card__header">
         <label className="investments-screen__year">
           <span>Ejercicio</span>
           <select
@@ -250,14 +270,14 @@ export function InvestmentsScreen({
         <div className="investments-screen__actions" aria-label="Acciones del ejercicio">
           <button
             type="button"
-            className="button button--secondary"
+            className="button button--secondary button--compact"
             onClick={() => setModal({ mode: "rates" })}
           >
             Tarifas
           </button>
           <button
             type="button"
-            className="button button--secondary"
+            className="button button--secondary button--compact"
             onClick={() => void handleExport()}
             disabled={exporting || clearing || visibleRequest.loading || Boolean(visibleRequest.error) || invalidYear}
           >
@@ -265,7 +285,7 @@ export function InvestmentsScreen({
           </button>
           <button
             type="button"
-            className="button button--secondary"
+            className="button button--secondary button--compact"
             onClick={() => void handleClear()}
             disabled={clearing || exporting || visibleRequest.loading || Boolean(visibleRequest.error) || invalidYear}
           >
@@ -273,24 +293,6 @@ export function InvestmentsScreen({
           </button>
         </div>
       </div>
-
-      {exportMessage ? <p role="status">{exportMessage}</p> : null}
-      {exportError ? <p role="alert">{exportError}</p> : null}
-      {clearMessage ? <p role="status">{clearMessage}</p> : null}
-      {clearError ? <p role="alert">{clearError}</p> : null}
-
-      {visibleRequest.error ? (
-        <p role="alert">
-          No se pudo cargar el ejercicio anual: {visibleRequest.error}
-        </p>
-      ) : null}
-
-      {!visibleRequest.error ? (
-        <ServiceTotalsSummary
-          totals={visibleRequest.summary?.serviceTotals ?? null}
-          error={null}
-        />
-      ) : null}
 
       {!visibleRequest.error ? (
         <InvestmentsTable
@@ -305,6 +307,7 @@ export function InvestmentsScreen({
           }}
         />
       ) : null}
+      </div>
 
       {modal?.mode === "create" ? (
         <InvestmentFormModal

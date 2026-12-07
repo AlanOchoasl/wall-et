@@ -270,6 +270,20 @@ Cuando un mes tenga múltiples cauciones, el PDF MUST representarlas individualm
 - **WHEN** el usuario exporta el ejercicio anual una o varias veces
 - **THEN** los datos persistidos no cambian, no se eliminan registros y no se crea archivado histórico interno
 
+### Requirement: Resumir el ejercicio en tarjetas
+
+El sistema SHALL mostrar interés neto del mes, TNA ponderada por capital y cobertura mensual, calculados en el backend solo con inversiones en pesos (D-044). MUST usar el mes actual o, si no tiene inversiones, el último mes cargado del ejercicio.
+
+#### Scenario: Mes con gastos comparables
+
+- **WHEN** el mes de referencia tiene inversiones en pesos y solo hay gastos en pesos
+- **THEN** la tarjeta de cobertura muestra el neto menos los gastos e indica superávit o déficit
+
+#### Scenario: Sin veredicto de cobertura
+
+- **WHEN** no hay gastos o existen gastos en dólares
+- **THEN** la tarjeta de cobertura informa el estado sin mostrar importe
+
 ### Requirement: Eliminar una inversión
 
 El sistema SHALL permitir eliminar definitivamente una inversión individual (D-043). MUST pedir confirmación mostrando mes, capital, TNA y plazo, y MUST NOT modificar otras inversiones, servicios ni tarifas.

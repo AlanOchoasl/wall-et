@@ -479,14 +479,14 @@ describe("InvestmentFormModal", () => {
     expect(
       Array.from(breakdown.children, (row) => row.textContent),
     ).toEqual([
-      "Interés brutoARS 57054,79",
-      "Comisión (1,80 % anual)ARS 4191,78",
-      "IVA de la comisión (21,00 %)ARS 880,27",
-      "Derechos (0,045 % cada 90 días)ARS 434,70",
-      "IVA de los derechos (21,00 %)ARS 91,29",
-      "Total de costosARS 5598,04",
-      "Interés netoARS 51456,75",
-      "Total a recibirARS 2551456,75",
+      "Interés bruto$57.054,79",
+      "Comisión (1,80 % anual)$4.191,78",
+      "IVA de la comisión (21,00 %)$880,27",
+      "Derechos (0,045 % cada 90 días)$434,70",
+      "IVA de los derechos (21,00 %)$91,29",
+      "Total de costos$5.598,04",
+      "Interés neto$51.456,75",
+      "Total a recibir$2.551.456,75",
       "TNA neta22,10 %",
     ]);
 

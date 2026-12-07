@@ -1,4 +1,5 @@
 import type { ServiceRecordDto } from "../../shared/api";
+import { Icon } from "../../shared/Icon";
 import {
   formatExactMoney,
   formatMoney,
@@ -44,32 +45,34 @@ export function ActiveServicesTable({
           {services.map((service) => (
             <tr key={service.id}>
               <th scope="row">{service.name}</th>
-              <td>{service.totalCost.currencyCode}</td>
-              <td className="services-table__number">
+              <td className="cell-mono">{service.totalCost.currencyCode}</td>
+              <td className="services-table__number cell-muted">
                 {formatMoney(service.totalCost)}
               </td>
               <td className="services-table__number">
-                {service.sharedPeopleCount}
+                <span className="pill">{service.sharedPeopleCount}</span>
               </td>
-              <td className="services-table__number">
+              <td className="services-table__number cell-strong">
                 {formatExactMoney(service.myShare)}
               </td>
-              <td>{formatNotes(service.notes)}</td>
-              <td>{formatServiceStatus(service.status)}</td>
+              <td className="cell-muted cell-notes">{formatNotes(service.notes)}</td>
+              <td className="cell-mono">{formatServiceStatus(service.status)}</td>
               <td>
                 <div className="services-table__actions">
                   <button
                     type="button"
-                    className="button button--secondary button--compact"
+                    className="icon-button"
+                    title="Editar"
                     aria-label={`Editar ${service.name}`}
                     disabled={freezingId !== null}
                     onClick={() => onEdit(service)}
                   >
-                    Editar
+                    <Icon name="edit" />
                   </button>
                   <button
                     type="button"
-                    className="button button--secondary button--compact"
+                    className="icon-button"
+                    title="Congelar"
                     aria-label={`Congelar ${service.name}`}
                     aria-busy={freezingId === service.id ? "true" : undefined}
                     disabled={freezingId !== null}
@@ -81,16 +84,17 @@ export function ActiveServicesTable({
                       }
                     }}
                   >
-                    {freezingId === service.id ? "Congelando…" : "Congelar"}
+                    <Icon name="freeze" />
                   </button>
                   <button
                     type="button"
-                    className="button button--danger button--compact"
+                    className="icon-button icon-button--danger"
+                    title="Eliminar"
                     aria-label={`Eliminar ${service.name}`}
                     disabled={freezingId !== null}
                     onClick={() => onDelete(service)}
                   >
-                    Eliminar
+                    <Icon name="trash" />
                   </button>
                 </div>
               </td>

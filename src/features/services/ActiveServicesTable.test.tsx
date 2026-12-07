@@ -100,9 +100,9 @@ describe("ActiveServicesTable", () => {
 
     expect(screen.getByText("ARS")).toBeInTheDocument();
     expect(screen.getByText("USD")).toBeInTheDocument();
-    expect(screen.getByText("ARS 100,00")).toBeInTheDocument();
-    expect(screen.getByText("ARS 33,33")).toBeInTheDocument();
-    expect(screen.getAllByText("USD 20,00")).toHaveLength(2);
+    expect(screen.getByText("$100,00")).toBeInTheDocument();
+    expect(screen.getByText("$33,33")).toBeInTheDocument();
+    expect(screen.getAllByText("US$ 20,00")).toHaveLength(2);
     expect(screen.getByText("3")).toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
     expect(screen.getByText("—")).toBeInTheDocument();
@@ -204,8 +204,9 @@ describe("ActiveServicesTable", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Congelar Luz" })).toHaveTextContent(
-      "Congelando…",
+    expect(screen.getByRole("button", { name: "Congelar Luz" })).toHaveAttribute(
+      "aria-busy",
+      "true",
     );
     for (const button of screen.getAllByRole("button")) {
       expect(button).toBeDisabled();

@@ -341,7 +341,10 @@ export function ServicesScreen() {
   return (
     <section className="services-screen" aria-labelledby="services-title" aria-busy={!error && (!services || loadingAfterReactivation) ? "true" : undefined}>
       <div className="services-screen__header">
-        <div className="services-screen__title-block"><p className="home-screen__eyebrow">Gestión mensual</p><h2 id="services-title">Suscripciones y servicios</h2></div>
+        <div className="screen-title">
+          <h1 id="services-title">Suscripciones y servicios</h1>
+          <p>Gastos fijos mensuales y división de gastos compartidos.</p>
+        </div>
         <button
           type="button"
           className="button button--primary"
@@ -352,7 +355,11 @@ export function ServicesScreen() {
       </div>
 
       {!showingFrozen ? (
-        <ServiceTotalsSummary totals={totals} error={totalsError} />
+        <ServiceTotalsSummary
+          totals={totals}
+          error={totalsError}
+          services={activeServices}
+        />
       ) : null}
 
       <div

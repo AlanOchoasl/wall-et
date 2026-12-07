@@ -2,7 +2,7 @@ use chrono::{DateTime, SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::application::investment_queries::{
-    InvestmentDerived, InvestmentDetails, InvestmentPreview, MonthlySummary,
+    InvestmentDerived, InvestmentDetails, InvestmentPreview, MonthResult, MonthlySummary,
 };
 use crate::application::investment_repository::{CurrentFeeRates, InvestmentId, InvestmentRecord};
 use crate::application::investment_use_cases::{CreateInvestmentInput, UpdateInvestmentInput};
@@ -100,10 +100,20 @@ pub struct MonthlySummaryDto {
     pub investments: Vec<InvestmentSummaryDto>,
 }
 
+/// Cauciones en pesos de un mes frente a los gastos (D-044).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MonthResultDto {
+    pub net_yield: ExactMoneyDto,
+    pub coverage: CoverageOutcomeDto,
+    pub balance: Option<ExactMoneyDto>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AnnualMonthSummaryDto {
     pub month: String,
+    pub result: Option<MonthResultDto>,
     pub investments: Vec<InvestmentSummaryDto>,
 }
 
@@ -112,6 +122,8 @@ pub struct AnnualMonthSummaryDto {
 pub struct AnnualSummaryDto {
     pub year: String,
     pub service_totals: ServiceTotalsDto,
+    /// TNA ponderada por capital; nula sin cauciones en pesos.
+    pub average_tna: Option<String>,
     pub months: Vec<AnnualMonthSummaryDto>,
 }
 
@@ -314,22 +326,13 @@ impl TryFrom<&MonthlySummary> for MonthlySummaryDto {
     }
 }
 
-impl TryFrom<&crate::application::investment_queries::AnnualMonthSummary>
-    for AnnualMonthSummaryDto
-{
-    type Error = DomainError;
-
-    fn try_from(
-        value: &crate::application::investment_queries::AnnualMonthSummary,
-    ) -> Result<Self, Self::Error> {
-        Ok(Self {
-            month: value.month().code(),
-            investments: value
-                .investments()
-                .iter()
-                .map(InvestmentSummaryDto::try_from)
-                .collect::<Result<Vec<_>, _>>()?,
-        })
+impl From<&MonthResult> for MonthResultDto {
+    fn from(value: &MonthResult) -> Self {
+        Self {
+            net_yield: ExactMoneyDto::from(&value.net_yield),
+            coverage: CoverageOutcomeDto::from(&value.coverage),
+            balance: value.balance.as_ref().map(ExactMoneyDto::from),
+        }
     }
 }
 
@@ -344,11 +347,25 @@ impl TryFrom<&crate::application::investment_queries::AnnualSummary> for AnnualS
         Ok(Self {
             year,
             service_totals: ServiceTotalsDto::try_from(value.service_totals())?,
+            average_tna: value.average_tna_basis_points()?.map(format_tna),
             months: value
                 .months()
                 .iter()
-                .map(AnnualMonthSummaryDto::try_from)
-                .collect::<Result<Vec<_>, _>>()?,
+                .map(|month| {
+                    Ok(AnnualMonthSummaryDto {
+                        month: month.month().code(),
+                        result: value
+                            .month_result(month)?
+                            .as_ref()
+                            .map(MonthResultDto::from),
+                        investments: month
+                            .investments()
+                            .iter()
+                            .map(InvestmentSummaryDto::try_from)
+                            .collect::<Result<Vec<_>, _>>()?,
+                    })
+                })
+                .collect::<Result<Vec<_>, DomainError>>()?,
         })
     }
 }
