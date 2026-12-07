@@ -16,6 +16,8 @@ vi.mock("../../shared/api", () => ({
   clearAnnualInvestments: vi.fn(),
   exportAnnualSummary: vi.fn(),
   getAnnualSummary: vi.fn(),
+  getFeeRates: vi.fn(() => new Promise(() => {})),
+  previewInvestment: vi.fn(() => new Promise(() => {})),
 }));
 
 const mockedGetAnnualSummary = vi.mocked(getAnnualSummary);
@@ -48,18 +50,10 @@ function investment(month: string, expensesMinorUnits: string): InvestmentSummar
     },
     derived: {
       monthlyExpenses: { numeratorMinor: expensesMinorUnits, denominator: "1", roundedMinor: expensesMinorUnits, currencyCode: "ARS" },
-      grossYield: {
-        definitive: { status: "disponible", reason: null, value: { numeratorMinor: "100000", denominator: "1", roundedMinor: "100000", currencyCode: "ARS" } },
-        provisional: { status: "disponible", reason: null, value: { numeratorMinor: "100000", denominator: "1", roundedMinor: "100000", currencyCode: "ARS" } },
-      },
-      netYield: {
-        definitive: { status: "disponible", reason: null, value: { numeratorMinor: "50000", denominator: "1", roundedMinor: "50000", currencyCode: "ARS" } },
-        provisional: { status: "disponible", reason: null, value: { numeratorMinor: "50000", denominator: "1", roundedMinor: "50000", currencyCode: "ARS" } },
-      },
-      coverage: {
-        definitive: { status: "disponible", reason: null, value: { outcome: "covered" } },
-        provisional: { status: "disponible", reason: null, value: { outcome: "covered" } },
-      },
+      costs: { numeratorMinor: "50000", denominator: "1", roundedMinor: "50000", currencyCode: "ARS" },
+      grossYield: { numeratorMinor: "100000", denominator: "1", roundedMinor: "100000", currencyCode: "ARS" },
+      netYield: { numeratorMinor: "50000", denominator: "1", roundedMinor: "50000", currencyCode: "ARS" },
+      coverage: { outcome: "covered" },
     },
   };
 }
@@ -317,5 +311,17 @@ describe("InvestmentsScreen", () => {
     await waitFor(() => expect(screen.getByText("fallo limpieza")).toBeInTheDocument());
     expect(screen.getByText("ARS 100000,00")).toBeInTheDocument();
     confirmSpy.mockRestore();
+  });
+
+  it("abre las tarifas desde la pantalla", async () => {
+    const user = userEvent.setup();
+    mockedGetAnnualSummary.mockResolvedValue(annualSummary(String(new Date().getFullYear())));
+
+    render(<InvestmentsScreen enabled />);
+    await user.click(screen.getByRole("button", { name: "Tarifas" }));
+    expect(screen.getByRole("dialog", { name: "Tarifas" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

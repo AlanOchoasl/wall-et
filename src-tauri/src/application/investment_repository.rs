@@ -5,7 +5,9 @@ use rusqlite::Connection;
 use uuid::Uuid;
 
 use crate::domain::error::DomainError;
+use crate::domain::fee_rates::FeeRates;
 use crate::domain::investment::{Investment, Month};
+use crate::domain::money::Currency;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct InvestmentId(Uuid);
@@ -52,7 +54,29 @@ impl InvestmentRecord {
     }
 }
 
+/// Tarifas vigentes para las cauciones nuevas de una moneda.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CurrentFeeRates {
+    pub rates: FeeRates,
+    /// Falso mientras sean valores iniciales sin confirmar por el usuario.
+    pub verified: bool,
+}
+
 pub trait InvestmentRepository {
+    fn fee_rates(
+        &self,
+        connection: &Connection,
+        currency: Currency,
+    ) -> Result<CurrentFeeRates, DomainError>;
+
+    /// Reemplaza las tarifas vigentes y las marca como verificadas.
+    fn set_fee_rates(
+        &self,
+        connection: &Connection,
+        currency: Currency,
+        rates: FeeRates,
+    ) -> Result<(), DomainError>;
+
     fn insert(
         &self,
         connection: &Connection,

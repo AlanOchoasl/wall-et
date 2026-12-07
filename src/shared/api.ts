@@ -63,30 +63,6 @@ export type ServiceTotalsDto = {
   usd: CurrencyServiceTotalsDto;
 };
 
-export type CalculationStatusDto =
-  | "disponible"
-  | "provisional"
-  | "no_disponible";
-
-export type CalculationReasonDto =
-  | "pending_gross_yield_formula"
-  | "pending_net_yield_treatment"
-  | "pending_net_yield"
-  | "approved_demo_pv01"
-  | "approved_demo_pv02"
-  | "approved_demo_pv03";
-
-export type FinancialResultDto<T> = {
-  status: CalculationStatusDto;
-  reason: CalculationReasonDto | null;
-  value: T | null;
-};
-
-export type FinancialRoutesDto<T> = {
-  definitive: FinancialResultDto<T>;
-  provisional: FinancialResultDto<T>;
-};
-
 export type CoverageOutcomeDto =
   | { outcome: "covered" }
   | { outcome: "deficit"; amount: ExactMoneyDto }
@@ -100,16 +76,45 @@ export type InvestmentRecordDto = {
   capital: MoneyDto;
   tna: string;
   termDays: number;
-  taxes: MoneyDto;
+  /** Costo real cargado a mano; nulo cuando se calcula con las tarifas. */
+  taxes: MoneyDto | null;
   createdAt: string;
   updatedAt: string;
 };
 
 export type InvestmentDerivedDto = {
   monthlyExpenses: ExactMoneyDto;
-  grossYield: FinancialRoutesDto<ExactMoneyDto>;
-  netYield: FinancialRoutesDto<ExactMoneyDto>;
-  coverage: FinancialRoutesDto<CoverageOutcomeDto>;
+  grossYield: ExactMoneyDto;
+  costs: ExactMoneyDto;
+  netYield: ExactMoneyDto;
+  coverage: CoverageOutcomeDto;
+};
+
+/** Porcentajes como texto: "1,80", "0,045". */
+export type FeeRatesDto = {
+  commission: string;
+  marketFee: string;
+  vat: string;
+};
+
+export type CurrentFeeRatesDto = {
+  rates: FeeRatesDto;
+  verified: boolean;
+};
+
+export type InvestmentPreviewDto = {
+  grossYield: ExactMoneyDto;
+  breakdown: {
+    rates: FeeRatesDto;
+    commission: ExactMoneyDto;
+    commissionVat: ExactMoneyDto;
+    marketFee: ExactMoneyDto;
+    marketFeeVat: ExactMoneyDto;
+  } | null;
+  costs: ExactMoneyDto;
+  netYield: ExactMoneyDto;
+  totalReceived: ExactMoneyDto;
+  netTna: string | null;
 };
 
 export type InvestmentSummaryDto = {
@@ -144,14 +149,14 @@ export type CreateInvestmentInputDto = {
   capital: string;
   tna: string;
   termDays: string;
-  taxes: string;
+  taxes: string | null;
 };
 
 export type UpdateInvestmentInputDto = {
   capital: string;
   tna: string;
   termDays: string;
-  taxes: string;
+  taxes: string | null;
 };
 
 export type AppStatus = {
@@ -236,6 +241,30 @@ export function updateInvestment(
   input: UpdateInvestmentInputDto,
 ): Promise<InvestmentSummaryDto> {
   return invokeCommand<InvestmentSummaryDto>("update_investment", { id, input });
+}
+
+/** Calcula sin guardar; con `id`, usa las tarifas propias de esa caución. */
+export function previewInvestment(
+  id: string | null,
+  input: CreateInvestmentInputDto,
+): Promise<InvestmentPreviewDto> {
+  return invokeCommand<InvestmentPreviewDto>("preview_investment", { id, input });
+}
+
+export function getFeeRates(
+  currencyCode: CurrencyCode,
+): Promise<CurrentFeeRatesDto> {
+  return invokeCommand<CurrentFeeRatesDto>("get_fee_rates", { currencyCode });
+}
+
+export function setFeeRates(
+  currencyCode: CurrencyCode,
+  rates: FeeRatesDto,
+): Promise<CurrentFeeRatesDto> {
+  return invokeCommand<CurrentFeeRatesDto>("set_fee_rates", {
+    currencyCode,
+    rates,
+  });
 }
 
 export function listInvestmentsByMonth(
