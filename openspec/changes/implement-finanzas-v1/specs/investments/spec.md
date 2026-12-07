@@ -6,19 +6,19 @@ Permite registrar inversiones en cauciones asociadas a un mes, capturar sus dato
 
 ### Requirement: Registrar una inversión asociada a un mes
 
-El sistema SHALL permitir crear una inversión indicando mes, moneda ARS o USD seleccionable explícitamente, capital invertido, TNA, plazo en días e impuestos. La moneda predeterminada MUST ser ARS y MUST persistirse en cada inversión. No se realizan conversiones entre monedas. Todos los campos numéricos de entrada MUST comenzar en cero al abrir un formulario de alta. La inversión MUST quedar asociada al mes indicado.
+El sistema SHALL permitir crear una inversión indicando mes, moneda ARS o USD seleccionable explícitamente, capital invertido, TNA y plazo en días. Los costos se calculan con las tarifas vigentes o, si el usuario lo elige, se cargan a mano (D-042). Antes de guardar, el formulario MUST mostrar el desglose calculado por el backend sin persistir nada. La moneda predeterminada MUST ser ARS y MUST persistirse en cada inversión. No se realizan conversiones entre monedas. Todos los campos numéricos de entrada MUST comenzar en cero al abrir un formulario de alta. La inversión MUST quedar asociada al mes indicado.
 
 En Cauciones bursátiles, el alta se inicia desde una fila/período mensual del ejercicio anual seleccionado. El sistema MUST recibir el mes desde esa fila o período y MUST NOT requerir que el usuario lo ingrese manualmente. El mes enviado por UI/contrato MUST validarse en backend/dominio/persistencia y solo se acepta si es un mes `YYYY-MM` válido. El contrato de alta no incluye un período adicional: `month` es el período de la operación y su correspondencia con la fila la garantiza la UI al fijarlo como solo lectura. El alta MUST estar disponible en todos los meses, incluidos los que ya tienen cauciones.
 
 #### Scenario: Alta exitosa
 
-- **WHEN** el usuario inicia un alta desde la fila de 2026-03, ingresa capital 1000000,00, TNA 30, plazo 30 días e impuestos 0,00 y guarda
+- **WHEN** el usuario inicia un alta desde la fila de 2026-03, ingresa capital 1000000,00, TNA 30, plazo 30 días y guarda
 - **THEN** el sistema crea la inversión asociada a 2026-03 con sus datos de origen
 
 #### Scenario: Formulario de alta con valores iniciales en cero
 
 - **WHEN** el usuario abre el formulario de alta de una inversión
-- **THEN** los campos capital, TNA, plazo e impuestos muestran 0 como valor inicial
+- **THEN** los campos capital, TNA y plazo muestran 0 como valor inicial
 
 #### Scenario: Moneda predeterminada
 
@@ -42,7 +42,7 @@ En Cauciones bursátiles, el alta se inicia desde una fila/período mensual del 
 
 ### Requirement: Editar datos de origen de una inversión
 
-El sistema SHALL permitir modificar capital, TNA, plazo e impuestos de una inversión existente. El mes/período de la inversión MUST quedar fijado al crearse y MUST NOT modificarse en edición. Política A (D-037): cualquier solicitud de actualización que incluya el campo `month` MUST rechazarse explícitamente, incluso cuando el valor enviado coincida con el mes original. La interfaz de edición MUST NOT exponer el campo `month`, el contrato de actualización MUST omitirlo y ninguna capa MUST aplicarlo ni persistirlo. Esta restricción MUST aplicarse en UI, contrato, backend, dominio y persistencia. Los valores derivados (rendimiento bruto, gastos del mes, rendimiento neto y cobertura) MUST NOT ser editables y MUST recalcularse al cambiar cualquier dato de origen.
+El sistema SHALL permitir modificar capital, TNA, plazo y costo cargado a mano de una inversión existente. El mes/período de la inversión MUST quedar fijado al crearse y MUST NOT modificarse en edición. Política A (D-037): cualquier solicitud de actualización que incluya el campo `month` MUST rechazarse explícitamente, incluso cuando el valor enviado coincida con el mes original. La interfaz de edición MUST NOT exponer el campo `month`, el contrato de actualización MUST omitirlo y ninguna capa MUST aplicarlo ni persistirlo. Esta restricción MUST aplicarse en UI, contrato, backend, dominio y persistencia. Los valores derivados (rendimiento bruto, gastos del mes, rendimiento neto y cobertura) MUST NOT ser editables y MUST recalcularse al cambiar cualquier dato de origen.
 
 #### Scenario: Edición del capital
 
@@ -95,45 +95,35 @@ El sistema SHALL calcular los gastos del mes de cada inversión como la suma de 
 
 ### Requirement: Derivar el rendimiento bruto
 
-El sistema SHALL calcular el rendimiento bruto a partir del capital invertido, la TNA y el plazo en días. Con la fórmula definitiva aprobada, MUST usar exclusivamente esa fórmula y su convención de días. Mientras la fórmula definitiva no esté aprobada, la ruta definitiva MUST devolver `no_disponible`. El cálculo provisional aprobado PV-01 se implementa en el módulo aislado, se identifica como provisional y MUST NOT presentarse como definitivo.
+El sistema SHALL calcular el rendimiento bruto a partir del capital invertido, la TNA y el plazo en días, con la fórmula de D-042.
 
-#### Scenario: Fórmula definitiva pendiente con cálculo provisional aprobado
+#### Scenario: Recalcular el rendimiento bruto
 
-- **WHEN** la fórmula definitiva no está aprobada y existe el cálculo provisional aprobado PV-01
-- **THEN** la inversión muestra el rendimiento bruto identificado como provisional y no como resultado definitivo
-
-#### Scenario: Fórmula definitiva pendiente, ruta definitiva
-
-- **WHEN** se evalúa la ruta definitiva mientras la fórmula definitiva sigue pendiente
-- **THEN** la inversión muestra el rendimiento bruto como no disponible y no presenta ningún valor definitivo calculado
-
-#### Scenario: Fórmula definitiva aprobada
-
-- **WHEN** la fórmula definitiva está aprobada y el usuario modifica el capital, la TNA o el plazo
-- **THEN** el sistema recalcula el rendimiento bruto con la fórmula aprobada y lo presenta como disponible
+- **WHEN** el usuario modifica el capital, la TNA o el plazo
+- **THEN** el sistema recalcula el rendimiento bruto
 
 ### Requirement: Derivar el rendimiento neto
 
-El sistema SHALL calcular el rendimiento neto restando al rendimiento bruto los impuestos correspondientes al período, según el tratamiento impositivo que se apruebe. Mientras el tratamiento definitivo no esté aprobado, la ruta definitiva MUST devolver `no_disponible`. El cálculo provisional aprobado PV-02 se implementa en el módulo aislado y todo resultado MUST identificarse como provisional. El valor de impuestos ingresado manualmente MUST conservarse como dato de origen.
+El sistema SHALL calcular el rendimiento neto restando los costos al rendimiento bruto, según D-042. Un costo cargado a mano MUST conservarse como dato de origen y la inversión MUST mostrarse como ajustada.
 
-#### Scenario: Tratamiento impositivo pendiente, ruta definitiva
+#### Scenario: Costos calculados
 
-- **WHEN** se evalúa la ruta definitiva mientras el tratamiento impositivo definitivo sigue pendiente
-- **THEN** la inversión muestra el rendimiento neto como no disponible en esa ruta
+- **WHEN** el usuario guarda una inversión sin cargar el costo a mano
+- **THEN** los costos se calculan con las tarifas vigentes, que quedan guardadas en la inversión
 
-#### Scenario: Rendimiento neto provisional
+#### Scenario: Conservación del costo cargado
 
-- **WHEN** el tratamiento impositivo definitivo no está aprobado y existe el cálculo provisional aprobado PV-02
-- **THEN** la inversión muestra el rendimiento neto identificado como provisional
+- **WHEN** el usuario carga un costo real de 500,00 y guarda la inversión
+- **THEN** el sistema conserva 500,00 como dato de origen y lo muestra como ajustado
 
-#### Scenario: Conservación del impuesto ingresado
+#### Scenario: Inversión anterior a los costos automáticos
 
-- **WHEN** el usuario ingresa impuestos 500,00 y guarda la inversión
-- **THEN** el sistema conserva 500,00 como dato de origen de la inversión
+- **WHEN** existe una inversión con impuestos cargados antes de D-042
+- **THEN** conserva ese importe sin cambios
 
 ### Requirement: Evaluar la cobertura del mes
 
-El sistema SHALL evaluar la cobertura usando los totales de servicios activos separados por moneda y el rendimiento neto de la inversión, sin convertir importes. Cuando no existan gastos activos en ninguna moneda, MUST mostrar "Gastos en cero" y MUST NOT emitir veredicto. Cuando existan gastos no nulos en otra moneda o en ambas monedas, MUST mostrar "Monedas incompatibles" y MUST NOT calcular un déficit, convertir importes ni comparar parcialmente los gastos. Cuando solo existan gastos en la moneda de la inversión, si el rendimiento neto es mayor o igual que los gastos MUST mostrar "Cubierto"; si es menor, MUST mostrar "Déficit de: [importe faltante]" con código de moneda e importe presentado según D-028. Cuando el rendimiento neto sea provisional, el resultado MUST identificarse como provisional. Si el rendimiento neto no está disponible, el sistema MUST mostrar el estado de cobertura como no disponible y MUST NOT emitir un veredicto.
+El sistema SHALL evaluar la cobertura usando los totales de servicios activos separados por moneda y el rendimiento neto de la inversión, sin convertir importes. Cuando no existan gastos activos en ninguna moneda, MUST mostrar "Gastos en cero" y MUST NOT emitir veredicto. Cuando existan gastos no nulos en otra moneda o en ambas monedas, MUST mostrar "Monedas incompatibles" y MUST NOT calcular un déficit, convertir importes ni comparar parcialmente los gastos. Cuando solo existan gastos en la moneda de la inversión, si el rendimiento neto es mayor o igual que los gastos MUST mostrar "Cubierto"; si es menor, MUST mostrar "Déficit de: [importe faltante]" con código de moneda e importe presentado según D-028.
 
 #### Scenario: Cobertura suficiente
 
@@ -154,16 +144,6 @@ El sistema SHALL evaluar la cobertura usando los totales de servicios activos se
 
 - **WHEN** la inversión está en USD y existen gastos del mes en ARS
 - **THEN** el sistema muestra "Monedas incompatibles", no emite veredicto y no calcula un déficit
-
-#### Scenario: Cobertura con rendimiento provisional
-
-- **WHEN** el rendimiento neto es provisional y alcanza los gastos del mes
-- **THEN** el sistema muestra "Cubierto" identificado como provisional
-
-#### Scenario: Cobertura no evaluable
-
-- **WHEN** el rendimiento neto no está disponible por una decisión financiera pendiente
-- **THEN** el sistema muestra la cobertura como no disponible y no muestra "Cubierto" ni un déficit
 
 #### Scenario: Cobertura con gastos en cero
 
@@ -214,14 +194,9 @@ El resumen MUST usar los servicios activos actuales y MUST NOT presentarse como 
 - **WHEN** se consulta el resumen con un mes que no respeta `YYYY-MM`
 - **THEN** el sistema rechaza la consulta e informa el campo `month`
 
-#### Scenario: Resultados no definitivos en el resumen
-
-- **WHEN** el resumen incluye inversiones mientras la fórmula definitiva sigue pendiente
-- **THEN** las rutas definitivas se devuelven como no disponibles y PV-01, PV-02 y PV-03 continúan identificadas como provisionales
-
 ### Requirement: Validar los datos de una inversión
 
-El sistema SHALL validar los datos antes de persistir cualquier alta o edición. El mes MUST ser obligatorio y respetar el formato año-mes. La moneda MUST ser ARS o USD. El capital y los impuestos MUST ser importes no negativos de hasta dos decimales en la moneda seleccionada. La TNA MUST ingresarse como texto decimal no negativo de hasta dos decimales y convertirse en basis points según D-023. El plazo MUST ser un entero no negativo expresado en días.
+El sistema SHALL validar los datos antes de persistir cualquier alta o edición. El mes MUST ser obligatorio y respetar el formato año-mes. La moneda MUST ser ARS o USD. El capital y el costo cargado a mano MUST ser importes no negativos de hasta dos decimales en la moneda seleccionada. La TNA MUST ingresarse como texto decimal no negativo de hasta dos decimales y convertirse en basis points según D-023. El plazo MUST ser un entero no negativo expresado en días.
 
 #### Scenario: Capital negativo
 
@@ -247,7 +222,7 @@ El sistema SHALL validar los datos antes de persistir cualquier alta o edición.
 
 En la sección Cauciones bursátiles, el sistema SHALL mostrar una tabla de ejercicio anual enero-diciembre con exactamente 12 filas, una por mes, para el ejercicio seleccionado. Cada fila MUST representar el período mensual y agrupar todas las cauciones pertenecientes a ese mes. El sistema MUST permitir múltiples inversiones en el mismo mes. La fila mensual MUST permitir consultar y editar las operaciones de ese mes; el alta iniciada desde la fila usa el mes de la fila como período fijo. Cualquier actualización que incluya `month` MUST rechazarse explícitamente, incluso si coincide con el original (D-037).
 
-Los campos derivados MUST mostrarse de solo lectura y MUST identificarse como no disponibles en la ruta definitiva cuando corresponda. Los cálculos y agregaciones mensuales MUST reutilizar la lógica financiera existente del dominio/aplicación; la interfaz MUST NOT introducir cálculos financieros nuevos ni persistir valores derivados.
+Los campos derivados MUST mostrarse de solo lectura. Los cálculos y agregaciones mensuales MUST reutilizar la lógica financiera existente del dominio/aplicación; la interfaz MUST NOT introducir cálculos financieros nuevos ni persistir valores derivados.
 
 #### Scenario: Tabla anual con 12 filas
 
@@ -266,8 +241,8 @@ Los campos derivados MUST mostrarse de solo lectura y MUST identificarse como no
 
 #### Scenario: Resultados derivados en la tabla
 
-- **WHEN** la fila mensual muestra inversiones con cálculos disponibles, provisionales o no disponibles
-- **THEN** los resultados derivados se presentan como solo lectura, con sus estados/motivos vigentes, sin que la interfaz recalcule reglas financieras
+- **WHEN** la fila mensual muestra inversiones
+- **THEN** los resultados derivados se presentan como solo lectura, con un único valor por columna, sin que la interfaz recalcule reglas financieras
 
 ### Requirement: Exportar el resumen anual de Cauciones a PDF
 
