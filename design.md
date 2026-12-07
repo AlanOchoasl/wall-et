@@ -287,7 +287,7 @@ No agregar gráficos históricos, proyecciones, cotizaciones, cartera avanzada, 
 
 ### 9.5 Acción OpenCode
 
-La apertura de terminal externa para OpenCode es alcance de fase 8. Si se reserva espacio visual futuro, debe comunicar apertura externa y no representarse como chat, asistente integrado ni editor de datos financieros. No implementar esta funcionalidad en fase 7.
+La apertura de terminal externa para OpenCode es alcance de fase 8. El encabezado muestra el botón secundario compacto **Abrir terminal** junto al selector de tema (D-040), visible desde todas las secciones; si falla, el error aparece debajo del botón. Debe comunicar apertura externa y no representarse como chat, asistente integrado ni editor de datos financieros.
 
 ---
 

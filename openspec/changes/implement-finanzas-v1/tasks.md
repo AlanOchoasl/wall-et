@@ -7,7 +7,8 @@ Convención: cada tarea indica dependencias, criterio de aceptación y requisito
 - **Reconciliación documental de referencia:** `392de082f660a75d3232a5bc93b9ae40c3e4683b` — `docs: reconcile phase 7 requirements and OpenSpec`
 - **Corte de actualización:** 2026-12-06. Se cierran 7.C-7.I; el código de 7.B se publica junto con ellas. Correcciones posteriores de auditoría incluidas en el commit de cierre de 7.A.
 - **Completado con evidencia:** fases 1-4; 5.1-5.7; 6.1-6.4; 7.0-7.3; 7.A; 7.B (validado con `npm test -- --run`, `npm run typecheck`, `npm run lint`, `cargo test`, `cargo clippy --all-targets -- -D warnings`, `git diff --check` y `npx openspec validate implement-finanzas-v1 --strict`; ver auditorías de lectura en la sesión); 7.C-7.I (ver la evidencia de cierre de cada tarea).
-- **Pendiente:** fases 8-10.
+- **Fase 8:** 8.1-8.5 completadas. Prueba manual de 8.4 en Windows confirmada en general por el usuario el 2026-12-06 (directorio correcto y terminal sin comandos precargados). No consta por separado la comprobación de que la terminal siga abierta al cerrar Wall-et.
+- **Pendiente:** fases 9-10.
 - **Sección 11:** 11.1 RESUELTA; 11.8 SUPERADA (fuera de bloqueadas por D-034/D-037/D-038); demás tareas bloqueadas conservan su estado real.
 - **Regla:** una tarea solo se marca `[x]` con evidencia de implementación y validación.
 
@@ -170,11 +171,11 @@ Alcance funcional de fase 7: pantalla de **Inicio** (landing minimalista, no das
 
 ## 8. Apertura de terminal para OpenCode
 
-- [ ] 8.1 Implementar en infraestructura la apertura de una terminal externa con directorio de trabajo validado y argumentos fijos — Depende de: 1.4. Aceptación: pruebas unitarias verifican validación de ruta existente y construcción de argumentos sin texto de usuario. Requisitos: opencode-launcher (apertura segura).
-- [ ] 8.2 Exponer el comando Tauri de apertura de terminal y su error serializable — Depende de: 8.1, 2.4. Aceptación: prueba de contrato cubre éxito y fallo de apertura. Requisitos: opencode-launcher (abrir terminal e informar errores).
-- [ ] 8.3 Agregar el control visible de apertura de terminal con mensaje de error en caso de fallo — Depende de: 8.2, 7.A. Aceptación: prueba de render muestra el control y el mensaje de error; verificación manual confirma la apertura. Requisitos: opencode-launcher (abrir terminal e informar errores).
-- [ ] 8.4 Verificar manualmente en Windows que la terminal abre en el directorio del proyecto y que no se ejecuta ningún comando automáticamente — Depende de: 8.3. Aceptación: checklist manual confirma directorio correcto y terminal sin comandos precargados. Requisitos: opencode-launcher (ejecución manual).
-- [ ] 8.5 Verificar que la apertura de terminal no acceda a repositorios, datos financieros ni SQLite — Depende de: 8.2. Aceptación: revisión del comando y prueba confirman ausencia de dependencias de persistencia. Requisitos: opencode-launcher (sin acceso a datos).
+- [x] 8.1 Implementar en infraestructura la apertura de una terminal externa con directorio de trabajo validado y argumentos fijos — Depende de: 1.4. Aceptación: pruebas unitarias verifican validación de ruta existente y construcción de argumentos sin texto de usuario. Requisitos: opencode-launcher (apertura segura).
+- [x] 8.2 Exponer el comando Tauri de apertura de terminal y su error serializable — Depende de: 8.1, 2.4. Aceptación: prueba de contrato cubre éxito y fallo de apertura. Requisitos: opencode-launcher (abrir terminal e informar errores).
+- [x] 8.3 Agregar el control visible de apertura de terminal con mensaje de error en caso de fallo — Depende de: 8.2, 7.A. Aceptación: prueba de render muestra el control y el mensaje de error; verificación manual confirma la apertura. Requisitos: opencode-launcher (abrir terminal e informar errores).
+- [x] 8.4 Verificar manualmente en Windows que la terminal abre en el directorio del proyecto y que no se ejecuta ningún comando automáticamente — Depende de: 8.3. Aceptación: checklist manual confirma directorio correcto y terminal sin comandos precargados. Requisitos: opencode-launcher (ejecución manual).
+- [x] 8.5 Verificar que la apertura de terminal no acceda a repositorios, datos financieros ni SQLite — Depende de: 8.2. Aceptación: revisión del comando y prueba confirman ausencia de dependencias de persistencia. Requisitos: opencode-launcher (sin acceso a datos).
 
 ## 9. Pruebas y validaciones
 

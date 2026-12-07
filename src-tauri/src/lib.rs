@@ -48,7 +48,8 @@ pub fn run() {
             commands::investments::clear_annual_investments,
             commands::investments::export_annual_summary,
             commands::settings::get_theme,
-            commands::settings::set_theme
+            commands::settings::set_theme,
+            commands::terminal::open_terminal
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");
