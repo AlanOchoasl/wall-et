@@ -48,6 +48,7 @@ pub fn run() {
             commands::investments::list_investments_by_month,
             commands::investments::get_monthly_summary,
             commands::investments::get_annual_summary,
+            commands::investments::delete_investment,
             commands::investments::clear_annual_investments,
             commands::investments::export_annual_summary,
             commands::settings::get_theme,

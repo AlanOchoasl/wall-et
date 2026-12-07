@@ -291,6 +291,10 @@ export function exportAnnualSummary(
   });
 }
 
+export function deleteInvestment(id: string): Promise<void> {
+  return invokeCommand<void>("delete_investment", { id });
+}
+
 export function clearAnnualInvestments(year: string): Promise<number> {
   return invokeCommand<number>("clear_annual_investments", { year });
 }

@@ -54,7 +54,7 @@ function annualMonths(items: InvestmentSummaryDto[]): AnnualMonthSummaryDto[] {
 }
 
 describe("InvestmentsTable", () => {
-  it("mantiene la estructura de once columnas en cada ejercicio", () => {
+  it("mantiene la estructura de diez columnas en cada ejercicio", () => {
     render(<InvestmentsTable months={annualMonths([arsInvestment])} />);
 
     const headers = within(screen.getByRole("table", { name: "Inversiones" }))
@@ -63,7 +63,6 @@ describe("InvestmentsTable", () => {
 
     expect(headers).toEqual([
       "Mes",
-      "Moneda",
       "Capital invertido",
       "TNA",
       "Plazo (días)",
@@ -105,44 +104,43 @@ describe("InvestmentsTable", () => {
     const body = within(table);
     expect(body.getByText("ARS 100000,00")).toBeInTheDocument();
     expect(body.getByText("USD 2000,00")).toBeInTheDocument();
-    expect(body.getAllByText("ARS")).toHaveLength(1);
-    expect(body.getAllByText("USD")).toHaveLength(1);
     expect(body.getByText("25,50 %")).toBeInTheDocument();
     expect(body.getByText("5,00 %")).toBeInTheDocument();
     expect(body.getByText("ARS 365,00")).toBeInTheDocument();
     expect(within(table).getAllByRole("button", { name: "Editar" })).toHaveLength(2);
   });
 
-  it("asocia el alta al mes de la fila y la edición a la inversión", () => {
+  it("asocia el alta al mes de la fila y la edición y la eliminación a la inversión", () => {
     const onAdd = vi.fn();
     const onEdit = vi.fn();
+    const onDelete = vi.fn();
 
     render(
       <InvestmentsTable
         months={annualMonths([arsInvestment])}
         onAdd={onAdd}
         onEdit={onEdit}
+        onDelete={onDelete}
       />,
     );
 
-    fireEvent.click(within(screen.getByRole("table", { name: "Inversiones" })).getAllByRole("button", { name: "Agregar caución" })[1]);
+    fireEvent.click(within(screen.getByRole("table", { name: "Inversiones" })).getAllByRole("button", { name: "Agregar caución" })[0]);
     expect(onAdd).toHaveBeenCalledWith("2026-02");
     fireEvent.click(screen.getByRole("button", { name: "Editar" }));
     expect(onEdit).toHaveBeenCalledWith(arsInvestment);
+    fireEvent.click(screen.getByRole("button", { name: "Eliminar" }));
+    expect(onDelete).toHaveBeenCalledWith(arsInvestment);
   });
 
-  it("ofrece una sola alta por mes, también cuando el mes ya tiene cauciones", () => {
-    const onAdd = vi.fn();
+  it("ofrece el alta solo en los meses vacíos y la eliminación en cada caución", () => {
     const secondArs: InvestmentSummaryDto = {
       ...arsInvestment,
       record: { ...arsInvestment.record, id: "inv-ars-2" },
     };
-    render(<InvestmentsTable months={annualMonths([arsInvestment, secondArs])} onAdd={onAdd} />);
+    render(<InvestmentsTable months={annualMonths([arsInvestment, secondArs])} />);
 
-    const addButtons = screen.getAllByRole("button", { name: "Agregar caución" });
-    expect(addButtons).toHaveLength(12);
-    fireEvent.click(addButtons[0]);
-    expect(onAdd).toHaveBeenCalledWith("2026-01");
+    expect(screen.getAllByRole("button", { name: "Agregar caución" })).toHaveLength(11);
+    expect(screen.getAllByRole("button", { name: "Eliminar" })).toHaveLength(2);
   });
 
   it("representa gastos, rendimientos y cobertura derivados", () => {
