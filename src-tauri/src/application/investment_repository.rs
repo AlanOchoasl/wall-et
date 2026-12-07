@@ -96,6 +96,8 @@ pub trait InvestmentRepository {
         investment: &Investment,
     ) -> Result<InvestmentRecord, DomainError>;
 
+    fn delete(&self, connection: &Connection, id: InvestmentId) -> Result<(), DomainError>;
+
     fn list_by_month(
         &self,
         connection: &Connection,

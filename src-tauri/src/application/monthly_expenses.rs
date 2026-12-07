@@ -285,6 +285,10 @@ mod tests {
             Err(Self::error())
         }
 
+        fn delete(&self, _connection: &Connection, _id: InvestmentId) -> Result<(), DomainError> {
+            Err(Self::error())
+        }
+
         fn list_by_month(
             &self,
             _connection: &Connection,
