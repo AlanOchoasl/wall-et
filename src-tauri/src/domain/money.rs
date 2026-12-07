@@ -256,6 +256,22 @@ impl ExactMoney {
         self.currency
     }
 
+    /// Centavos redondeados al más cercano, con los medios hacia arriba (D-028).
+    ///
+    /// Solo para mostrar: los cálculos usan siempre la fracción exacta.
+    pub fn rounded_minor(&self) -> i128 {
+        let magnitude = self.numerator_minor.unsigned_abs();
+        let quotient = magnitude / self.denominator;
+        let remainder = magnitude % self.denominator;
+        let complement = self.denominator - remainder;
+
+        if self.numerator_minor < 0 {
+            0i128.wrapping_sub_unsigned(quotient + u128::from(remainder > complement))
+        } else {
+            0i128.wrapping_add_unsigned(quotient + u128::from(remainder >= complement))
+        }
+    }
+
     pub fn checked_add(&self, rhs: &Self) -> Result<Self, DomainError> {
         let (left, right, denominator) = self.cross_products(rhs)?;
         let numerator = left
@@ -777,5 +793,33 @@ mod tests {
 
         assert!(!source.contains(first_marker.as_str()));
         assert!(!source.contains(second_marker.as_str()));
+    }
+
+    #[test]
+    fn redondea_al_centavo_mas_cercano_con_medios_hacia_arriba() {
+        for (numerator, denominator, expected) in [
+            (855_613, 4, 213_903),
+            (10_000, 3, 3_333),
+            (20_000, 3, 6_667),
+            (5, 2, 3),
+            (-5, 2, -2),
+            (-10_000, 3, -3_333),
+            (-20_000, 3, -6_667),
+            (1, 3, 0),
+            (-1, 3, 0),
+            (0, 7, 0),
+            (10_000, 1, 10_000),
+            (1, u128::MAX, 0),
+            (i128::MAX, 1, i128::MAX),
+            (i128::MIN, 1, i128::MIN),
+        ] {
+            let money = ExactMoney::from_parts(numerator, denominator, Currency::Ars).unwrap();
+
+            assert_eq!(
+                money.rounded_minor(),
+                expected,
+                "{numerator} / {denominator}"
+            );
+        }
     }
 }

@@ -48,6 +48,7 @@ const record: ServiceRecordDto = {
   myShare: {
     numeratorMinor: "10000",
     denominator: "3",
+    roundedMinor: "3333",
     currencyCode: "ARS",
   },
   sharedPeopleCount: 3,
@@ -81,6 +82,7 @@ describe("contrato de cobertura", () => {
         amount: {
           numeratorMinor: "10000",
           denominator: "3",
+          roundedMinor: "3333",
           currencyCode: "ARS",
         },
       },
@@ -206,6 +208,7 @@ describe("servicios API", () => {
         userShare: {
           numeratorMinor: "20000",
           denominator: "3",
+          roundedMinor: "6667",
           currencyCode: "ARS",
         },
       },
@@ -214,6 +217,7 @@ describe("servicios API", () => {
         userShare: {
           numeratorMinor: "0",
           denominator: "1",
+          roundedMinor: "0",
           currencyCode: "USD",
         },
       },
@@ -260,6 +264,7 @@ describe("inversiones API", () => {
       monthlyExpenses: {
         numeratorMinor: "10000",
         denominator: "1",
+        roundedMinor: "10000",
         currencyCode: "ARS",
       },
       grossYield: {
@@ -274,6 +279,7 @@ describe("inversiones API", () => {
           value: {
             numeratorMinor: "36500",
             denominator: "1",
+            roundedMinor: "36500",
             currencyCode: "ARS",
           },
         },
@@ -290,6 +296,7 @@ describe("inversiones API", () => {
           value: {
             numeratorMinor: "30000",
             denominator: "1",
+            roundedMinor: "30000",
             currencyCode: "ARS",
           },
         },
@@ -308,6 +315,7 @@ describe("inversiones API", () => {
             amount: {
               numeratorMinor: "5000",
               denominator: "1",
+              roundedMinor: "5000",
               currencyCode: "ARS",
             },
           },
@@ -338,6 +346,7 @@ describe("inversiones API", () => {
       userShare: {
         numeratorMinor: "10000",
         denominator: "3",
+        roundedMinor: "3333",
         currencyCode: "ARS",
       },
     },
@@ -346,6 +355,7 @@ describe("inversiones API", () => {
       userShare: {
         numeratorMinor: "0",
         denominator: "1",
+        roundedMinor: "0",
         currencyCode: "USD",
       },
     },
