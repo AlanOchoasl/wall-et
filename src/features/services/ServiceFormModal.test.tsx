@@ -319,4 +319,51 @@ describe("ServiceFormModal", () => {
       expect(onSaved).toHaveBeenCalledTimes(1);
     });
   });
+
+  it.each([
+    [{ name: "   " }, "Nombre", "El nombre del servicio es obligatorio."],
+    [{ totalCost: "" }, "Costo total", "El costo total es obligatorio."],
+    [
+      { totalCost: "-100,00" },
+      "Costo total",
+      "El costo total no puede ser negativo.",
+    ],
+    [
+      { people: "0" },
+      "Cantidad de personas",
+      "La cantidad de personas debe ser un entero mayor o igual a 1.",
+    ],
+    [
+      { people: "-1" },
+      "Cantidad de personas",
+      "La cantidad de personas debe ser un entero mayor o igual a 1.",
+    ],
+  ])("muestra el mensaje de %o solo en su campo", (values, label, message) => {
+    render(<ServiceFormModal onClose={vi.fn()} onSaved={vi.fn()} />);
+    fillValidForm(values);
+    submitForm();
+
+    expectFieldError(label, message);
+    expect(document.querySelectorAll('[aria-invalid="true"]')).toHaveLength(1);
+    expect(mockedCreateService).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["name", "Nombre"],
+    ["totalCost", "Costo total"],
+    ["currencyCode", "Moneda"],
+    ["sharedPeopleCount", "Cantidad de personas"],
+  ])("asocia el error del backend de %s al campo", async (field, label) => {
+    const message = `Error del backend en ${field}.`;
+    mockedCreateService.mockRejectedValue({ code: "validation", message, field });
+
+    render(<ServiceFormModal onClose={vi.fn()} onSaved={vi.fn()} />);
+    fillValidForm();
+    submitForm();
+
+    await waitFor(() => {
+      expectFieldError(label, message);
+    });
+    expect(document.querySelectorAll('[aria-invalid="true"]')).toHaveLength(1);
+  });
 });
