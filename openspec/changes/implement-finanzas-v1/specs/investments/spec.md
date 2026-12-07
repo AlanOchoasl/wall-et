@@ -8,7 +8,7 @@ Permite registrar inversiones en cauciones asociadas a un mes, capturar sus dato
 
 El sistema SHALL permitir crear una inversión indicando mes, moneda ARS o USD seleccionable explícitamente, capital invertido, TNA, plazo en días e impuestos. La moneda predeterminada MUST ser ARS y MUST persistirse en cada inversión. No se realizan conversiones entre monedas. Todos los campos numéricos de entrada MUST comenzar en cero al abrir un formulario de alta. La inversión MUST quedar asociada al mes indicado.
 
-En Cauciones bursátiles, el alta se inicia desde una fila/período mensual del ejercicio anual seleccionado. El sistema MUST recibir el mes desde esa fila o período y MUST NOT requerir que el usuario lo ingrese manualmente. El mes enviado por UI/contrato MUST validarse en backend/dominio/persistencia y solo se acepta si corresponde al período permitido por la operación.
+En Cauciones bursátiles, el alta se inicia desde una fila/período mensual del ejercicio anual seleccionado. El sistema MUST recibir el mes desde esa fila o período y MUST NOT requerir que el usuario lo ingrese manualmente. El mes enviado por UI/contrato MUST validarse en backend/dominio/persistencia y solo se acepta si es un mes `YYYY-MM` válido. El contrato de alta no incluye un período adicional: `month` es el período de la operación y su correspondencia con la fila la garantiza la UI al fijarlo como solo lectura. El alta MUST estar disponible en todos los meses, incluidos los que ya tienen cauciones.
 
 #### Scenario: Alta exitosa
 
@@ -35,9 +35,9 @@ En Cauciones bursátiles, el alta se inicia desde una fila/período mensual del 
 - **WHEN** el usuario inicia un alta desde una fila mensual
 - **THEN** el formulario usa el mes de esa fila, no exige ingreso manual del mes y el sistema persiste la inversión en ese mes
 
-#### Scenario: Mes inválido o inconsistente
+#### Scenario: Mes inválido
 
-- **WHEN** el contrato recibe un mes vacío, con formato inválido o inconsistente con el período permitido por la operación
+- **WHEN** el contrato de alta recibe un mes vacío, con formato inválido o fuera de rango
 - **THEN** el sistema rechaza la operación, no persiste cambios e informa el error de validación del campo `month`
 
 ### Requirement: Editar datos de origen de una inversión
@@ -58,6 +58,11 @@ El sistema SHALL permitir modificar capital, TNA, plazo e impuestos de una inver
 
 - **WHEN** una solicitud de actualización incluye `month` con el mismo valor que el mes original de la inversión
 - **THEN** el sistema rechaza la operación explícitamente por D-037, conserva la inversión sin cambios y no aplica ni persiste el campo `month`
+
+#### Scenario: Solicitud de actualización con mes nulo
+
+- **WHEN** una solicitud de actualización incluye `month` con valor `null`
+- **THEN** el sistema la rechaza igual que cualquier otra solicitud que incluya `month`
 
 #### Scenario: Intento de editar un resultado
 
@@ -266,19 +271,19 @@ Los campos derivados MUST mostrarse de solo lectura y MUST identificarse como no
 
 ### Requirement: Exportar el resumen anual de Cauciones a PDF
 
-El sistema SHALL permitir exportar a PDF el estado actual de la tabla anual de Cauciones bursátiles en cualquier momento. La exportación MUST funcionar aunque el ejercicio esté incompleto o no tenga inversiones. El PDF MUST contener el encabezado `Wall-et`, el año del ejercicio y doce filas mensuales en orden cronológico, con meses vacíos representados. Las columnas MUST ser: mes, capital invertido, TNA, plazo, rendimiento bruto, gastos mensuales, rendimiento neto y cobertura de gastos.
+El sistema SHALL permitir exportar a PDF el estado actual de la tabla anual de Cauciones bursátiles en cualquier momento. La exportación MUST funcionar aunque el ejercicio esté incompleto o no tenga inversiones. El PDF MUST contener el encabezado `Wall-et`, el año del ejercicio y doce bloques mensuales en orden cronológico, de enero a diciembre, con meses vacíos representados. El mes MUST identificar cada bloque y MUST NOT ser una columna financiera. Cada bloque MUST contener exactamente estas siete columnas financieras, en orden: capital invertido, TNA, plazo, rendimiento bruto, gastos mensuales, rendimiento neto y cobertura de gastos.
 
-Cuando un mes tenga múltiples cauciones, el PDF MUST representarlas individualmente dentro de ese mes reutilizando esas mismas columnas/campos, sin introducir totales, promedios, agregaciones ni indicadores no definidos. La exportación MUST reutilizar datos y cálculos ya existentes, MUST NOT modificar ni eliminar datos, y MUST permitir generar varios PDF durante el mismo ejercicio. El PDF MUST representar un resumen anual del estado actual, no archivado ni historial interno. La UI MUST NOT calcular valores financieros para el PDF.
+Cuando un mes tenga múltiples cauciones, el PDF MUST representarlas individualmente dentro de ese bloque reutilizando esas mismas siete columnas/campos, sin introducir totales, promedios, agregaciones ni indicadores no definidos. La exportación MUST reutilizar datos y cálculos ya existentes, MUST NOT modificar ni eliminar datos, y MUST permitir generar varios PDF durante el mismo ejercicio. El PDF MUST representar un resumen anual del estado actual, no archivado ni historial interno. La UI MUST NOT calcular valores financieros para el PDF.
 
 #### Scenario: Exportación con ejercicio incompleto
 
 - **WHEN** el usuario exporta un ejercicio con 0, 1, varios o 12 meses con información
-- **THEN** el sistema genera un PDF con encabezado `Wall-et`, año del ejercicio, 12 filas mensuales en orden cronológico, columnas `mes, capital invertido, TNA, plazo, rendimiento bruto, gastos mensuales, rendimiento neto, cobertura de gastos` y deja representados los meses sin datos
+- **THEN** el sistema genera un PDF con encabezado `Wall-et`, año del ejercicio, 12 bloques mensuales en orden cronológico, el mes como identificador de bloque y exactamente las columnas `capital invertido, TNA, plazo, rendimiento bruto, gastos mensuales, rendimiento neto, cobertura de gastos`, dejando representados los meses sin datos
 
 #### Scenario: Múltiples cauciones en el mismo mes
 
 - **WHEN** un mes del ejercicio contiene múltiples cauciones
-- **THEN** el PDF representa cada caución individualmente dentro de ese mes con las mismas columnas, sin totales, promedios, agregaciones ni indicadores no definidos
+- **THEN** el PDF representa cada caución individualmente dentro de ese bloque con las mismas siete columnas, sin totales, promedios, agregaciones ni indicadores no definidos
 
 #### Scenario: Exportación no destructiva
 
@@ -287,7 +292,7 @@ Cuando un mes tenga múltiples cauciones, el PDF MUST representarlas individualm
 
 ### Requirement: Limpiar la tabla anual del ejercicio seleccionado
 
-El sistema SHALL permitir limpiar manualmente la tabla anual del ejercicio seleccionado. La acción de limpiar MUST ser independiente de exportar, MUST solicitar confirmación explícita antes de ejecutarse y, al confirmarse, MUST eliminar de forma definitiva las inversiones pertenecientes al ejercicio seleccionado. El sistema MUST NOT realizar limpieza automática al finalizar el año y MUST NOT ofrecer recuperación ni archivado histórico interno en esta versión.
+El sistema SHALL permitir limpiar manualmente la tabla anual del ejercicio seleccionado. La acción de limpiar MUST estar disponible aunque el ejercicio no tenga inversiones, MUST ser independiente de exportar, MUST solicitar confirmación explícita antes de ejecutarse y, al confirmarse, MUST eliminar de forma definitiva las inversiones pertenecientes al ejercicio seleccionado en una operación transaccional. La limpieza MUST ser idempotente: repetirla no debe fallar y el resultado MUST seguir siendo un ejercicio vacío. El backend MUST devolver la cantidad de inversiones eliminadas; cuando no haya inversiones, la interfaz MUST informar que no había inversiones para eliminar. El sistema MUST NOT realizar limpieza automática al finalizar el año y MUST NOT ofrecer recuperación ni archivado histórico interno en esta versión.
 
 La limpieza MUST limitarse estrictamente al ejercicio seleccionado y no debe afectar inversiones de otros ejercicios.
 
@@ -299,7 +304,17 @@ La limpieza MUST limitarse estrictamente al ejercicio seleccionado y no debe afe
 #### Scenario: Limpieza definitiva del ejercicio
 
 - **WHEN** el usuario confirma la limpieza del ejercicio seleccionado
-- **THEN** el sistema elimina definitivamente las inversiones del ejercicio seleccionado y la tabla anual queda sin datos operativos en sus 12 filas
+- **THEN** el sistema elimina definitivamente las inversiones del ejercicio seleccionado, devuelve la cantidad eliminada y la tabla anual queda sin datos operativos en sus 12 filas
+
+#### Scenario: Limpieza de ejercicio sin inversiones
+
+- **WHEN** el usuario confirma la limpieza de un ejercicio que no contiene inversiones
+- **THEN** el sistema completa la operación sin error, informa que no había inversiones para eliminar y deja la tabla con sus 12 meses vacíos
+
+#### Scenario: Limpieza idempotente
+
+- **WHEN** el usuario repite la limpieza del mismo ejercicio
+- **THEN** la operación vuelve a completarse sin error, no modifica otros ejercicios y el resultado sigue siendo un ejercicio vacío
 
 #### Scenario: Limpieza acotada al ejercicio
 

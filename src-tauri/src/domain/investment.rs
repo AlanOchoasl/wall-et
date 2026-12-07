@@ -37,6 +37,11 @@ impl Month {
         Ok(Self { year, month })
     }
 
+    pub fn from_year_and_month(year: u16, month: u8) -> Result<Self, DomainError> {
+        validate_month_parts(year, month)?;
+        Ok(Self { year, month })
+    }
+
     pub fn code(&self) -> String {
         format!("{:04}-{:02}", self.year, self.month)
     }
@@ -47,6 +52,72 @@ impl Month {
 
     pub const fn month(&self) -> u8 {
         self.month
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ExerciseYear(u16);
+
+impl ExerciseYear {
+    pub fn parse(value: &str) -> Result<Self, DomainError> {
+        if value.is_empty() {
+            return Err(DomainError::validation("year", "El año es obligatorio."));
+        }
+        if value.len() != 4 || !value.as_bytes().iter().all(|byte| byte.is_ascii_digit()) {
+            return Err(DomainError::validation(
+                "year",
+                "El año debe tener el formato YYYY.",
+            ));
+        }
+
+        let year = value
+            .as_bytes()
+            .iter()
+            .fold(0_u16, |year, byte| year * 10 + u16::from(byte - b'0'));
+
+        if !(1..=9999).contains(&year) {
+            return Err(DomainError::validation(
+                "year",
+                "El año debe estar entre 0001 y 9999.",
+            ));
+        }
+
+        Ok(Self(year))
+    }
+
+    pub fn from_year(year: u16) -> Result<Self, DomainError> {
+        if !(1..=9999).contains(&year) {
+            return Err(DomainError::validation(
+                "year",
+                "El año debe estar entre 0001 y 9999.",
+            ));
+        }
+        Ok(Self(year))
+    }
+
+    pub const fn year(&self) -> u16 {
+        self.0
+    }
+
+    pub fn start_month(&self) -> Month {
+        Month {
+            year: self.0,
+            month: 1,
+        }
+    }
+
+    pub fn end_month(&self) -> Month {
+        Month {
+            year: self.0,
+            month: 12,
+        }
+    }
+
+    pub fn months(&self) -> [Month; 12] {
+        std::array::from_fn(|index| Month {
+            year: self.0,
+            month: (index as u8) + 1,
+        })
     }
 }
 
@@ -344,6 +415,38 @@ mod tests {
         let month = Month::parse("0001-02").unwrap();
 
         assert_eq!(month.code(), "0001-02");
+    }
+
+    #[test]
+    fn month_from_year_and_month_valido() {
+        let month = Month::from_year_and_month(2026, 7).unwrap();
+        assert_eq!(month.code(), "2026-07");
+    }
+
+    #[test]
+    fn exercise_year_parse_valido_y_limites() {
+        let year = ExerciseYear::parse("2026").unwrap();
+        assert_eq!(year.year(), 2026);
+        assert_eq!(year.start_month().code(), "2026-01");
+        assert_eq!(year.end_month().code(), "2026-12");
+        assert_eq!(ExerciseYear::parse("0001").unwrap().year(), 1);
+        assert_eq!(ExerciseYear::parse("9999").unwrap().year(), 9999);
+    }
+
+    #[test]
+    fn exercise_year_months_devuelve_12_en_orden() {
+        let months = ExerciseYear::parse("2026").unwrap().months();
+        assert_eq!(months.len(), 12);
+        assert_eq!(months.first().unwrap().code(), "2026-01");
+        assert_eq!(months.last().unwrap().code(), "2026-12");
+    }
+
+    #[test]
+    fn exercise_year_parse_rechaza_formato_invalido() {
+        for raw in ["", "26", "2026-01", "abcd", "20a6"] {
+            let error = ExerciseYear::parse(raw).unwrap_err();
+            assert!(matches!(error, DomainError::Validation { field, .. } if field == "year"));
+        }
     }
 
     #[test]

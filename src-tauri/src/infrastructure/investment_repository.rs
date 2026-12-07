@@ -11,6 +11,7 @@ use crate::infrastructure::database;
 
 const SELECT_BY_ID: &str = "SELECT id, month, capital_minor, currency_code, tna_basis_points, term_days, tax_minor, created_at, updated_at FROM investment WHERE id = ?1";
 const SELECT_BY_MONTH: &str = "SELECT id, month, capital_minor, currency_code, tna_basis_points, term_days, tax_minor, created_at, updated_at FROM investment WHERE month = ?1 ORDER BY created_at ASC, id ASC";
+const SELECT_BY_YEAR_RANGE: &str = "SELECT id, month, capital_minor, currency_code, tna_basis_points, term_days, tax_minor, created_at, updated_at FROM investment WHERE month >= ?1 AND month <= ?2 ORDER BY month ASC, created_at ASC, id ASC";
 const SELECT_TIMESTAMPS_BY_ID: &str = "SELECT created_at, updated_at FROM investment WHERE id = ?1";
 
 #[derive(Debug, Default)]
@@ -98,9 +99,8 @@ impl InvestmentRepository for SqliteInvestmentRepository {
 
         let rows = transaction
             .execute(
-                "UPDATE investment SET month = ?1, capital_minor = ?2, currency_code = ?3, tna_basis_points = ?4, term_days = ?5, tax_minor = ?6, updated_at = ?7 WHERE id = ?8",
+                "UPDATE investment SET capital_minor = ?1, currency_code = ?2, tna_basis_points = ?3, term_days = ?4, tax_minor = ?5, updated_at = ?6 WHERE id = ?7",
                 params![
-                    investment.month().code(),
                     investment.capital().minor_units(),
                     investment.currency().code(),
                     tna_basis_points,
@@ -146,6 +146,48 @@ impl InvestmentRepository for SqliteInvestmentRepository {
         rows.into_iter()
             .map(RawInvestmentRow::into_record)
             .collect()
+    }
+
+    fn list_by_year_range(
+        &self,
+        connection: &Connection,
+        start_month: Month,
+        end_month: Month,
+    ) -> Result<Vec<InvestmentRecord>, DomainError> {
+        let mut statement = connection
+            .prepare(SELECT_BY_YEAR_RANGE)
+            .map_err(database::sqlite_error)?;
+        let rows = statement
+            .query_map(
+                params![start_month.code(), end_month.code()],
+                RawInvestmentRow::from_row,
+            )
+            .map_err(database::sqlite_error)?
+            .collect::<rusqlite::Result<Vec<_>>>()
+            .map_err(database::sqlite_error)?;
+
+        rows.into_iter()
+            .map(RawInvestmentRow::into_record)
+            .collect()
+    }
+
+    fn delete_by_year_range(
+        &self,
+        connection: &Connection,
+        start_month: Month,
+        end_month: Month,
+    ) -> Result<u64, DomainError> {
+        let transaction = connection
+            .unchecked_transaction()
+            .map_err(database::sqlite_error)?;
+        let deleted = transaction
+            .execute(
+                "DELETE FROM investment WHERE month >= ?1 AND month <= ?2",
+                params![start_month.code(), end_month.code()],
+            )
+            .map_err(database::sqlite_error)? as u64;
+        transaction.commit().map_err(database::sqlite_error)?;
+        Ok(deleted)
     }
 }
 
@@ -455,7 +497,7 @@ mod tests {
 
         assert_eq!(updated.id(), record.id());
         assert_eq!(updated.created_at(), record.created_at());
-        assert_eq!(updated.investment().month().code(), "2026-04");
+        assert_eq!(updated.investment().month().code(), "2026-03");
         assert_eq!(updated.investment().capital().minor_units(), 250_000);
         assert_eq!(updated.investment().currency(), Currency::Usd);
         assert_eq!(updated.investment().tna_basis_points(), 4_050);
@@ -621,6 +663,314 @@ mod tests {
         assert_eq!(ids, vec![first_by_time, first_by_id, second_by_id]);
     }
 
+    #[test]
+    fn list_by_year_range_filtra_orden_y_aisla_ejercicio() {
+        let connection = database::open_in_memory().unwrap();
+        insert_raw_full(
+            &connection,
+            "00000000-0000-4000-8000-000000000021",
+            "2025-12",
+            100_000,
+            "ARS",
+            2500,
+            30,
+            0,
+            "2025-12-01T00:00:00.000Z",
+            VALID_TIMESTAMP,
+        );
+        insert_raw_full(
+            &connection,
+            "00000000-0000-4000-8000-000000000022",
+            "2026-01",
+            100_000,
+            "ARS",
+            2500,
+            30,
+            0,
+            "2026-01-01T00:00:00.000Z",
+            VALID_TIMESTAMP,
+        );
+        insert_raw_full(
+            &connection,
+            "00000000-0000-4000-8000-000000000024",
+            "2026-03",
+            100_000,
+            "USD",
+            2500,
+            30,
+            0,
+            "2026-03-01T00:00:00.001Z",
+            VALID_TIMESTAMP,
+        );
+        insert_raw_full(
+            &connection,
+            "00000000-0000-4000-8000-000000000023",
+            "2026-03",
+            100_000,
+            "ARS",
+            2500,
+            30,
+            0,
+            "2026-03-01T00:00:00.001Z",
+            VALID_TIMESTAMP,
+        );
+        insert_raw_full(
+            &connection,
+            "00000000-0000-4000-8000-000000000025",
+            "2026-12",
+            100_000,
+            "ARS",
+            2500,
+            30,
+            0,
+            "2026-12-01T00:00:00.000Z",
+            VALID_TIMESTAMP,
+        );
+        insert_raw_full(
+            &connection,
+            "00000000-0000-4000-8000-000000000026",
+            "2027-01",
+            100_000,
+            "ARS",
+            2500,
+            30,
+            0,
+            "2027-01-01T00:00:00.000Z",
+            VALID_TIMESTAMP,
+        );
+
+        let records = REPOSITORY
+            .list_by_year_range(
+                &connection,
+                Month::parse("2026-01").unwrap(),
+                Month::parse("2026-12").unwrap(),
+            )
+            .unwrap();
+        let ids: Vec<String> = records.iter().map(|r| r.id().to_string()).collect();
+
+        assert_eq!(
+            ids,
+            vec![
+                "00000000-0000-4000-8000-000000000022",
+                "00000000-0000-4000-8000-000000000023",
+                "00000000-0000-4000-8000-000000000024",
+                "00000000-0000-4000-8000-000000000025",
+            ]
+        );
+    }
+
+    #[test]
+    fn list_by_year_range_devuelve_vacio_sin_mutar_otros_ejercicios() {
+        let connection = database::open_in_memory().unwrap();
+        insert_raw_full(
+            &connection,
+            "00000000-0000-4000-8000-000000000031",
+            "2025-05",
+            100_000,
+            "ARS",
+            2500,
+            30,
+            0,
+            VALID_TIMESTAMP,
+            VALID_TIMESTAMP,
+        );
+
+        let records = REPOSITORY
+            .list_by_year_range(
+                &connection,
+                Month::parse("2026-01").unwrap(),
+                Month::parse("2026-12").unwrap(),
+            )
+            .unwrap();
+
+        assert!(records.is_empty());
+        let other = REPOSITORY
+            .list_by_month(&connection, Month::parse("2025-05").unwrap())
+            .unwrap();
+        assert_eq!(other.len(), 1);
+    }
+    #[test]
+    fn delete_by_year_range_elimina_solo_el_ejercicio_y_devuelve_cantidad() {
+        let connection = database::open_in_memory().unwrap();
+        insert_raw_full(
+            &connection,
+            "00000000-0000-4000-8000-000000000041",
+            "2025-12",
+            100_000,
+            "ARS",
+            2500,
+            30,
+            0,
+            "2025-12-01T10:00:00Z",
+            "2025-12-01T10:00:00Z",
+        );
+        insert_raw_full(
+            &connection,
+            "00000000-0000-4000-8000-000000000042",
+            "2026-01",
+            200_000,
+            "ARS",
+            3000,
+            30,
+            0,
+            "2026-01-01T10:00:00Z",
+            "2026-01-01T10:00:00Z",
+        );
+        insert_raw_full(
+            &connection,
+            "00000000-0000-4000-8000-000000000043",
+            "2026-12",
+            300_000,
+            "USD",
+            1500,
+            30,
+            0,
+            "2026-12-01T10:00:00Z",
+            "2026-12-01T10:00:00Z",
+        );
+        insert_raw_full(
+            &connection,
+            "00000000-0000-4000-8000-000000000044",
+            "2027-01",
+            400_000,
+            "ARS",
+            2000,
+            30,
+            0,
+            "2027-01-01T10:00:00Z",
+            "2027-01-01T10:00:00Z",
+        );
+
+        let deleted = REPOSITORY
+            .delete_by_year_range(
+                &connection,
+                Month::parse("2026-01").unwrap(),
+                Month::parse("2026-12").unwrap(),
+            )
+            .unwrap();
+
+        assert_eq!(deleted, 2);
+        let remaining_2026 = REPOSITORY
+            .list_by_year_range(
+                &connection,
+                Month::parse("2026-01").unwrap(),
+                Month::parse("2026-12").unwrap(),
+            )
+            .unwrap();
+        assert!(remaining_2026.is_empty());
+        assert_eq!(
+            REPOSITORY
+                .list_by_month(&connection, Month::parse("2025-12").unwrap())
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(
+            REPOSITORY
+                .list_by_month(&connection, Month::parse("2027-01").unwrap())
+                .unwrap()
+                .len(),
+            1
+        );
+    }
+
+    #[test]
+    fn delete_by_year_range_es_idempotente_y_no_toca_otros_ejercicios() {
+        let connection = database::open_in_memory().unwrap();
+        insert_raw_full(
+            &connection,
+            "00000000-0000-4000-8000-000000000051",
+            "2025-12",
+            100_000,
+            "ARS",
+            2500,
+            30,
+            0,
+            "2025-12-01T10:00:00Z",
+            "2025-12-01T10:00:00Z",
+        );
+
+        let deleted = REPOSITORY
+            .delete_by_year_range(
+                &connection,
+                Month::parse("2026-01").unwrap(),
+                Month::parse("2026-12").unwrap(),
+            )
+            .unwrap();
+        let deleted_again = REPOSITORY
+            .delete_by_year_range(
+                &connection,
+                Month::parse("2026-01").unwrap(),
+                Month::parse("2026-12").unwrap(),
+            )
+            .unwrap();
+
+        assert_eq!(deleted, 0);
+        assert_eq!(deleted_again, 0);
+        assert_eq!(
+            REPOSITORY
+                .list_by_month(&connection, Month::parse("2025-12").unwrap())
+                .unwrap()
+                .len(),
+            1
+        );
+    }
+    #[test]
+    fn delete_by_year_range_no_elimina_parcialmente_si_falla_la_operacion() {
+        let connection = database::open_in_memory().unwrap();
+        insert_raw_full(
+            &connection,
+            "00000000-0000-4000-8000-000000000061",
+            "2026-01",
+            100_000,
+            "ARS",
+            2500,
+            30,
+            0,
+            "2026-01-01T10:00:00Z",
+            "2026-01-01T10:00:00Z",
+        );
+        insert_raw_full(
+            &connection,
+            "00000000-0000-4000-8000-000000000062",
+            "2026-12",
+            200_000,
+            "ARS",
+            2500,
+            30,
+            0,
+            "2026-12-01T10:00:00Z",
+            "2026-12-01T10:00:00Z",
+        );
+        connection
+            .execute_batch(
+                "CREATE TRIGGER fail_delete_investment
+                 BEFORE DELETE ON investment
+                 WHEN OLD.month = '2026-12'
+                 BEGIN
+                   SELECT RAISE(ABORT, 'boom');
+                 END;",
+            )
+            .unwrap();
+
+        let error = REPOSITORY
+            .delete_by_year_range(
+                &connection,
+                Month::parse("2026-01").unwrap(),
+                Month::parse("2026-12").unwrap(),
+            )
+            .unwrap_err();
+
+        assert!(matches!(error, DomainError::Persistence(_)));
+        let remaining = REPOSITORY
+            .list_by_year_range(
+                &connection,
+                Month::parse("2026-01").unwrap(),
+                Month::parse("2026-12").unwrap(),
+            )
+            .unwrap();
+        assert_eq!(remaining.len(), 2);
+    }
     #[test]
     fn conserva_moneda_y_basis_points_despues_de_cerrar_y_reabrir() {
         let directory = tempfile::tempdir().unwrap();

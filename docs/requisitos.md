@@ -82,6 +82,8 @@ Las inversiones se organizan por ejercicio anual (enero-diciembre). Al ingresar 
 
 La tabla anual muestra exactamente 12 filas, una por mes, en orden cronológico. Cada fila representa el período mensual y puede agrupar múltiples inversiones/cauciones de ese mes. Las filas sin información se muestran vacías y conservan su posición.
 
+La consulta anual devuelve los doce meses agrupados, incluidos los meses vacíos, y obtiene los servicios activos una sola vez para reutilizar la derivación financiera existente; no realiza doce consultas mensuales independientes ni persiste resultados derivados.
+
 #### Datos de la tabla
 
 - Mes/período del ejercicio (fila mensual fija).
@@ -113,13 +115,13 @@ Los resultados provisionales sirven para comprobar la interfaz y el flujo de dat
 
 #### Exportación PDF
 
-El sistema permite exportar a PDF el estado actual de la tabla anual en cualquier momento, aunque el ejercicio esté incompleto o no tenga inversiones. El PDF contiene el encabezado `Wall-et`, el año del ejercicio y las doce filas mensuales en orden cronológico, con los meses vacíos representados. Sus columnas son: mes, capital invertido, TNA, plazo, rendimiento bruto, gastos mensuales, rendimiento neto y cobertura de gastos.
+El sistema permite exportar a PDF el estado actual de la tabla anual en cualquier momento, aunque el ejercicio esté incompleto o no tenga inversiones. El PDF contiene el encabezado `Wall-et`, el año del ejercicio y doce bloques mensuales en orden cronológico, de enero a diciembre, con los meses vacíos representados. El mes identifica cada bloque y no es una columna financiera. Cada bloque contiene exactamente estas siete columnas financieras, en orden: capital invertido, TNA, plazo, rendimiento bruto, gastos mensuales, rendimiento neto y cobertura de gastos.
 
-Cuando un mes tiene múltiples cauciones, cada una se presenta individualmente dentro de ese mes con esos mismos campos, sin totales, promedios, agregaciones ni indicadores no definidos. El PDF reutiliza los datos y resultados derivados existentes; la interfaz no calcula valores para el documento. Exportar no modifica ni elimina datos y puede realizarse varias veces durante el mismo ejercicio. El PDF es un resumen anual del estado actual, no un archivado ni un historial interno.
+Cuando un mes tiene múltiples cauciones, cada una se presenta individualmente dentro de ese bloque con esas mismas siete columnas, sin totales, promedios, agregaciones ni indicadores no definidos. El PDF reutiliza los datos y resultados derivados existentes; la interfaz no calcula valores para el documento. Exportar no modifica ni elimina datos y puede realizarse varias veces durante el mismo ejercicio. El PDF es un resumen anual del estado actual, no un archivado ni un historial interno.
 
 #### Limpieza del ejercicio
 
-El sistema permite limpiar manualmente la tabla del ejercicio seleccionado. Exportar y limpiar son acciones independientes. La limpieza solicita confirmación explícita; al confirmar, elimina definitivamente las inversiones del ejercicio seleccionado, sin recuperación ni archivado histórico. No hay limpieza automática al finalizar el año. La limpieza afecta exclusivamente el ejercicio seleccionado.
+El sistema permite limpiar manualmente la tabla del ejercicio seleccionado. Exportar y limpiar son acciones independientes. La limpieza está disponible aunque el ejercicio no tenga inversiones y solicita confirmación explícita; al confirmar, elimina definitivamente las inversiones del ejercicio seleccionado en una operación transaccional, sin recuperación ni archivado histórico. Es idempotente: repetirla no falla y el resultado sigue siendo un ejercicio vacío. El backend devuelve la cantidad eliminada; si no había inversiones, la interfaz informa que no había inversiones para eliminar. No hay limpieza automática al finalizar el año. La limpieza afecta exclusivamente el ejercicio seleccionado.
 
 #### Cobertura
 

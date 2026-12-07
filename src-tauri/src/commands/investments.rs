@@ -4,9 +4,10 @@ use tauri::State;
 use crate::AppState;
 use crate::application::error::AppError;
 use crate::application::investment_dtos::{
-    CreateInvestmentInputDto, InvestmentSummaryDto, MonthlySummaryDto, UpdateInvestmentInputDto,
-    parse_investment_id,
+    AnnualSummaryDto, CreateInvestmentInputDto, ExportAnnualSummaryResultDto, InvestmentSummaryDto,
+    MonthlySummaryDto, UpdateInvestmentInputDto, parse_investment_id,
 };
+use crate::application::investment_pdf::AnnualDocument;
 use crate::application::investment_queries;
 use crate::application::investment_repository::{InvestmentId, InvestmentRepository};
 use crate::application::investment_use_cases::{CreateInvestmentInput, UpdateInvestmentInput};
@@ -14,6 +15,7 @@ use crate::application::service_repository::ServiceRepository;
 use crate::domain::error::DomainError;
 use crate::infrastructure::database;
 use crate::infrastructure::investment_repository::SqliteInvestmentRepository;
+use crate::infrastructure::pdf_renderer;
 use crate::infrastructure::service_repository::SqliteServiceRepository;
 
 const INVESTMENT_REPOSITORY: SqliteInvestmentRepository = SqliteInvestmentRepository;
@@ -120,6 +122,27 @@ where
     MonthlySummaryDto::try_from(&summary).map_err(map_investment_error)
 }
 
+fn get_annual_summary_with<S, I>(
+    connection: &Connection,
+    service_repository: &S,
+    investment_repository: &I,
+    year: String,
+) -> Result<AnnualSummaryDto, AppError>
+where
+    S: ServiceRepository + ?Sized,
+    I: InvestmentRepository + ?Sized,
+{
+    let summary = investment_queries::get_annual_summary(
+        connection,
+        service_repository,
+        investment_repository,
+        year.as_str(),
+    )
+    .map_err(map_investment_error)?;
+
+    AnnualSummaryDto::try_from(&summary).map_err(map_investment_error)
+}
+
 #[tauri::command]
 pub fn create_investment(
     state: State<'_, AppState>,
@@ -177,6 +200,77 @@ pub fn get_monthly_summary(
         &INVESTMENT_REPOSITORY,
         month,
     )
+}
+
+#[tauri::command]
+pub fn get_annual_summary(
+    state: State<'_, AppState>,
+    year: String,
+) -> Result<AnnualSummaryDto, AppError> {
+    let connection = database::open(&state.database_path)?;
+    get_annual_summary_with(
+        &connection,
+        &SERVICE_REPOSITORY,
+        &INVESTMENT_REPOSITORY,
+        year,
+    )
+}
+#[tauri::command]
+pub fn clear_annual_investments(state: State<'_, AppState>, year: String) -> Result<u64, AppError> {
+    let connection = database::open(&state.database_path)?;
+    let deleted = investment_queries::clear_annual_investments(
+        &connection,
+        &INVESTMENT_REPOSITORY,
+        year.as_str(),
+    )
+    .map_err(map_investment_error)?;
+    Ok(deleted)
+}
+
+fn build_annual_export(connection: &Connection, year: &str) -> Result<(u16, Vec<u8>), AppError> {
+    let summary = investment_queries::get_annual_summary(
+        connection,
+        &SERVICE_REPOSITORY,
+        &INVESTMENT_REPOSITORY,
+        year,
+    )
+    .map_err(map_investment_error)?;
+    let pdf = pdf_renderer::render_annual_pdf(&AnnualDocument::from(&summary))
+        .map_err(map_investment_error)?;
+
+    Ok((summary.year().year(), pdf))
+}
+
+#[tauri::command]
+pub async fn export_annual_summary(
+    state: State<'_, AppState>,
+    year: String,
+) -> Result<ExportAnnualSummaryResultDto, AppError> {
+    let (year, pdf) = {
+        let connection = database::open(&state.database_path)?;
+        build_annual_export(&connection, year.as_str())?
+    };
+    let file = rfd::AsyncFileDialog::new()
+        .set_title("Exportar ejercicio anual")
+        .set_file_name(format!("cauciones-{year}.pdf"))
+        .add_filter("PDF", &["pdf"])
+        .save_file()
+        .await;
+
+    let Some(file) = file else {
+        return Ok(ExportAnnualSummaryResultDto::Cancelled);
+    };
+
+    file.write(&pdf).await.map_err(|error| {
+        AppError::new(
+            "persistence",
+            format!("No se pudo guardar el PDF exportado: {error}"),
+        )
+    })?;
+
+    Ok(ExportAnnualSummaryResultDto::Exported {
+        path: file.path().display().to_string(),
+    })
 }
 
 fn parse_id(value: &str) -> Result<InvestmentId, AppError> {
@@ -243,6 +337,24 @@ mod tests {
             _connection: &Connection,
             _month: Month,
         ) -> Result<Vec<InvestmentRecord>, DomainError> {
+            Err(Self::error())
+        }
+
+        fn list_by_year_range(
+            &self,
+            _connection: &Connection,
+            _start_month: Month,
+            _end_month: Month,
+        ) -> Result<Vec<InvestmentRecord>, DomainError> {
+            Err(Self::error())
+        }
+
+        fn delete_by_year_range(
+            &self,
+            _connection: &Connection,
+            _start_month: Month,
+            _end_month: Month,
+        ) -> Result<u64, DomainError> {
             Err(Self::error())
         }
     }
@@ -380,19 +492,18 @@ mod tests {
     }
 
     fn update_input(
-        month: &str,
         capital: &str,
         tna: &str,
         term_days: &str,
         taxes: &str,
     ) -> UpdateInvestmentInputDto {
-        UpdateInvestmentInputDto {
-            month: month.to_owned(),
-            capital: capital.to_owned(),
-            tna: tna.to_owned(),
-            term_days: term_days.to_owned(),
-            taxes: taxes.to_owned(),
-        }
+        serde_json::from_value(serde_json::json!({
+            "capital": capital,
+            "tna": tna,
+            "termDays": term_days,
+            "taxes": taxes
+        }))
+        .unwrap()
     }
 
     fn create_at(
@@ -441,6 +552,16 @@ mod tests {
             &SERVICE_REPOSITORY,
             &INVESTMENT_REPOSITORY,
             month.to_owned(),
+        )
+    }
+
+    fn annual_summary_at(path: &Path, year: &str) -> Result<AnnualSummaryDto, AppError> {
+        let connection = database::open(path)?;
+        get_annual_summary_with(
+            &connection,
+            &SERVICE_REPOSITORY,
+            &INVESTMENT_REPOSITORY,
+            year.to_owned(),
         )
     }
 
@@ -594,13 +715,13 @@ mod tests {
         let updated = update_at(
             &path,
             &created.record.id,
-            update_input("2026-04", "730,00", "100", "365", "65,00"),
+            update_input("730,00", "100", "365", "65,00"),
         )
         .unwrap();
 
         assert_eq!(updated.record.id, created.record.id);
         assert_eq!(updated.record.currency_code, "USD");
-        assert_eq!(updated.record.month, "2026-04");
+        assert_eq!(updated.record.month, "2026-03");
         assert_eq!(updated.record.capital.minor_units, "73000");
         assert_eq!(
             updated
@@ -706,23 +827,69 @@ mod tests {
     }
 
     #[test]
+    fn update_command_rechaza_payload_con_month_y_preserva_registro() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = database_path(&directory);
+        let _created = create_at(
+            &path,
+            create_input("2026-03", "ARS", "100,00", "25", "30", "0"),
+        )
+        .unwrap();
+
+        let error = serde_json::from_value::<UpdateInvestmentInputDto>(serde_json::json!({
+            "month": "2026-04",
+            "capital": "200,00",
+            "tna": "30",
+            "termDays": "30",
+            "taxes": "0"
+        }))
+        .unwrap_err()
+        .to_string();
+
+        assert!(error.contains("El mes de la inversión no puede modificarse."));
+
+        let loaded = list_unique_summary(&path);
+        assert_eq!(loaded.record.month, "2026-03");
+        assert_eq!(loaded.record.capital.minor_units, "10000");
+    }
+
+    #[test]
+    fn update_command_acepta_payload_sin_month_y_preserva_mes_original() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = database_path(&directory);
+        let created = create_at(
+            &path,
+            create_input("2026-03", "ARS", "100,00", "25", "30", "0"),
+        )
+        .unwrap();
+
+        let updated = update_at(
+            &path,
+            &created.record.id,
+            update_input("200,00", "30", "45", "10,00"),
+        )
+        .unwrap();
+
+        assert_eq!(updated.record.month, "2026-03");
+        assert_eq!(updated.record.capital.minor_units, "20000");
+        assert_eq!(updated.record.tna, "30,00");
+        assert_eq!(updated.record.term_days, 45);
+        assert_eq!(updated.record.taxes.minor_units, "1000");
+
+        let loaded = list_unique_summary(&path);
+        assert_eq!(loaded.record.month, "2026-03");
+        assert_eq!(loaded.record.capital.minor_units, "20000");
+    }
+    #[test]
     fn identificador_invalido_e_inexistente_devuelve_campo_id() {
         let directory = tempfile::tempdir().unwrap();
         let path = database_path(&directory);
         let valid_id = "00000000-0000-4000-8000-000000000001";
 
-        let malformed = update_at(
-            &path,
-            "no-uuid",
-            update_input("2026-03", "100,00", "25", "30", "0"),
-        )
-        .unwrap_err();
-        let missing = update_at(
-            &path,
-            valid_id,
-            update_input("2026-03", "100,00", "25", "30", "0"),
-        )
-        .unwrap_err();
+        let malformed =
+            update_at(&path, "no-uuid", update_input("100,00", "25", "30", "0")).unwrap_err();
+        let missing =
+            update_at(&path, valid_id, update_input("100,00", "25", "30", "0")).unwrap_err();
 
         assert_eq!(malformed.code, "validation");
         assert_eq!(malformed.field.as_deref(), Some("id"));
@@ -782,7 +949,7 @@ mod tests {
             &FailingServiceRepository,
             &INVESTMENT_REPOSITORY,
             id,
-            update_input("2026-04", "730,00", "100", "365", "65,00"),
+            update_input("730,00", "100", "365", "65,00"),
         )
         .unwrap_err();
 
@@ -821,7 +988,7 @@ mod tests {
                 &SERVICE_REPOSITORY,
                 &FailingInvestmentRepository,
                 id,
-                update_input("2026-03", "730,00", "100", "365", "65,00"),
+                update_input("730,00", "100", "365", "65,00"),
             )
             .unwrap_err(),
             list_investments_by_month_with(
@@ -1245,6 +1412,120 @@ mod tests {
         assert_eq!(summary.service_totals.ars.user_share.numerator_minor, "0");
         assert_eq!(summary.service_totals.usd.total_cost.minor_units, "0");
         assert_eq!(summary.service_totals.usd.user_share.numerator_minor, "0");
+    }
+
+    #[test]
+    fn resumen_anual_serializa_ano_doce_meses_y_todos_los_campos() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = database_path(&directory);
+        create_service_at(&path, "Principal", Currency::Ars, "100,00", 2);
+        create_at(
+            &path,
+            create_input("2026-03", "ARS", "365,00", "100", "365", "65,00"),
+        )
+        .unwrap();
+
+        let summary = annual_summary_at(&path, "2026").unwrap();
+        let serialized = serde_json::to_value(&summary).unwrap();
+
+        assert_eq!(serialized["year"], serde_json::json!("2026"));
+        assert_eq!(serialized["months"].as_array().unwrap().len(), 12);
+        assert_eq!(
+            serialized["months"][0]["month"],
+            serde_json::json!("2026-01")
+        );
+        assert!(
+            serialized["months"][0]["investments"]
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(
+            serialized["months"][2]["month"],
+            serde_json::json!("2026-03")
+        );
+        assert_eq!(
+            serialized["months"][2]["investments"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+        let investment = &serialized["months"][2]["investments"][0];
+        assert_eq!(investment["record"]["month"], serde_json::json!("2026-03"));
+        assert_eq!(
+            investment["record"]["currencyCode"],
+            serde_json::json!("ARS")
+        );
+        assert_eq!(
+            investment["record"]["capital"]["minorUnits"],
+            serde_json::json!("36500")
+        );
+        assert!(investment["derived"].get("monthlyExpenses").is_some());
+        assert!(serialized.get("serviceTotals").is_some());
+    }
+
+    #[test]
+    fn resumen_anual_propaga_error_de_formato_del_ano() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = database_path(&directory);
+
+        let error = annual_summary_at(&path, "26").unwrap_err();
+
+        assert_eq!(error.code, "validation");
+        assert_eq!(error.field.as_deref(), Some("year"));
+    }
+
+    #[test]
+    fn resumen_anual_propaga_error_del_repositorio_de_inversiones() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = database_path(&directory);
+        let connection = database::open(&path).unwrap();
+
+        let error = get_annual_summary_with(
+            &connection,
+            &SERVICE_REPOSITORY,
+            &FailingInvestmentRepository,
+            "2026".to_owned(),
+        )
+        .unwrap_err();
+
+        assert_eq!(error.code, "persistence");
+        assert!(error.field.is_none());
+    }
+
+    #[test]
+    fn exportar_repetidamente_no_modifica_los_datos() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = database_path(&directory);
+        create_service_at(&path, "Principal", Currency::Ars, "100,00", 3);
+        create_at(
+            &path,
+            create_input("2026-03", "ARS", "365,00", "100", "365", "65,00"),
+        )
+        .unwrap();
+        let before = annual_summary_at(&path, "2026").unwrap();
+
+        for _ in 0..2 {
+            let connection = database::open(&path).unwrap();
+            let changes = connection.total_changes();
+            let (year, pdf) = build_annual_export(&connection, "2026").unwrap();
+            assert_eq!(year, 2026);
+            assert!(pdf.starts_with(b"%PDF-"));
+            assert_eq!(connection.total_changes(), changes);
+        }
+
+        assert_eq!(annual_summary_at(&path, "2026").unwrap(), before);
+    }
+
+    #[test]
+    fn exportar_con_ano_invalido_devuelve_campo_year() {
+        let connection = database::open_in_memory().unwrap();
+
+        let error = build_annual_export(&connection, "26").unwrap_err();
+
+        assert_eq!(error.code, "validation");
+        assert_eq!(error.field.as_deref(), Some("year"));
     }
 
     #[test]

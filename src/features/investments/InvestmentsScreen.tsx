@@ -1,43 +1,95 @@
 import { useEffect, useState } from "react";
 
 import {
-  getMonthlySummary,
-  type MonthlySummaryDto,
+  clearAnnualInvestments,
+  exportAnnualSummary,
+  getAnnualSummary,
+  type AnnualSummaryDto,
+  type InvestmentSummaryDto,
 } from "../../shared/api";
 import { ServiceTotalsSummary } from "../services/ServiceTotalsSummary";
 import { InvestmentsTable } from "./InvestmentsTable";
+import { InvestmentFormModal } from "./InvestmentFormModal";
 
 export type InvestmentsScreenProps = {
-  month: string;
+  refreshToken?: number;
+  enabled?: boolean;
 };
 
 function errorMessage(reason: unknown, fallback: string): string {
   return reason instanceof Error ? reason.message : fallback;
 }
 
+function currentYear(): string {
+  return String(new Date().getFullYear());
+}
+
+function normalizeYear(value: string): string | null {
+  const trimmed = value.trim();
+  return /^\d{4}$/.test(trimmed) ? trimmed : null;
+}
+
+function buildYearOptions(selectedYear: string): string[] {
+  const current = Number.parseInt(currentYear(), 10);
+  const selected = Number.parseInt(selectedYear, 10);
+  const min = Math.min(current - 5, Number.isNaN(selected) ? current : selected);
+  const max = Math.max(current + 1, Number.isNaN(selected) ? current : selected);
+  const years: string[] = [];
+  for (let year = max; year >= min; year -= 1) {
+    years.push(String(year));
+  }
+  return years;
+}
+
 type RequestState = {
-  month: string;
-  summary: MonthlySummaryDto | null;
+  year: string;
+  refreshToken: number;
+  summary: AnnualSummaryDto | null;
   error: string | null;
   loading: boolean;
 };
 
-export function InvestmentsScreen({ month }: InvestmentsScreenProps) {
+type ModalState =
+  | { mode: "create"; month: string }
+  | { mode: "edit"; investment: InvestmentSummaryDto }
+  | null;
+
+export function InvestmentsScreen({
+  refreshToken = 0,
+  enabled = true,
+}: InvestmentsScreenProps) {
+  const [selectedYear, setSelectedYear] = useState(currentYear);
+  const [mutationToken, setMutationToken] = useState(0);
+  const [modal, setModal] = useState<ModalState>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportMessage, setExportMessage] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [clearing, setClearing] = useState(false);
+  const [clearMessage, setClearMessage] = useState<string | null>(null);
+  const [clearError, setClearError] = useState<string | null>(null);
   const [request, setRequest] = useState<RequestState>({
-    month,
+    year: selectedYear,
+    refreshToken,
     summary: null,
     error: null,
     loading: true,
   });
 
-  useEffect(() => {
-    let current = true;
+  const normalizedSelectedYear = normalizeYear(selectedYear);
+  const invalidYear = enabled && normalizedSelectedYear === null;
 
-    getMonthlySummary(month)
+  useEffect(() => {
+    if (!enabled || !normalizedSelectedYear) {
+      return;
+    }
+
+    let current = true;
+    getAnnualSummary(normalizedSelectedYear)
       .then((value) => {
         if (current) {
           setRequest({
-            month,
+            year: normalizedSelectedYear,
+            refreshToken,
             summary: value,
             error: null,
             loading: false,
@@ -47,9 +99,10 @@ export function InvestmentsScreen({ month }: InvestmentsScreenProps) {
       .catch((reason: unknown) => {
         if (current) {
           setRequest({
-            month,
+            year: normalizedSelectedYear,
+            refreshToken,
             summary: null,
-            error: errorMessage(reason, "No se pudo cargar el resumen mensual."),
+            error: errorMessage(reason, "No se pudo cargar el ejercicio anual."),
             loading: false,
           });
         }
@@ -58,29 +111,140 @@ export function InvestmentsScreen({ month }: InvestmentsScreenProps) {
     return () => {
       current = false;
     };
-  }, [month]);
+  }, [normalizedSelectedYear, refreshToken, enabled, mutationToken]);
 
-  const visibleRequest =
-    request.month === month
-      ? request
-      : {
-          month,
+  const visibleRequest = !enabled
+    ? {
+        year: selectedYear,
+        summary: null,
+        error: null,
+        loading: false,
+      }
+    : invalidYear
+      ? {
+          year: selectedYear,
           summary: null,
-          error: null,
-          loading: true,
-        };
+          error: "El año debe tener el formato YYYY.",
+          loading: false,
+        }
+      : request.year === selectedYear && request.refreshToken === refreshToken
+        ? request
+        : {
+            year: selectedYear,
+            summary: null,
+            error: null,
+            loading: true,
+          };
 
+  const yearOptions = buildYearOptions(selectedYear);
+
+  async function handleExport(): Promise<void> {
+    if (!normalizedSelectedYear || exporting || clearing) {
+      return;
+    }
+
+    setExporting(true);
+    setExportMessage(null);
+    setExportError(null);
+    setClearMessage(null);
+    setClearError(null);
+
+    try {
+      const result = await exportAnnualSummary(normalizedSelectedYear);
+      if (result.outcome === "cancelled") {
+        setExportMessage("Exportación cancelada.");
+      } else {
+        setExportMessage(`PDF exportado: ${result.path}`);
+      }
+    } catch (reason: unknown) {
+      setExportError(errorMessage(reason, "No se pudo exportar el ejercicio anual."));
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function handleClear(): Promise<void> {
+    if (!normalizedSelectedYear || clearing || exporting) {
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Se eliminarán definitivamente todas las inversiones del ejercicio ${normalizedSelectedYear}. Esta acción no se puede deshacer. ¿Querés continuar?`,
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    setClearing(true);
+    setClearMessage(null);
+    setClearError(null);
+    setExportMessage(null);
+    setExportError(null);
+
+    try {
+      const deleted = await clearAnnualInvestments(normalizedSelectedYear);
+      setClearMessage(
+        deleted === 0
+          ? `No había inversiones para eliminar en el ejercicio ${normalizedSelectedYear}.`
+          : `Se eliminaron ${deleted} inversiones del ejercicio ${normalizedSelectedYear}.`,
+      );
+      setMutationToken((value) => value + 1);
+    } catch (reason: unknown) {
+      setClearError(errorMessage(reason, "No se pudo limpiar el ejercicio anual."));
+    } finally {
+      setClearing(false);
+    }
+  }
   return (
     <section
       className="investments-screen"
       aria-labelledby="investments-title"
       aria-busy={visibleRequest.loading}
     >
-      <h2 id="investments-title">Inversiones</h2>
+      <div className="investments-screen__header">
+        <div className="investments-screen__title-block"><p className="home-screen__eyebrow">Ejercicio anual</p><h2 id="investments-title">Cauciones bursátiles</h2></div>
+        <label className="investments-screen__year">
+          <span>Ejercicio</span>
+          <select
+            aria-label="Ejercicio"
+            value={selectedYear}
+            onChange={(event) => setSelectedYear(event.target.value)}
+          >
+            {yearOptions.map((year) => (
+              <option key={year} value={year}>
+                {year}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="investments-screen__actions" aria-label="Acciones del ejercicio">
+          <button
+            type="button"
+            className="button button--secondary"
+            onClick={() => void handleExport()}
+            disabled={exporting || clearing || visibleRequest.loading || Boolean(visibleRequest.error) || invalidYear}
+          >
+            {exporting ? "Exportando..." : "Exportar PDF"}
+          </button>
+          <button
+            type="button"
+            className="button button--secondary"
+            onClick={() => void handleClear()}
+            disabled={clearing || exporting || visibleRequest.loading || Boolean(visibleRequest.error) || invalidYear}
+          >
+            {clearing ? "Limpiando..." : "Limpiar ejercicio"}
+          </button>
+        </div>
+      </div>
+
+      {exportMessage ? <p role="status">{exportMessage}</p> : null}
+      {exportError ? <p role="alert">{exportError}</p> : null}
+      {clearMessage ? <p role="status">{clearMessage}</p> : null}
+      {clearError ? <p role="alert">{clearError}</p> : null}
 
       {visibleRequest.error ? (
         <p role="alert">
-          No se pudo cargar el resumen mensual: {visibleRequest.error}
+          No se pudo cargar el ejercicio anual: {visibleRequest.error}
         </p>
       ) : null}
 
@@ -93,9 +257,33 @@ export function InvestmentsScreen({ month }: InvestmentsScreenProps) {
 
       {!visibleRequest.error ? (
         <InvestmentsTable
-          investments={visibleRequest.summary?.investments ?? []}
+          months={visibleRequest.summary?.months ?? []}
           loading={visibleRequest.loading}
           error={null}
+          onAdd={(month) => setModal({ mode: "create", month })}
+          onEdit={(investment) => setModal({ mode: "edit", investment })}
+        />
+      ) : null}
+
+      {modal?.mode === "create" ? (
+        <InvestmentFormModal
+          fixedMonth={modal.month}
+          onClose={() => setModal(null)}
+          onSaved={() => {
+            setModal(null);
+            setMutationToken((token) => token + 1);
+          }}
+        />
+      ) : null}
+
+      {modal?.mode === "edit" ? (
+        <InvestmentFormModal
+          initialInvestment={modal.investment.record}
+          onClose={() => setModal(null)}
+          onSaved={() => {
+            setModal(null);
+            setMutationToken((token) => token + 1);
+          }}
         />
       ) : null}
     </section>

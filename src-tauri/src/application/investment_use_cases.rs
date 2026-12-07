@@ -32,7 +32,6 @@ impl Default for CreateInvestmentInput {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UpdateInvestmentInput {
-    pub month: String,
     pub capital: String,
     pub tna: String,
     pub term_days: String,
@@ -55,7 +54,7 @@ pub fn prepare_update_investment(
     input: UpdateInvestmentInput,
 ) -> Result<Investment, DomainError> {
     Investment::new_with_currency(
-        input.month.as_str(),
+        current.investment().month().code().as_str(),
         input.capital.as_str(),
         current.investment().currency(),
         input.tna.as_str(),
@@ -133,14 +132,12 @@ mod tests {
     }
 
     fn update_input(
-        month: &str,
         capital: &str,
         tna: &str,
         term_days: &str,
         taxes: &str,
     ) -> UpdateInvestmentInput {
         UpdateInvestmentInput {
-            month: month.to_owned(),
             capital: capital.to_owned(),
             tna: tna.to_owned(),
             term_days: term_days.to_owned(),
@@ -340,7 +337,7 @@ mod tests {
             &connection,
             &REPOSITORY,
             created.id(),
-            update_input("2026-04", "2000.50", "40,25", "45", "10.25"),
+            update_input("2000.50", "40,25", "45", "10.25"),
         )
         .unwrap();
         let investment = updated.investment();
@@ -349,7 +346,7 @@ mod tests {
         assert_eq!(updated.created_at(), created.created_at());
         assert!(updated.updated_at() > created.updated_at());
         assert_eq!(investment.currency(), Currency::Usd);
-        assert_eq!(investment.month().code(), "2026-04");
+        assert_eq!(investment.month().code(), "2026-03");
         assert_eq!(investment.capital().minor_units(), 200_050);
         assert_eq!(investment.tna_basis_points(), 4025);
         assert_eq!(investment.term_days(), 45);
@@ -371,7 +368,7 @@ mod tests {
             &connection,
             &REPOSITORY,
             created.id(),
-            update_input("2026-04", "-1,00", "40", "45", "600,00"),
+            update_input("-1,00", "40", "45", "600,00"),
         )
         .unwrap_err();
 
@@ -397,7 +394,7 @@ mod tests {
             &connection,
             &REPOSITORY,
             unknown_id(),
-            update_input("2026-03", "100,00", "25", "30", "0"),
+            update_input("100,00", "25", "30", "0"),
         )
         .unwrap_err();
 

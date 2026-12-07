@@ -284,6 +284,24 @@ mod tests {
         ) -> Result<Vec<InvestmentRecord>, DomainError> {
             Err(Self::error())
         }
+
+        fn list_by_year_range(
+            &self,
+            _connection: &Connection,
+            _start_month: Month,
+            _end_month: Month,
+        ) -> Result<Vec<InvestmentRecord>, DomainError> {
+            Err(Self::error())
+        }
+
+        fn delete_by_year_range(
+            &self,
+            _connection: &Connection,
+            _start_month: Month,
+            _end_month: Month,
+        ) -> Result<u64, DomainError> {
+            Err(Self::error())
+        }
     }
 
     #[test]
