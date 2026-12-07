@@ -3,11 +3,17 @@ import type { FormEvent, KeyboardEvent } from "react";
 
 import {
   createInvestment,
+  type CreateInvestmentInputDto,
   type CurrencyCode,
+  type InvestmentPreviewDto,
   type InvestmentRecordDto,
+  previewInvestment,
   updateInvestment,
 } from "../../shared/api";
 import { toCommandError } from "../../shared/commands";
+import { trapFocus } from "../../shared/trapFocus";
+import { FeeRatesModal } from "./FeeRatesModal";
+import { InvestmentPreview } from "./InvestmentPreview";
 
 const FIELD_NAMES = [
   "month",
@@ -34,14 +40,13 @@ type FormValues = {
   capital: string;
   tna: string;
   termDays: string;
+  adjusted: boolean;
   taxes: string;
 };
 
 const MONTH_PATTERN = /^\d{4}-\d{2}$/;
 const DECIMAL_PATTERN = /^-?\d+(?:[.,]\d{1,2})?$/;
 const TERM_PATTERN = /^\d+$/;
-const FOCUSABLE_SELECTOR =
-  'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
 function isFieldName(value: string): value is FieldName {
   return (FIELD_NAMES as readonly string[]).includes(value);
@@ -100,15 +105,30 @@ function validate(values: FormValues): FieldErrors {
     errors.termDays = "El plazo debe ser un entero no negativo.";
   }
 
+  if (!values.adjusted) {
+    return errors;
+  }
+
   if (!taxes) {
-    errors.taxes = "Los impuestos son obligatorios.";
+    errors.taxes = "El costo real es obligatorio.";
   } else if (!DECIMAL_PATTERN.test(taxes)) {
-    errors.taxes = "Ingresá impuestos válidos con hasta dos decimales.";
+    errors.taxes = "Ingresá un costo válido con hasta dos decimales.";
   } else if (taxes.startsWith("-")) {
-    errors.taxes = "Los impuestos no pueden ser negativos.";
+    errors.taxes = "El costo real no puede ser negativo.";
   }
 
   return errors;
+}
+
+function toInput(values: FormValues): CreateInvestmentInputDto {
+  return {
+    month: values.month.trim(),
+    currencyCode: values.currencyCode,
+    capital: values.capital.trim(),
+    tna: values.tna.trim(),
+    termDays: values.termDays.trim(),
+    taxes: values.adjusted ? values.taxes.trim() : null,
+  };
 }
 
 export function InvestmentFormModal({
@@ -131,13 +151,21 @@ export function InvestmentFormModal({
       : "0",
     tna: initialInvestment?.tna ?? "0",
     termDays: initialInvestment ? String(initialInvestment.termDays) : "0",
-    taxes: initialInvestment
+    adjusted: Boolean(initialInvestment?.taxes),
+    taxes: initialInvestment?.taxes
       ? majorDecimalFromMinorUnits(initialInvestment.taxes.minorUnits)
-      : "0",
+      : "",
   }));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [ratesOpen, setRatesOpen] = useState(false);
+  const [ratesToken, setRatesToken] = useState(0);
+  const [preview, setPreview] = useState<InvestmentPreviewDto | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+
+  const investmentId = initialInvestment?.id ?? null;
+  const canPreview = Object.keys(validate(values)).length === 0;
 
   const titleId = `${generatedId}-title`;
   const monthId = `${generatedId}-month`;
@@ -167,6 +195,41 @@ export function InvestmentFormModal({
     };
   }, []);
 
+  useEffect(() => {
+    if (Object.keys(validate(values)).length > 0) {
+      return;
+    }
+
+    let current = true;
+    previewInvestment(investmentId, toInput(values))
+      .then((value) => {
+        if (current) {
+          setPreview(value);
+          setPreviewError(null);
+        }
+      })
+      .catch((reason: unknown) => {
+        if (current) {
+          setPreview(null);
+          setPreviewError(toCommandError(reason).message);
+        }
+      });
+
+    return () => {
+      current = false;
+    };
+  }, [values, investmentId, ratesToken]);
+
+  function toggleAdjusted(adjusted: boolean) {
+    updateValue("adjusted", adjusted);
+    updateValue(
+      "taxes",
+      adjusted && canPreview && preview
+        ? majorDecimalFromMinorUnits(preview.costs.roundedMinor)
+        : "",
+    );
+  }
+
   function updateValue<K extends keyof FormValues>(field: K, value: FormValues[K]) {
     setValues((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
@@ -183,29 +246,7 @@ export function InvestmentFormModal({
       return;
     }
 
-    if (event.key !== "Tab") {
-      return;
-    }
-
-    const focusable = Array.from(
-      dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? [],
-    );
-
-    if (focusable.length === 0) {
-      return;
-    }
-
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    const active = document.activeElement;
-
-    if (event.shiftKey && active === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && active === last) {
-      event.preventDefault();
-      first.focus();
-    }
+    trapFocus(event, dialogRef.current);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -223,11 +264,7 @@ export function InvestmentFormModal({
       return;
     }
 
-    const month = values.month.trim();
-    const capital = values.capital.trim();
-    const tna = values.tna.trim();
-    const termDays = values.termDays.trim();
-    const taxes = values.taxes.trim();
+    const input = toInput(values);
 
     submittingRef.current = true;
     setSubmitting(true);
@@ -236,6 +273,7 @@ export function InvestmentFormModal({
 
     try {
       if (initialInvestment) {
+        const { capital, tna, termDays, taxes } = input;
         await updateInvestment(initialInvestment.id, {
           capital,
           tna,
@@ -243,14 +281,7 @@ export function InvestmentFormModal({
           taxes,
         });
       } else {
-        await createInvestment({
-          month,
-          currencyCode: values.currencyCode,
-          capital,
-          tna,
-          termDays,
-          taxes,
-        });
+        await createInvestment(input);
       }
 
       setSubmitting(false);
@@ -273,6 +304,7 @@ export function InvestmentFormModal({
   }
 
   return (
+    <>
     <div className="modal-backdrop">
       <div
         className="service-modal"
@@ -396,26 +428,53 @@ export function InvestmentFormModal({
             ) : null}
           </div>
 
-          <div className="field">
-            <label htmlFor={taxesId}>Impuestos</label>
+          <label className="field-check">
             <input
-              id={taxesId}
-              type="text"
-              inputMode="decimal"
-              value={values.taxes}
-              onChange={(event) => updateValue("taxes", event.target.value)}
-              aria-invalid={Boolean(errors.taxes)}
-              aria-describedby={errors.taxes ? taxesErrorId : undefined}
+              type="checkbox"
+              checked={values.adjusted}
+              onChange={(event) => toggleAdjusted(event.target.checked)}
               disabled={submitting}
             />
-            {errors.taxes ? (
-              <p className="field__error" id={taxesErrorId} role="alert">
-                {errors.taxes}
-              </p>
-            ) : null}
-          </div>
+            Cargar el costo real a mano
+          </label>
+
+          {values.adjusted ? (
+            <div className="field">
+              <label htmlFor={taxesId}>Costo real</label>
+              <input
+                id={taxesId}
+                type="text"
+                inputMode="decimal"
+                value={values.taxes}
+                onChange={(event) => updateValue("taxes", event.target.value)}
+                aria-invalid={Boolean(errors.taxes)}
+                aria-describedby={errors.taxes ? taxesErrorId : undefined}
+                disabled={submitting}
+              />
+              {errors.taxes ? (
+                <p className="field__error" id={taxesErrorId} role="alert">
+                  {errors.taxes}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          {canPreview && preview ? <InvestmentPreview preview={preview} /> : null}
+          {canPreview && previewError ? (
+            <p className="field__hint">No se pudo calcular el desglose: {previewError}</p>
+          ) : null}
 
           <div className="service-form__actions">
+            {!initialInvestment ? (
+              <button
+                type="button"
+                className="button button--secondary"
+                onClick={() => setRatesOpen(true)}
+                disabled={submitting}
+              >
+                Tarifas
+              </button>
+            ) : null}
             <button
               type="button"
               className="button button--secondary"
@@ -435,5 +494,16 @@ export function InvestmentFormModal({
         </form>
       </div>
     </div>
+    {ratesOpen ? (
+      <FeeRatesModal
+        initialCurrency={values.currencyCode}
+        onClose={() => setRatesOpen(false)}
+        onSaved={() => {
+          setRatesOpen(false);
+          setRatesToken((token) => token + 1);
+        }}
+      />
+    ) : null}
+    </>
   );
 }

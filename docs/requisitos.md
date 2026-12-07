@@ -91,7 +91,7 @@ La consulta anual devuelve los doce meses agrupados, incluidos los meses vacíos
 - Capital invertido.
 - TNA.
 - Plazo en días.
-- Impuestos.
+- Impuestos (total de costos, calculado o cargado a mano).
 - Rendimiento bruto (calculado).
 - Gastos del mes.
 - Rendimiento neto (calculado).
@@ -100,18 +100,22 @@ La consulta anual devuelve los doce meses agrupados, incluidos los meses vacíos
 #### Ingreso de datos
 
 - Los campos de entrada comienzan en cero.
-- El usuario ingresa manualmente el capital y los parámetros de la inversión, incluyendo TNA, plazo e impuestos.
-- No se precargan tasas, plazos ni porcentajes impositivos como valores reales.
+- El usuario ingresa capital, TNA y plazo; los costos se calculan con las tarifas guardadas (D-042).
+- Puede cargar a mano el costo real de una caución, que queda marcada como `(ajustada)`.
+- No se precargan tasas ni plazos.
 - La moneda se selecciona explícitamente; no se convierte automáticamente entre ARS y USD.
 - El alta se inicia desde la fila del mes correspondiente; el mes queda fijo al período de esa fila y no se ingresa manualmente.
 - En edición, el mes/período no es modificable. La restricción aplica en UI, contrato, backend, dominio y persistencia.
 - Los resultados calculados no se editan directamente: se modifican los datos de origen.
 
-#### Cálculo provisional
+#### Costos y tarifas
 
-La fórmula financiera definitiva, la convención de días y el tratamiento impositivo quedan fuera de esta etapa de definición. El usuario aprobó PV-01 a PV-03 para una implementación provisional, identificada como tal y reemplazable; esas fórmulas no sustituyen a la ruta definitiva, que sigue pendiente de las decisiones correspondientes.
+La fórmula, las tarifas iniciales y el caso de referencia están en D-042.
 
-Los resultados provisionales sirven para comprobar la interfaz y el flujo de datos; no deben presentarse como cálculos financieros exactos.
+- Antes de guardar, el formulario muestra interés bruto, comisión, derechos, IVA de cada uno, total de costos, interés neto, total a recibir y TNA neta.
+- El botón `Tarifas`, en la pantalla de Cauciones y en el formulario de alta, permite editar comisión, derechos e IVA por moneda. Al guardarlas desde el formulario, el desglose se recalcula.
+- Las tarifas nuevas rigen solo para las cauciones siguientes; cada caución conserva las suyas.
+- Las tarifas de USD se muestran como sin verificar hasta que el usuario las guarde.
 
 #### Exportación PDF
 
@@ -131,7 +135,7 @@ Comparar el rendimiento neto mostrado con los gastos del mes aplicando D-031. La
 - Si solo hay gastos en la moneda de la inversión y el rendimiento alcanza o supera los gastos: `Cubierto`.
 - Si no alcanza: `Déficit de: [importe faltante]`, con código de moneda e importe presentado según D-028.
 
-La cobertura de la primera versión se muestra con PV-03 mientras la ruta definitiva permanece pendiente. Debe quedar aislada para poder sustituirse por la fórmula definitiva.
+La cobertura usa el rendimiento neto calculado según D-042.
 
 ### RF-03 — Relación entre servicios e inversiones
 
@@ -148,13 +152,13 @@ El sistema debe permitir consultar un mes mediante su identificador `YYYY-MM` y 
 - el mes solicitado, validado con las reglas existentes;
 - los totales de servicios activos y el gasto personal, separados por ARS y USD, calculados con fracciones exactas, presentados según D-028 y excluyendo servicios congelados;
 - todas las inversiones registradas en ese mes, individualmente, sin agregarlas ni imponer unicidad por fila mensual; la tabla anual permite múltiples inversiones por mes;
-- para cada inversión, sus datos originales, moneda, capital, TNA, plazo, impuestos, gastos del mes, rendimiento bruto, rendimiento neto, cobertura y los estados y motivos de cada cálculo.
+- para cada inversión, sus datos originales, moneda, capital, TNA, plazo, impuestos, gastos del mes, rendimiento bruto, rendimiento neto, costos y cobertura.
 
 Los totales de servicios se obtienen una sola vez por consulta y se reutilizan para derivar todas las inversiones. No se suman importes de monedas distintas, no se realizan conversiones, no se redondean las fracciones usadas en los cálculos y no se persisten resultados derivados.
 
 El resumen utiliza los servicios activos actuales. No constituye una fotografía histórica de los servicios que estaban activos durante el mes consultado; esta limitación debe entenderse así cada vez que se consulte o interprete el resumen. No se implementa historial financiero ni almacenamiento de instantáneas.
 
-La consulta debe funcionar incluso cuando no existan inversiones o servicios activos. La ruta definitiva de los cálculos permanece no disponible mientras no exista una fórmula aprobada, y PV-01, PV-02 y PV-03 continúan identificándose como provisionales.
+La consulta debe funcionar incluso cuando no existan inversiones o servicios activos.
 
 ### RF-04 — Apertura de OpenCode
 
@@ -196,7 +200,7 @@ La posibilidad de que OpenCode consulte o modifique servicios e inversiones medi
 
 - Conversión entre monedas y cotizaciones.
 - Historial de precios, tasas, inversiones y resultados por períodos.
-- Fórmula financiera definitiva de cauciones y parametrización fiscal completa.
+- Impuesto a las Ganancias en cauciones.
 - Sincronización en la nube.
 - Conexión automática con bancos o plataformas financieras.
 - Importación automática de movimientos bancarios.
@@ -214,7 +218,7 @@ Aunque no se implementan ahora, el diseño debe evitar bloquear:
 1. Conversión entre ARS y USD, cotizaciones y visualización de monedas adicionales.
 2. Renovación anual y prorrateo de servicios anuales.
 3. Historial de cambios para que actualizar un precio o parámetro no altere la información de períodos anteriores.
-4. Fórmula definitiva de rendimiento, impuestos y convención de días para cauciones.
+4. Impuesto a las Ganancias y conexión con IOL para cauciones.
 5. Operaciones controladas para que OpenCode consulte y modifique datos de la aplicación.
 6. Incorporación de otros tipos de gastos.
 7. Módulo Dividir gastos (dominio, persistencia, cálculos, comandos e interfaz funcional), con reglas de reparto/liquidación por definir.
@@ -225,7 +229,6 @@ Aunque no se implementan ahora, el diseño debe evitar bloquear:
 ## 7. Cuestiones para definir durante futuras iteraciones
 
 - Fórmula de rendimiento de cauciones, base anual y convención de días.
-- Regla de cálculo y aplicación de impuestos.
 - Precisión y redondeo de los resultados: definido en D-028.
 - Política de confirmación y registro de modificaciones solicitadas por OpenCode.
 - Estrategia de copias de seguridad y recuperación de SQLite.

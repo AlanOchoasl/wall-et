@@ -14,7 +14,8 @@ pub struct CreateInvestmentInput {
     pub capital: String,
     pub tna: String,
     pub term_days: String,
-    pub taxes: String,
+    /// Costo real cargado a mano; ausente, se calcula con las tarifas (D-042).
+    pub taxes: Option<String>,
 }
 
 impl Default for CreateInvestmentInput {
@@ -25,7 +26,7 @@ impl Default for CreateInvestmentInput {
             capital: "0".to_owned(),
             tna: "0".to_owned(),
             term_days: "0".to_owned(),
-            taxes: "0".to_owned(),
+            taxes: None,
         }
     }
 }
@@ -35,31 +36,57 @@ pub struct UpdateInvestmentInput {
     pub capital: String,
     pub tna: String,
     pub term_days: String,
-    pub taxes: String,
+    /// Costo real cargado a mano; ausente, se calcula con las tarifas (D-042).
+    pub taxes: Option<String>,
 }
 
-pub fn prepare_create_investment(input: CreateInvestmentInput) -> Result<Investment, DomainError> {
-    Investment::new_with_currency(
+pub fn prepare_create_investment<R>(
+    connection: &Connection,
+    repository: &R,
+    input: CreateInvestmentInput,
+) -> Result<Investment, DomainError>
+where
+    R: InvestmentRepository + ?Sized,
+{
+    let current = repository.fee_rates(connection, input.currency)?;
+
+    Investment::parse(
         input.month.as_str(),
         input.capital.as_str(),
         input.currency,
         input.tna.as_str(),
         input.term_days.as_str(),
-        input.taxes.as_str(),
+        input.taxes.as_deref(),
+        Some(current.rates),
     )
 }
 
-pub fn prepare_update_investment(
-    current: InvestmentRecord,
+/// Conserva las tarifas propias de la caución; solo toma las vigentes si no
+/// tenía ninguna y pasa a costo calculado.
+pub fn prepare_update_investment<R>(
+    connection: &Connection,
+    repository: &R,
+    current: &Investment,
     input: UpdateInvestmentInput,
-) -> Result<Investment, DomainError> {
-    Investment::new_with_currency(
-        current.investment().month().code().as_str(),
+) -> Result<Investment, DomainError>
+where
+    R: InvestmentRepository + ?Sized,
+{
+    let rates = match current.costs().rates() {
+        None if input.taxes.is_none() => {
+            Some(repository.fee_rates(connection, current.currency())?.rates)
+        }
+        rates => rates,
+    };
+
+    Investment::parse(
+        current.month().code().as_str(),
         input.capital.as_str(),
-        current.investment().currency(),
+        current.currency(),
         input.tna.as_str(),
         input.term_days.as_str(),
-        input.taxes.as_str(),
+        input.taxes.as_deref(),
+        rates,
     )
 }
 
@@ -71,7 +98,7 @@ pub fn create_investment<R>(
 where
     R: InvestmentRepository + ?Sized,
 {
-    let investment = prepare_create_investment(input)?;
+    let investment = prepare_create_investment(connection, repository, input)?;
     repository.insert(connection, &investment)
 }
 
@@ -85,7 +112,8 @@ where
     R: InvestmentRepository + ?Sized,
 {
     let current = repository.get(connection, id)?;
-    let replacement = prepare_update_investment(current, input)?;
+    let replacement =
+        prepare_update_investment(connection, repository, current.investment(), input)?;
     repository.update(connection, id, &replacement)
 }
 
@@ -110,7 +138,7 @@ mod tests {
             capital: capital.to_owned(),
             tna: tna.to_owned(),
             term_days: term_days.to_owned(),
-            taxes: taxes.to_owned(),
+            taxes: Some(taxes.to_owned()),
         }
     }
 
@@ -127,7 +155,7 @@ mod tests {
             capital: capital.to_owned(),
             tna: tna.to_owned(),
             term_days: term_days.to_owned(),
-            taxes: taxes.to_owned(),
+            taxes: Some(taxes.to_owned()),
         }
     }
 
@@ -141,7 +169,7 @@ mod tests {
             capital: capital.to_owned(),
             tna: tna.to_owned(),
             term_days: term_days.to_owned(),
-            taxes: taxes.to_owned(),
+            taxes: Some(taxes.to_owned()),
         }
     }
 
@@ -193,7 +221,10 @@ mod tests {
         assert_eq!(investment.capital().minor_units(), 100_000_000);
         assert_eq!(investment.tna_basis_points(), 3000);
         assert_eq!(investment.term_days(), 30);
-        assert_eq!(investment.taxes().minor_units(), 50_000);
+        assert_eq!(
+            investment.costs().manual_amount().unwrap().minor_units(),
+            50_000
+        );
     }
 
     #[test]
@@ -210,7 +241,7 @@ mod tests {
 
         assert_eq!(investment.currency(), Currency::Usd);
         assert_eq!(investment.capital().minor_units(), 100_000);
-        assert_eq!(investment.taxes().minor_units(), 0);
+        assert_eq!(investment.costs().manual_amount().unwrap().minor_units(), 0);
     }
 
     #[test]
@@ -221,7 +252,7 @@ mod tests {
         assert_eq!(defaults.capital, "0");
         assert_eq!(defaults.tna, "0");
         assert_eq!(defaults.term_days, "0");
-        assert_eq!(defaults.taxes, "0");
+        assert_eq!(defaults.taxes, None);
 
         let connection = database::open_in_memory().unwrap();
         let input = CreateInvestmentInput {
@@ -236,7 +267,7 @@ mod tests {
         assert_eq!(investment.capital().minor_units(), 0);
         assert_eq!(investment.tna_basis_points(), 0);
         assert_eq!(investment.term_days(), 0);
-        assert_eq!(investment.taxes().minor_units(), 0);
+        assert!(investment.costs().manual_amount().is_none());
     }
 
     #[test]
@@ -350,7 +381,10 @@ mod tests {
         assert_eq!(investment.capital().minor_units(), 200_050);
         assert_eq!(investment.tna_basis_points(), 4025);
         assert_eq!(investment.term_days(), 45);
-        assert_eq!(investment.taxes().minor_units(), 1_025);
+        assert_eq!(
+            investment.costs().manual_amount().unwrap().minor_units(),
+            1_025
+        );
     }
 
     #[test]
@@ -380,7 +414,15 @@ mod tests {
         assert_eq!(loaded.investment().capital().minor_units(), 100_000_000);
         assert_eq!(loaded.investment().tna_basis_points(), 3000);
         assert_eq!(loaded.investment().term_days(), 30);
-        assert_eq!(loaded.investment().taxes().minor_units(), 50_000);
+        assert_eq!(
+            loaded
+                .investment()
+                .costs()
+                .manual_amount()
+                .unwrap()
+                .minor_units(),
+            50_000
+        );
         assert_eq!(loaded.created_at(), created.created_at());
         assert_eq!(loaded.updated_at(), created.updated_at());
     }

@@ -8,26 +8,28 @@ use crate::application::investment_use_cases::{
 };
 use crate::application::monthly_expenses::get_service_totals;
 use crate::application::service_repository::ServiceRepository;
-use crate::domain::calculations::definitive::DefinitiveCalculator;
-use crate::domain::calculations::provisional::ProvisionalCalculator;
-use crate::domain::calculations::{Coverage, FinancialCalculator, FinancialResult};
+use crate::domain::calculations::{self, Coverage, InvestmentResult};
 use crate::domain::error::DomainError;
 use crate::domain::investment::{ExerciseYear, Investment, Month};
 use crate::domain::money::ExactMoney;
 use crate::domain::service_totals::ServiceTotals;
 
 #[derive(Debug, Clone)]
-pub struct FinancialResults<T> {
-    pub definitive: FinancialResult<T>,
-    pub provisional: FinancialResult<T>,
-}
-
-#[derive(Debug, Clone)]
 pub struct InvestmentDerived {
     pub monthly_expenses: ExactMoney,
-    pub gross_yield: FinancialResults<ExactMoney>,
-    pub net_yield: FinancialResults<ExactMoney>,
-    pub coverage: FinancialResults<Coverage>,
+    pub gross_yield: ExactMoney,
+    pub costs: ExactMoney,
+    pub net_yield: ExactMoney,
+    pub coverage: Coverage,
+}
+
+/// Desglose de una caución antes de guardarla (D-042).
+#[derive(Debug, Clone)]
+pub struct InvestmentPreview {
+    pub investment: Investment,
+    pub result: InvestmentResult,
+    pub total_received: ExactMoney,
+    pub net_tna_basis_points: Option<i128>,
 }
 
 #[derive(Debug, Clone)]
@@ -104,7 +106,8 @@ where
     S: ServiceRepository + ?Sized,
     I: InvestmentRepository + ?Sized,
 {
-    let investment = investment_use_cases::prepare_create_investment(input)?;
+    let investment =
+        investment_use_cases::prepare_create_investment(connection, investment_repository, input)?;
     let derived = derive_details(connection, service_repository, &investment)?;
     let record = investment_repository.insert(connection, &investment)?;
 
@@ -123,11 +126,54 @@ where
     I: InvestmentRepository + ?Sized,
 {
     let current = investment_repository.get(connection, id)?;
-    let investment = investment_use_cases::prepare_update_investment(current, input)?;
+    let investment = investment_use_cases::prepare_update_investment(
+        connection,
+        investment_repository,
+        current.investment(),
+        input,
+    )?;
     let derived = derive_details(connection, service_repository, &investment)?;
     let record = investment_repository.update(connection, id, &investment)?;
 
     Ok(InvestmentDetails { record, derived })
+}
+
+/// Calcula sin guardar. Con `id`, usa el mes, la moneda y las tarifas de esa caución.
+pub fn preview_investment<I>(
+    connection: &Connection,
+    investment_repository: &I,
+    id: Option<InvestmentId>,
+    input: CreateInvestmentInput,
+) -> Result<InvestmentPreview, DomainError>
+where
+    I: InvestmentRepository + ?Sized,
+{
+    let investment = match id {
+        Some(id) => investment_use_cases::prepare_update_investment(
+            connection,
+            investment_repository,
+            investment_repository.get(connection, id)?.investment(),
+            UpdateInvestmentInput {
+                capital: input.capital,
+                tna: input.tna,
+                term_days: input.term_days,
+                taxes: input.taxes,
+            },
+        )?,
+        None => investment_use_cases::prepare_create_investment(
+            connection,
+            investment_repository,
+            input,
+        )?,
+    };
+    let result = calculations::calculate(&investment)?;
+
+    Ok(InvestmentPreview {
+        total_received: calculations::total_received(&investment, &result.net_yield)?,
+        net_tna_basis_points: calculations::net_tna_basis_points(&investment, &result.net_yield)?,
+        investment,
+        result,
+    })
 }
 
 pub fn list_investment_details_by_month<S, I>(
@@ -268,31 +314,15 @@ fn derive_details_with_totals(
 ) -> Result<InvestmentDerived, DomainError> {
     let monthly_expenses = service_totals.user_share(investment.currency()).clone();
 
-    let gross_yield = FinancialResults {
-        definitive: DefinitiveCalculator.gross_yield(investment)?,
-        provisional: ProvisionalCalculator.gross_yield(investment)?,
-    };
-    let net_yield = FinancialResults {
-        definitive: DefinitiveCalculator.net_yield(investment)?,
-        provisional: ProvisionalCalculator.net_yield(investment)?,
-    };
-    let coverage = FinancialResults {
-        definitive: DefinitiveCalculator.coverage(
-            investment.currency(),
-            &net_yield.definitive,
-            service_totals,
-        )?,
-        provisional: ProvisionalCalculator.coverage(
-            investment.currency(),
-            &net_yield.provisional,
-            service_totals,
-        )?,
-    };
+    let result = calculations::calculate(investment)?;
+    let coverage =
+        calculations::coverage(investment.currency(), &result.net_yield, service_totals)?;
 
     Ok(InvestmentDerived {
         monthly_expenses,
-        gross_yield,
-        net_yield,
+        gross_yield: result.gross_yield,
+        costs: result.costs,
+        net_yield: result.net_yield,
         coverage,
     })
 }
@@ -526,29 +556,12 @@ mod tests {
             from_annual.derived.monthly_expenses.numerator_minor(),
             expected.monthly_expenses.numerator_minor()
         );
-        assert_eq!(
-            from_annual.derived.gross_yield.definitive.status(),
-            expected.gross_yield.definitive.status()
-        );
-        assert_eq!(
-            from_annual.derived.gross_yield.provisional.status(),
-            expected.gross_yield.provisional.status()
-        );
-        assert_eq!(
-            from_annual.derived.net_yield.definitive.status(),
-            expected.net_yield.definitive.status()
-        );
-        assert_eq!(
-            from_annual.derived.net_yield.provisional.status(),
-            expected.net_yield.provisional.status()
-        );
-        assert_eq!(
-            from_annual.derived.coverage.definitive.status(),
-            expected.coverage.definitive.status()
-        );
-        assert_eq!(
-            from_annual.derived.coverage.provisional.status(),
-            expected.coverage.provisional.status()
+        assert!(
+            from_annual
+                .derived
+                .net_yield
+                .eq_exact(&expected.net_yield)
+                .unwrap()
         );
         assert_eq!(
             from_annual.derived.monthly_expenses.currency(),

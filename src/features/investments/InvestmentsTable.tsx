@@ -2,8 +2,7 @@ import type { AnnualMonthSummaryDto } from "../../shared/api";
 import type { InvestmentSummaryDto } from "../../shared/api";
 import { formatExactMoney, formatMoney } from "../../shared/moneyDisplay";
 import {
-  formatCoverageRoutes,
-  formatFinancialRoutes,
+  formatCoverageOutcome,
   formatTna,
 } from "./formatInvestmentDisplay";
 
@@ -110,19 +109,20 @@ export function InvestmentsTable({
                 </td>
                 <td className="investments-table__number">{record.termDays}</td>
                 <td className="investments-table__number">
-                  {formatMoney(record.taxes)}
+                  {formatExactMoney(derived.costs)}
+                  {record.taxes ? " (ajustada)" : null}
                 </td>
                 <td className="investments-table__number">
-                  {formatFinancialRoutes(derived.grossYield, formatExactMoney)}
+                  {formatExactMoney(derived.grossYield)}
                 </td>
                 <td className="investments-table__number">
                   {formatExactMoney(derived.monthlyExpenses)}
                 </td>
                 <td className="investments-table__number">
-                  {formatFinancialRoutes(derived.netYield, formatExactMoney)}
+                  {formatExactMoney(derived.netYield)}
                 </td>
                 <td className="investments-table__number">
-                  {formatCoverageRoutes(derived.coverage)}
+                  {formatCoverageOutcome(derived.coverage)}
                 </td>
                 <td>
                   <div className="investments-table__actions">

@@ -36,14 +36,15 @@ El instalador no está firmado, por lo que Windows puede mostrar un aviso de Sma
 - Gastos compartidos en partes iguales, con "Mi parte" calculada automáticamente. Los importes se muestran redondeados al centavo; los cálculos internos son exactos.
 - Totales de servicios activos separados por ARS y USD.
 - Tabla anual de cauciones, con varias por mes y datos ingresados manualmente.
-- Comparación provisional entre el rendimiento de cada caución y los gastos del mes.
+- Cálculo automático de los costos de cada caución, con desglose y tarifas editables.
+- Comparación entre el rendimiento de cada caución y los gastos del mes.
 - Exportación del ejercicio anual a PDF y limpieza del ejercicio.
 - Tema claro y oscuro.
 - Botón para abrir una terminal externa en el directorio del proyecto.
 
 ## Límites conocidos
 
-- Los rendimientos y la cobertura son **provisionales, de demostración** (interés simple con base 365 e impuestos como importe). No son asesoramiento ni un resultado financiero exacto. La ruta definitiva figura como "no disponible" hasta que se apruebe la fórmula.
+- Los costos se calculan con la fórmula deducida de una operación de IOL (D-042). Las tarifas de USD están sin verificar y no se incluye Ganancias. No son asesoramiento financiero.
 - Los gastos del mes usan los servicios activos actuales, incluso al consultar meses anteriores.
 - Las cauciones no se eliminan de a una: solo se puede limpiar el ejercicio completo.
 - El botón **Abrir terminal** usa la ruta del proyecto fijada al compilar. Si la carpeta se mueve, hay que volver a generar el instalador.
@@ -52,7 +53,7 @@ El instalador no está firmado, por lo que Windows puede mostrar un aviso de Sma
 
 - Conversión entre monedas.
 - Historial de valores y resultados financieros.
-- Fórmula definitiva y parametrización completa de los cálculos de cauciones.
+- Impuesto a las Ganancias y conexión con IOL.
 - Integración controlada para que OpenCode consulte y modifique datos de la aplicación.
 - Posible versión móvil.
 

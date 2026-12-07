@@ -45,7 +45,8 @@ Coordina los casos de uso:
 - Crear, editar, eliminar, congelar y reactivar servicios.
 - Consultar totales de servicios.
 - Crear y modificar inversiones.
-- Consultar resultados provisionales de rendimiento y cobertura.
+- Consultar rendimiento, costos y cobertura, y el desglose previo al guardado.
+- Consultar y modificar las tarifas de cauciones.
 - Consultar un resumen mensual de servicios e inversiones sin persistir resultados derivados.
 - Consultar el ejercicio anual de Cauciones (enero-diciembre, 12 meses) agrupando múltiples inversiones por mes, sin persistir resultados derivados y reutilizando la derivación financiera existente.
 - Exportar el estado actual del ejercicio anual de Cauciones a PDF (encabezado `Wall-et`, año, doce bloques mensuales con meses vacíos; el mes identifica el bloque y no es columna; siete columnas financieras: capital invertido, TNA, plazo, rendimiento bruto, gastos mensuales, rendimiento neto y cobertura de gastos), sin modificar ni eliminar datos; múltiples cauciones por mes se listan individualmente en ese bloque.
@@ -56,11 +57,11 @@ Coordina los casos de uso:
 
 Contiene entidades, validaciones y reglas financieras:
 - División igualitaria de servicios.
-- Cálculo provisional de rendimiento, aislado para poder reemplazarlo.
+- Cálculo de rendimiento y costos de cauciones (D-042).
 - Comparación de cobertura a partir de totales separados por moneda, con estados explícitos para gastos en cero y monedas incompatibles.
 - Validación de importes y cantidades.
 
-La fórmula definitiva de cauciones todavía no está definida. Los cálculos provisionales deben estar claramente separados de las reglas definitivas y no deben filtrarse a la interfaz como si fueran valores financieros oficiales.
+La fórmula de cauciones vive en `domain/calculations` y las tarifas en `domain/fee_rates`, como enteros en partes por millón. La vista previa usa la misma función que los listados y no persiste nada.
 
 ### Persistencia
 
@@ -111,7 +112,9 @@ La congelación es indefinida hasta que el usuario reactive el servicio. Los dat
 - `currency_code` (ARS o USD)
 - `tna_basis_points`
 - `term_days`
-- `taxes`
+- `taxes` (costo cargado a mano; sin uso cuando el costo es calculado)
+- `costs_mode` (manual/automatic)
+- `commission_ppm`, `market_fee_ppm`, `vat_ppm` (tarifas propias; nulas en cauciones anteriores a D-042)
 - `created_at`
 - `updated_at`
 
@@ -121,7 +124,9 @@ El ejercicio anual de Cauciones (enero-diciembre) agrupa inversiones por mes; se
 
 La exportación PDF y la limpieza son operaciones independientes. El modelo del documento PDF debe separarse del renderizador: el modelo representa el encabezado `Wall-et`, el año y doce bloques mensuales en orden cronológico con vacíos; el mes identifica el bloque y no es columna; cada bloque contiene exactamente siete columnas financieras (capital invertido, TNA, plazo, rendimiento bruto, gastos mensuales, rendimiento neto y cobertura de gastos). El renderizador solo serializa ese modelo y no decide reglas financieras. La exportación no muta datos; múltiples cauciones por mes se representan individualmente sin totales/agregados ni indicadores no definidos. La limpieza elimina definitivamente, tras confirmación explícita, solo inversiones del ejercicio seleccionado, dentro de una operación transaccional acotada por año; está disponible aunque el ejercicio esté vacío, es idempotente, devuelve la cantidad eliminada e informa cuando no había inversiones. No existe archivado, recuperación ni limpieza automática.
 
-Las fórmulas PV-01 a PV-03 están aprobadas solo para la ruta provisional; no representan la fórmula financiera definitiva, que sigue pendiente de las decisiones correspondientes. El cálculo provisional debe poder reemplazarse sin modificar la estructura de presentación ni duplicar lógica.
+### FeeRate
+
+Una fila por moneda con las tarifas vigentes para cauciones nuevas (`commission_ppm`, `market_fee_ppm`, `vat_ppm`) y `verified`. La migración 2 la crea y siembra los valores iniciales.
 
 ### AppSettings
 
@@ -180,6 +185,5 @@ La estructura podrá ajustarse a las convenciones de Tauri y Vite al crear el pr
 - Estrategia de backups y recuperación del archivo SQLite.
 - Modelo de historial/instantáneas por período.
 - Cotizaciones y conversión entre monedas; soporte de monedas adicionales.
-- Fórmula definitiva de cauciones y tratamiento impositivo.
 - Adaptador local seguro para operaciones de OpenCode sobre datos financieros.
 - Evaluación de una futura aplicación móvil.
