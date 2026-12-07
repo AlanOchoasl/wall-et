@@ -96,76 +96,51 @@ El sistema SHALL almacenar y operar los importes monetarios sin pérdida de prec
 
 ### Requirement: Definir la fórmula de rendimiento de cauciones
 
-El sistema SHALL calcular el rendimiento bruto de una caución con una fórmula y una convención de días aprobadas explícitamente. Mientras esa decisión esté pendiente, la ruta de rendimiento definitivo MUST permanecer deshabilitada y devolver `no_disponible`; el sistema MUST NOT usar una fórmula provisional como si fuera definitiva. El cálculo provisional aprobado PV-01 se implementa en un módulo aislado y se etiqueta como `provisional`.
+El sistema SHALL calcular el rendimiento bruto como interés simple con base 365: `capital × TNA × días / 365` (D-042). MUST presentar un único resultado.
 
-#### Scenario: Decisión pendiente, ruta definitiva
+#### Scenario: Caso de referencia del interés
 
-- **WHEN** se evalúa la ruta definitiva mientras no existe una decisión aprobada sobre fórmula y convención de días
-- **THEN** el sistema no calcula rendimiento bruto y lo informa como no disponible en esa ruta
+- **WHEN** una caución tiene capital ARS 2500000,00, TNA 24,50 y plazo de 34 días
+- **THEN** el rendimiento bruto mostrado es 57054,79
 
-#### Scenario: Decisión pendiente con cálculo provisional aprobado
+### Requirement: Administrar las tarifas de cauciones
 
-- **WHEN** la fórmula definitiva está pendiente y existe el cálculo provisional aprobado PV-01
-- **THEN** el sistema calcula el rendimiento bruto con PV-01 en el módulo aislado y lo informa como `provisional`, no como definitivo
+El sistema SHALL guardar por moneda la comisión anual, los derechos cada 90 días y el IVA, como porcentajes de 0 a 100 con hasta cuatro decimales. El usuario MUST poder editarlos sin modificar la fórmula. Cada caución MUST conservar las tarifas con las que se creó.
 
-#### Scenario: Fórmula definitiva aprobada
+#### Scenario: Cambio de tarifas
 
-- **WHEN** existe una decisión aprobada sobre fórmula y convención de días
-- **THEN** el sistema calcula el rendimiento bruto exclusivamente con esa fórmula y lo presenta como disponible
+- **WHEN** el usuario guarda una comisión distinta
+- **THEN** las cauciones nuevas usan la nueva y las existentes no cambian
 
-### Requirement: Aislar el cálculo provisional
+#### Scenario: Edición de una caución anterior al cambio
 
-El sistema SHALL implementar cualquier cálculo provisional de demostración en un módulo separado de las reglas definitivas, de modo que pueda reemplazarse sin modificar la presentación ni duplicar lógica. Un resultado provisional MUST identificarse como tal en todos los lugares donde se muestre y MUST NOT usarse como veredicto definitivo ni presentarse como asesoramiento financiero. La fórmula provisional MUST contar con aprobación explícita antes de implementarse.
+- **WHEN** el usuario modifica el capital, la TNA o el plazo de una caución creada con otras tarifas
+- **THEN** los costos se recalculan con las tarifas originales de esa caución
 
-#### Scenario: Sustitución del cálculo provisional
+#### Scenario: Tarifas iniciales de USD
 
-- **WHEN** se aprueba la fórmula definitiva y se reemplaza el cálculo provisional
-- **THEN** la presentación y las reglas de servicios no requieren cambios para adoptar el cálculo definitivo
+- **WHEN** el usuario abre las tarifas de USD sin haberlas guardado nunca
+- **THEN** se muestran como sin verificar
 
-#### Scenario: Etiquetado del resultado provisional
+### Requirement: Calcular los costos de la caución
 
-- **WHEN** el sistema muestra un rendimiento o una cobertura obtenidos con el cálculo provisional
-- **THEN** el valor se identifica como provisional en la tabla y en el indicador correspondiente
+El sistema SHALL calcular la comisión sobre el capital (`× días / 365`), los derechos sobre el capital más el interés (`× días / 90`) y el IVA sobre ambos, y restar el total del rendimiento bruto. La suma MUST ser exacta y redondearse solo al mostrarse (D-028). Si el usuario carga el costo real, MUST usarse ese importe en lugar del calculado.
 
-#### Scenario: Fórmula provisional aprobada
+#### Scenario: Caso de referencia de los costos
 
-- **WHEN** existe el cálculo provisional aprobado PV-01
-- **THEN** el sistema lo implementa en el módulo aislado y lo identifica como provisional
+- **WHEN** una caución de ARS 2500000,00 al 24,50 por 34 días usa las tarifas iniciales de ARS
+- **THEN** los costos son 5598,04, el rendimiento neto 51456,75, el total a recibir 2551456,75 y la TNA neta 22,10
 
-### Requirement: Definir el tratamiento impositivo
+#### Scenario: Costo cargado a mano
 
-El sistema SHALL descontar del rendimiento bruto los impuestos aplicables según un tratamiento aprobado explícitamente. Mientras el tratamiento definitivo esté pendiente, la ruta definitiva MUST devolver `no_disponible` y el sistema MUST conservar el impuesto ingresado como dato de origen. El cálculo provisional aprobado PV-02 se implementa en el módulo aislado y se etiqueta como `provisional`.
+- **WHEN** el usuario carga un costo real de 5598,05
+- **THEN** el rendimiento neto resta ese importe y la caución se marca como ajustada
 
-#### Scenario: Tratamiento pendiente, ruta definitiva
+### Requirement: Mostrar un único resultado
 
-- **WHEN** se evalúa la ruta definitiva mientras no existe una decisión aprobada sobre el tratamiento impositivo
-- **THEN** el sistema no calcula rendimiento neto y lo informa como no disponible en esa ruta
+El sistema SHALL mostrar un solo valor para costos, rendimiento bruto, rendimiento neto y cobertura, sin rutas definitiva y provisional ni sufijos de estado.
 
-#### Scenario: Tratamiento pendiente con cálculo provisional aprobado
+#### Scenario: Tabla de cauciones
 
-- **WHEN** el tratamiento impositivo definitivo está pendiente y existe el cálculo provisional aprobado PV-02
-- **THEN** el sistema calcula el rendimiento neto con PV-02 en el módulo aislado y lo informa como `provisional`, no como definitivo
-
-#### Scenario: Tratamiento aprobado
-
-- **WHEN** existe una decisión aprobada sobre el tratamiento impositivo
-- **THEN** el sistema calcula el rendimiento neto aplicando exclusivamente ese tratamiento
-
-### Requirement: Identificar el estado de cada resultado
-
-El sistema SHALL asociar a cada resultado derivado un estado explícito: disponible, no disponible o provisional. Un resultado MUST presentarse como provisional solo si se basa en un cálculo demostrativo aprobado y aislado de la implementación definitiva. Un resultado no disponible MUST NOT presentarse como definitivo ni habilitar comparaciones.
-
-#### Scenario: Resultado no disponible
-
-- **WHEN** un resultado depende de una decisión pendiente
-- **THEN** se muestra con el estado no disponible y no se usa para comparaciones
-
-#### Scenario: Resultado disponible
-
-- **WHEN** un resultado se calcula con reglas aprobadas y datos válidos
-- **THEN** se muestra como disponible
-
-#### Scenario: Resultado provisional
-
-- **WHEN** un resultado se obtiene de un cálculo demostrativo aprobado
-- **THEN** se muestra identificado como provisional y no se usa como veredicto definitivo
+- **WHEN** la tabla muestra una caución
+- **THEN** cada columna calculada contiene un único resultado

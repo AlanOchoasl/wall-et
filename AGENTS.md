@@ -53,8 +53,8 @@ En caso de contradicción, los requisitos y las decisiones confirmadas prevalece
 - Mostrar por separado el costo completo de servicios activos y el importe correspondiente al usuario.
 - Congelar un servicio lo oculta de la tabla activa y lo excluye de los totales. La congelación es indefinida hasta que el usuario lo reactive; no eliminar sus datos.
 - Los resultados calculados no se editan directamente. Se modifican los datos de origen y se recalculan.
-- En inversiones, los campos de entrada comienzan en cero y el usuario ingresa manualmente los datos, incluyendo TNA, plazo e impuestos.
-- La fórmula financiera definitiva no está aprobada. Cualquier cálculo provisional o dato de demostración debe identificarse claramente como tal y no presentarse como asesoramiento ni como resultado financiero exacto.
+- En inversiones, los campos de entrada comienzan en cero y el usuario ingresa capital, TNA y plazo. Los costos se calculan con las tarifas guardadas o se cargan a mano.
+- La fórmula de cauciones es la de D-042 y no se edita desde la aplicación; solo se editan las tarifas. Cada caución conserva las suyas. No presentar los resultados como asesoramiento.
 - Los gastos de servicios activos alimentan inicialmente el importe de gastos usado para comparar la inversión.
 
 ## Reglas técnicas
