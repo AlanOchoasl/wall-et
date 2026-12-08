@@ -117,6 +117,7 @@ mod tests {
             currency,
             shared_people_count,
             notes: None,
+            details: Default::default(),
         }
     }
 
@@ -521,6 +522,7 @@ mod tests {
                 total_cost: "20000,00".to_owned(),
                 shared_people_count: 4,
                 notes: None,
+                details: Default::default(),
             },
         )
         .unwrap();

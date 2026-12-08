@@ -17,7 +17,15 @@ export type ExactMoneyDto = {
   currencyCode: CurrencyCode;
 };
 
-export type ServiceRecordDto = {
+/** Datos opcionales de un servicio (D-045). */
+export type ServiceDetailsDto = {
+  category: string | null;
+  billingDay: number | null;
+  /** Solo los últimos cuatro dígitos; nunca el número completo. */
+  cardLastFour: string | null;
+};
+
+export type ServiceRecordDto = ServiceDetailsDto & {
   id: string;
   name: string;
   totalCost: MoneyDto;
@@ -29,7 +37,7 @@ export type ServiceRecordDto = {
   updatedAt: string;
 };
 
-export type CreateServiceInputDto = {
+export type CreateServiceInputDto = ServiceDetailsDto & {
   name: string;
   totalCost: string;
   currencyCode: CurrencyCode;
@@ -37,7 +45,7 @@ export type CreateServiceInputDto = {
   notes?: string | null;
 };
 
-export type UpdateServiceInputDto = {
+export type UpdateServiceInputDto = ServiceDetailsDto & {
   name: string;
   totalCost: string;
   sharedPeopleCount: number;
@@ -61,6 +69,24 @@ export type CurrencyServiceTotalsDto = {
 export type ServiceTotalsDto = {
   ars: CurrencyServiceTotalsDto;
   usd: CurrencyServiceTotalsDto;
+};
+
+export type DistributionItemDto = {
+  id: string;
+  name: string;
+  /** Décimas de punto porcentual, para el ancho de la barra. */
+  perMille: number;
+  percentage: string;
+};
+
+export type ServiceOverviewDto = {
+  ars: DistributionItemDto[];
+  usd: DistributionItemDto[];
+  nextBilling: {
+    day: number;
+    services: { name: string; myShare: ExactMoneyDto }[];
+  } | null;
+  categories: string[];
 };
 
 export type CoverageOutcomeDto =
@@ -235,6 +261,10 @@ export function listFrozenServices(): Promise<ServiceRecordDto[]> {
 
 export function listActiveServices(): Promise<ServiceRecordDto[]> {
   return invokeCommand<ServiceRecordDto[]>("list_active_services");
+}
+
+export function getServiceOverview(): Promise<ServiceOverviewDto> {
+  return invokeCommand<ServiceOverviewDto>("get_service_overview");
 }
 
 export function getServiceTotals(): Promise<ServiceTotalsDto> {

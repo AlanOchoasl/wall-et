@@ -40,6 +40,7 @@ pub fn run() {
             commands::services::list_frozen_services,
             commands::services::list_active_services,
             commands::services::get_service_totals,
+            commands::services::get_service_overview,
             commands::investments::create_investment,
             commands::investments::update_investment,
             commands::investments::preview_investment,

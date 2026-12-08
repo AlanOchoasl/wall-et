@@ -37,8 +37,11 @@ La aplicación permitirá administrar gastos recurrentes mediante una tabla.
 - Moneda del servicio (ARS o USD).
 - Cantidad de personas que comparten el gasto.
 - Mi parte (calculada).
+- Categoría, día de cobro mensual (1 a 31) y últimos 4 dígitos de la tarjeta, todos opcionales (D-045). No se guarda el número completo de la tarjeta.
 - Notas.
 - Estado (activo o congelado).
+
+Las tablas de activos y congelados no tienen columnas Moneda ni Estado (D-045).
 
 Todos los servicios de la primera versión serán mensuales. No se incluye una columna de renovación anual; la renovación anual queda registrada como funcionalidad futura.
 
@@ -73,6 +76,10 @@ Mostrar por separado:
 2. **Mi gasto:** suma de las partes correspondientes al usuario en los servicios activos.
 
 Los importes se expresan en ARS o USD; cada servicio conserva su moneda y los totales se calculan separadamente por moneda.
+
+También se muestran (D-045):
+- **Próximo cobro:** día, servicios activos que se cobran y mi parte de cada uno.
+- **Distribución de mi gasto:** porcentaje de mi parte que representa cada servicio activo, por moneda.
 
 ### RF-02 — Gestión de inversiones
 

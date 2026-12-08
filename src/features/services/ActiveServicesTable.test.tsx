@@ -16,6 +16,9 @@ const arsService: ServiceRecordDto = {
   },
   sharedPeopleCount: 3,
   notes: null,
+  category: null,
+  billingDay: null,
+  cardLastFour: null,
   status: "active",
   createdAt: "2026-11-23T12:00:00.000Z",
   updatedAt: "2026-11-23T12:00:00.000Z",
@@ -33,6 +36,9 @@ const usdService: ServiceRecordDto = {
   },
   sharedPeopleCount: 2,
   notes: "familiar",
+  category: null,
+  billingDay: null,
+  cardLastFour: null,
   status: "active",
   createdAt: "2026-11-23T12:00:00.000Z",
   updatedAt: "2026-11-23T12:00:00.000Z",
@@ -57,12 +63,13 @@ describe("ActiveServicesTable", () => {
 
     expect(headers).toEqual([
       "Nombre",
-      "Moneda",
+      "Categoría",
+      "Cobro",
+      "Medio de pago",
+      "Personas",
       "Costo total",
-      "Cantidad de personas",
       "Mi parte",
       "Notas",
-      "Estado",
       "Acciones",
     ]);
   });
@@ -87,7 +94,7 @@ describe("ActiveServicesTable", () => {
     ).toBeInTheDocument();
   });
 
-  it("muestra moneda, importes, personas, mi parte, notas y estado", () => {
+  it("muestra importes, personas, mi parte y notas, sin moneda ni estado", () => {
     render(
       <ActiveServicesTable
         services={[arsService, usdService]}
@@ -98,16 +105,14 @@ describe("ActiveServicesTable", () => {
       />,
     );
 
-    expect(screen.getByText("ARS")).toBeInTheDocument();
-    expect(screen.getByText("USD")).toBeInTheDocument();
+    expect(screen.queryByText("ARS")).not.toBeInTheDocument();
     expect(screen.getByText("$100,00")).toBeInTheDocument();
     expect(screen.getByText("$33,33")).toBeInTheDocument();
     expect(screen.getAllByText("US$ 20,00")).toHaveLength(2);
     expect(screen.getByText("3")).toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
-    expect(screen.getByText("—")).toBeInTheDocument();
     expect(screen.getByText("familiar")).toBeInTheDocument();
-    expect(screen.getAllByText("Activo")).toHaveLength(2);
+    expect(screen.queryByText("Activo")).not.toBeInTheDocument();
   });
 
   it("asocia la acción Editar con el servicio de cada fila", () => {
@@ -211,5 +216,29 @@ describe("ActiveServicesTable", () => {
     for (const button of screen.getAllByRole("button")) {
       expect(button).toBeDisabled();
     }
+  });
+
+  it("muestra categoría, día de cobro y tarjeta, o un guion", () => {
+    render(
+      <ActiveServicesTable
+        services={[
+          { ...arsService, category: "Hogar", billingDay: 20, cardLastFour: "0982" },
+          { ...usdService, category: null, billingDay: null, cardLastFour: null },
+        ]}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        freezingId={null}
+        onFreeze={vi.fn()}
+      />,
+    );
+
+    const cells = screen
+      .getAllByRole("row")
+      .map((row) => [...row.children].slice(1, 4).map((cell) => cell.textContent));
+    expect(cells).toEqual([
+      ["Categoría", "Cobro", "Medio de pago"],
+      ["Hogar", "Día 20", "****0982"],
+      ["—", "—", "—"],
+    ]);
   });
 });

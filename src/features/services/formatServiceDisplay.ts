@@ -1,15 +1,17 @@
-import type { ServiceStatusDto } from "../../shared/api";
-
 export {
   formatExactMoney,
   formatMinorUnits,
   formatMoney,
 } from "../../shared/moneyDisplay";
 
-export function formatNotes(notes: string | null): string {
-  return notes ?? "—";
+export function formatOptional(value: string | null): string {
+  return value ?? "—";
 }
 
-export function formatServiceStatus(status: ServiceStatusDto): string {
-  return status === "active" ? "Activo" : "Congelado";
+export function formatBillingDay(day: number | null): string {
+  return day === null ? "—" : `Día ${day}`;
+}
+
+export function formatCard(lastFour: string | null): string {
+  return lastFour === null ? "—" : `****${lastFour}`;
 }

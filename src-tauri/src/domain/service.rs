@@ -26,6 +26,64 @@ impl ServiceStatus {
     }
 }
 
+/// Datos opcionales de un servicio (D-045). No intervienen en los importes.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ServiceDetails {
+    category: Option<String>,
+    billing_day: Option<u32>,
+    card_last_four: Option<String>,
+}
+
+impl ServiceDetails {
+    pub fn new(
+        category: Option<String>,
+        billing_day: Option<u32>,
+        card_last_four: Option<String>,
+    ) -> Result<Self, DomainError> {
+        if billing_day.is_some_and(|day| !(1..=31).contains(&day)) {
+            return Err(DomainError::validation(
+                "billingDay",
+                "El día de cobro debe estar entre 1 y 31.",
+            ));
+        }
+
+        let card_last_four = trimmed(card_last_four);
+        if card_last_four
+            .as_ref()
+            .is_some_and(|card| card.len() != 4 || !card.bytes().all(|byte| byte.is_ascii_digit()))
+        {
+            return Err(DomainError::validation(
+                "cardLastFour",
+                "Ingresá solo los últimos 4 dígitos de la tarjeta.",
+            ));
+        }
+
+        Ok(Self {
+            category: trimmed(category),
+            billing_day,
+            card_last_four,
+        })
+    }
+
+    pub fn category(&self) -> Option<&str> {
+        self.category.as_deref()
+    }
+
+    pub fn billing_day(&self) -> Option<u32> {
+        self.billing_day
+    }
+
+    pub fn card_last_four(&self) -> Option<&str> {
+        self.card_last_four.as_deref()
+    }
+}
+
+fn trimmed(value: Option<String>) -> Option<String> {
+    value
+        .map(|text| text.trim().to_owned())
+        .filter(|text| !text.is_empty())
+}
+
 #[derive(Debug, Clone)]
 pub struct Service {
     name: String,
@@ -33,6 +91,7 @@ pub struct Service {
     shared_people_count: NonZeroU32,
     notes: Option<String>,
     status: ServiceStatus,
+    details: ServiceDetails,
 }
 
 impl Service {
@@ -63,6 +122,7 @@ impl Service {
             shared_people_count,
             notes,
             status: ServiceStatus::Active,
+            details: ServiceDetails::default(),
         })
     }
 
@@ -84,7 +144,17 @@ impl Service {
             shared_people_count,
             notes,
             status,
+            details: ServiceDetails::default(),
         })
+    }
+
+    pub fn with_details(mut self, details: ServiceDetails) -> Self {
+        self.details = details;
+        self
+    }
+
+    pub fn details(&self) -> &ServiceDetails {
+        &self.details
     }
 
     pub fn name(&self) -> &str {
@@ -125,6 +195,7 @@ impl Service {
     ) -> Result<Self, DomainError> {
         let total_cost = parse_total_cost(total_cost, self.currency())?;
         Self::from_parts(name, total_cost, shared_people_count, notes, self.status)
+            .map(|service| service.with_details(self.details.clone()))
     }
 
     pub fn freeze(&self) -> Self {

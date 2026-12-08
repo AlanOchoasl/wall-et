@@ -699,6 +699,7 @@ mod tests {
             currency,
             shared_people_count,
             notes: None,
+            details: Default::default(),
         };
         service_use_cases::create_service(&connection, &SERVICE_REPOSITORY, input).unwrap()
     }
@@ -716,6 +717,7 @@ mod tests {
             total_cost: total_cost.to_owned(),
             shared_people_count,
             notes: None,
+            details: Default::default(),
         };
         service_use_cases::update_service(&connection, &SERVICE_REPOSITORY, id, input).unwrap();
     }

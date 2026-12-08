@@ -28,6 +28,9 @@ const service: ServiceRecordDto = {
   },
   sharedPeopleCount: 3,
   notes: null,
+  category: null,
+  billingDay: null,
+  cardLastFour: null,
   status: "active",
   createdAt: "2026-11-23T12:00:00.000Z",
   updatedAt: "2026-11-23T12:00:00.000Z",
@@ -159,6 +162,9 @@ describe("ServiceFormModal", () => {
         currencyCode: "ARS",
         sharedPeopleCount: 4,
         notes: "familiar",
+        category: null,
+        billingDay: null,
+        cardLastFour: null,
       });
     });
     expect(mockedUpdateService).not.toHaveBeenCalled();
@@ -269,6 +275,9 @@ describe("ServiceFormModal", () => {
         totalCost: "100,00",
         sharedPeopleCount: 3,
         notes: null,
+        category: null,
+        billingDay: null,
+        cardLastFour: null,
       });
     });
     expect(mockedCreateService).not.toHaveBeenCalled();
@@ -355,6 +364,8 @@ describe("ServiceFormModal", () => {
     ["totalCost", "Costo total"],
     ["currencyCode", "Moneda"],
     ["sharedPeopleCount", "Cantidad de personas"],
+    ["billingDay", "Día de cobro"],
+    ["cardLastFour", "Últimos 4 dígitos de la tarjeta"],
   ])("asocia el error del backend de %s al campo", async (field, label) => {
     const message = `Error del backend en ${field}.`;
     mockedCreateService.mockRejectedValue({ code: "validation", message, field });
@@ -367,5 +378,64 @@ describe("ServiceFormModal", () => {
       expectFieldError(label, message);
     });
     expect(document.querySelectorAll('[aria-invalid="true"]')).toHaveLength(1);
+  });
+
+  it("envía categoría, día de cobro y últimos dígitos, con sugerencias", async () => {
+    render(
+      <ServiceFormModal categories={["Ocio"]} onClose={vi.fn()} onSaved={vi.fn()} />,
+    );
+    fillValidForm();
+    const day = screen.getByLabelText("Día de cobro");
+    expect(day.querySelectorAll("option")).toHaveLength(32);
+    expect(document.querySelector('datalist option[value="Ocio"]')).not.toBeNull();
+    fireEvent.change(screen.getByLabelText("Categoría"), {
+      target: { value: " Ocio " },
+    });
+    fireEvent.change(day, { target: { value: "31" } });
+    fireEvent.change(
+      screen.getByLabelText("Últimos 4 dígitos de la tarjeta"),
+      { target: { value: "0982" } },
+    );
+    submitForm();
+
+    await waitFor(() => {
+      expect(mockedCreateService).toHaveBeenCalledWith(
+        expect.objectContaining({
+          category: "Ocio",
+          billingDay: 31,
+          cardLastFour: "0982",
+        }),
+      );
+    });
+  });
+
+  it("conserva los datos opcionales al editar", async () => {
+    const details = { category: "Ocio", billingDay: 5, cardLastFour: "4982" };
+    render(
+      <ServiceFormModal
+        initialService={{ ...service, ...details }}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+    submitForm();
+
+    await waitFor(() => {
+      expect(mockedUpdateService).toHaveBeenCalledWith(
+        service.id,
+        expect.objectContaining(details),
+      );
+    });
+  });
+
+  it.each(["123", "12a4"])("rechaza %s como últimos dígitos", (value) => {
+    const label = "Últimos 4 dígitos de la tarjeta";
+    render(<ServiceFormModal onClose={vi.fn()} onSaved={vi.fn()} />);
+    fillValidForm();
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    submitForm();
+
+    expectFieldError(label, "Ingresá solo los últimos 4 dígitos de la tarjeta.");
+    expect(mockedCreateService).not.toHaveBeenCalled();
   });
 });
