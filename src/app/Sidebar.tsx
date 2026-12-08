@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import brandIcon from "../assets/wall-et-icon.svg";
 import type { ThemePreference } from "../shared/api";
 import { Icon } from "../shared/Icon";
 import { APP_SECTIONS, type AppSectionId } from "./navigation";
@@ -30,9 +31,7 @@ export function Sidebar({
       data-expanded={expanded}
     >
       <div className="app-sidebar__brand">
-        <span className="app-sidebar__brand-mark" aria-hidden="true">
-          W
-        </span>
+        <img className="app-sidebar__brand-mark" src={brandIcon} alt="" />
         {expanded ? (
           <span className="app-sidebar__brand-name">Wall-et</span>
         ) : null}
