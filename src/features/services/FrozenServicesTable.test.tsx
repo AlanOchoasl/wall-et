@@ -16,6 +16,9 @@ const arsService: ServiceRecordDto = {
   },
   sharedPeopleCount: 3,
   notes: null,
+  category: null,
+  billingDay: null,
+  cardLastFour: null,
   status: "frozen",
   createdAt: "2026-11-23T12:00:00.000Z",
   updatedAt: "2026-11-23T12:00:00.000Z",
@@ -38,7 +41,7 @@ const usdService: ServiceRecordDto = {
 };
 
 describe("FrozenServicesTable", () => {
-  it("muestra encabezados, una fila por servicio y estado congelado", () => {
+  it("muestra encabezados, una fila por servicio, sin estado", () => {
     render(
       <FrozenServicesTable
         services={[arsService, usdService]}
@@ -52,9 +55,9 @@ describe("FrozenServicesTable", () => {
       screen.getByRole("table", { name: "Servicios congelados" }),
     ).toBeInTheDocument();
     expect(screen.getAllByRole("row")).toHaveLength(3);
-    expect(screen.getAllByText("Congelado")).toHaveLength(2);
+    expect(screen.queryByText("Congelado")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("columnheader", { name: "Cantidad de personas" }),
+      screen.getByRole("columnheader", { name: "Personas" }),
     ).toBeInTheDocument();
   });
 
@@ -69,11 +72,9 @@ describe("FrozenServicesTable", () => {
     );
 
     expect(screen.getByText("Luz")).toBeInTheDocument();
-    expect(screen.getByText("ARS")).toBeInTheDocument();
     expect(screen.getByText("$100,00")).toBeInTheDocument();
     expect(screen.getByText("$33,33")).toBeInTheDocument();
     expect(screen.getByText("Netflix")).toBeInTheDocument();
-    expect(screen.getByText("USD")).toBeInTheDocument();
     expect(screen.getByText("US$ 50,00")).toBeInTheDocument();
     expect(screen.getByText("US$ 25,00")).toBeInTheDocument();
     expect(screen.getByText("Pago compartido")).toBeInTheDocument();

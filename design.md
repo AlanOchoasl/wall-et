@@ -257,7 +257,7 @@ Prioridad visual:
 5. Acción para agregar un servicio y acciones por fila que correspondan a las operaciones definidas.
 6. Acceso visual a la consulta de servicios congelados, sin mezclarlos con los activos.
 
-La tabla debe representar los datos definidos en requisitos: servicio, costo total, personas que comparten, mi parte y notas. Las acciones de edición, congelación y eliminación pueden ubicarse en una columna compacta. La acción de alta puede ubicarse junto al título de la sección y la edición puede presentarse como acción por fila del mismo diálogo de formulario.
+La tabla debe representar los datos definidos en requisitos: servicio, categoría, cobro, medio de pago, personas que comparten, costo total, mi parte y notas. Las acciones de edición, congelación y eliminación pueden ubicarse en una columna compacta. La acción de alta puede ubicarse junto al título de la sección y la edición puede presentarse como acción por fila del mismo diálogo de formulario.
 
 No incluir controles de reparto desigual ni funcionalidades no definidas. La renovación es un dato/atributo funcional solo si está respaldado por requisitos vigentes; no introducir comportamiento de renovación anual. La parte personal es un valor calculado y debe distinguirse visualmente de los datos editables. El formulario incluye el selector explícito ARS/USD con ARS como valor predeterminado.
 
@@ -286,7 +286,8 @@ Esta sección prevalece sobre las descripciones anteriores de menú, encabezado,
 - **Fondo:** grilla técnica de 32px, muy sutil.
 - **Tarjetas:** tres por pantalla, con etiqueta monoespaciada, cifra grande, detalle y un punto de color.
 - **Tabla de Cauciones:** TNA en verde lima; plazo, impuestos y gastos en gris claro; capital y bruto destacados; neto y cobertura en verde, o en rojo si son negativos o hay déficit. El mes en curso lleva la marca `Actual`.
-- **Tabla de Servicios:** punto de color decorativo por fila, personas en una etiqueta y "Mi parte" destacada.
+- **Distribución de mi gasto (D-045):** barra de 10px por moneda, con separación de 2px y leyenda con nombre y porcentaje. Ocho colores (`--series-0` a `--series-7`) según la posición en la tabla; desde el noveno servicio, gris.
+- **Tabla de Servicios:** punto por fila con el mismo color que en la distribución, personas en una etiqueta y "Mi parte" destacada.
 - **Acciones de fila:** botones con ícono, nombre accesible y ayuda al pasar el mouse.
 - **Tema claro:** misma composición, con verdes y cianes más oscuros para mantener el contraste.
 

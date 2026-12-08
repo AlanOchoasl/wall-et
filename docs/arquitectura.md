@@ -44,6 +44,7 @@ La presentación no debe contener fórmulas financieras ni reglas de negocio cr�
 Coordina los casos de uso:
 - Crear, editar, eliminar, congelar y reactivar servicios.
 - Consultar totales de servicios.
+- Consultar la distribución de mi gasto, el próximo cobro y las categorías usadas (`get_service_overview`, D-045), sin persistir resultados.
 - Crear y modificar inversiones.
 - Consultar rendimiento, costos y cobertura, y el desglose previo al guardado.
 - Consultar y modificar las tarifas de cauciones.
@@ -98,6 +99,7 @@ Si en una etapa futura se habilitan operaciones sobre datos financieros, deberá
 - `currency_code` (ARS o USD)
 - `shared_people_count`
 - `notes`
+- `category`, `billing_day` (1 a 31) y `card_last_four` (cuatro dígitos, como texto); opcionales, agregados por la migración 3 (D-045)
 - `status` (active/frozen)
 - `created_at`
 - `updated_at`

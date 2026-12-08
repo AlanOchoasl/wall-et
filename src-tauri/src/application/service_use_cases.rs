@@ -3,7 +3,7 @@ use rusqlite::Connection;
 use crate::application::service_repository::{ServiceId, ServiceRecord, ServiceRepository};
 use crate::domain::error::DomainError;
 use crate::domain::money::Currency;
-use crate::domain::service::{Service, ServiceStatus};
+use crate::domain::service::{Service, ServiceDetails, ServiceStatus};
 use crate::domain::service_totals::{ServiceTotals, calculate_service_totals};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -13,6 +13,7 @@ pub struct CreateServiceInput {
     pub currency: Currency,
     pub shared_people_count: u32,
     pub notes: Option<String>,
+    pub details: ServiceDetails,
 }
 
 impl Default for CreateServiceInput {
@@ -23,6 +24,7 @@ impl Default for CreateServiceInput {
             currency: Currency::Ars,
             shared_people_count: 1,
             notes: None,
+            details: ServiceDetails::default(),
         }
     }
 }
@@ -33,6 +35,7 @@ pub struct UpdateServiceInput {
     pub total_cost: String,
     pub shared_people_count: u32,
     pub notes: Option<String>,
+    pub details: ServiceDetails,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,7 +76,8 @@ where
         input.currency,
         input.shared_people_count,
         input.notes,
-    )?;
+    )?
+    .with_details(input.details);
 
     repository.insert(connection, &service)
 }
@@ -90,12 +94,15 @@ where
     let current = repository
         .get(connection, id)?
         .ok_or(DomainError::NotFound)?;
-    let replacement = current.service().edit(
-        input.name,
-        input.total_cost.as_str(),
-        input.shared_people_count,
-        input.notes,
-    )?;
+    let replacement = current
+        .service()
+        .edit(
+            input.name,
+            input.total_cost.as_str(),
+            input.shared_people_count,
+            input.notes,
+        )?
+        .with_details(input.details);
 
     repository.update(connection, id, &replacement)
 }
@@ -210,6 +217,7 @@ mod tests {
             currency: Currency::Ars,
             shared_people_count,
             notes: None,
+            details: Default::default(),
         }
     }
 
@@ -220,6 +228,7 @@ mod tests {
             currency: Currency::Usd,
             shared_people_count,
             notes: None,
+            details: Default::default(),
         }
     }
 
@@ -229,6 +238,7 @@ mod tests {
             total_cost: total_cost.to_owned(),
             shared_people_count,
             notes: None,
+            details: Default::default(),
         }
     }
 
@@ -353,6 +363,7 @@ mod tests {
             currency: Currency::Usd,
             shared_people_count: 2,
             notes: None,
+            details: Default::default(),
         };
 
         let record = create_service(&connection, &REPOSITORY, input).unwrap();
@@ -484,6 +495,7 @@ mod tests {
                 currency: Currency::Usd,
                 shared_people_count: 4,
                 notes: Some("familiar".to_owned()),
+                details: Default::default(),
             },
         )
         .unwrap();
@@ -565,6 +577,7 @@ mod tests {
                 currency: Currency::Usd,
                 shared_people_count: 2,
                 notes: Some("familiar".to_owned()),
+                details: Default::default(),
             },
         )
         .unwrap();

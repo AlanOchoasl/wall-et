@@ -5,4 +5,5 @@ pub mod investment;
 pub mod money;
 pub mod monthly_expenses;
 pub mod service;
+pub mod service_overview;
 pub mod service_totals;

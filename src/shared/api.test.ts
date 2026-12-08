@@ -58,6 +58,9 @@ const record: ServiceRecordDto = {
   },
   sharedPeopleCount: 3,
   notes: null,
+  category: null,
+  billingDay: null,
+  cardLastFour: null,
   status: "active",
   createdAt: "2026-11-23T12:00:00.000Z",
   updatedAt: "2026-11-23T12:00:00.000Z",
@@ -69,6 +72,9 @@ const createInput: CreateServiceInputDto = {
   currencyCode: "ARS",
   sharedPeopleCount: 3,
   notes: null,
+  category: null,
+  billingDay: null,
+  cardLastFour: null,
 };
 
 const updateInput: UpdateServiceInputDto = {
@@ -76,6 +82,9 @@ const updateInput: UpdateServiceInputDto = {
   totalCost: "12000,00",
   sharedPeopleCount: 4,
   notes: null,
+  category: null,
+  billingDay: null,
+  cardLastFour: null,
 };
 
 describe("contrato de cobertura", () => {
