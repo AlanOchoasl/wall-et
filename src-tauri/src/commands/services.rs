@@ -1,3 +1,4 @@
+use chrono::{Local, NaiveDate};
 use rusqlite::Connection;
 use tauri::State;
 
@@ -5,8 +6,8 @@ use crate::AppState;
 use crate::application::error::AppError;
 use crate::application::service_dtos::{
     CreateServiceInputDto, DeleteServiceOutcomeDto, DeleteServiceResultDto,
-    ServiceMutationOutcomeDto, ServiceMutationResultDto, ServiceRecordDto, ServiceTotalsDto,
-    UpdateServiceInputDto,
+    ServiceMutationOutcomeDto, ServiceMutationResultDto, ServiceOverviewDto, ServiceRecordDto,
+    ServiceTotalsDto, UpdateServiceInputDto,
 };
 use crate::application::service_repository::{ServiceId, ServiceRepository};
 use crate::application::service_use_cases::{
@@ -155,6 +156,21 @@ where
     ServiceTotalsDto::try_from(&totals).map_err(map_service_error)
 }
 
+fn get_service_overview_with<R>(
+    connection: &Connection,
+    repository: &R,
+    today: NaiveDate,
+) -> Result<ServiceOverviewDto, AppError>
+where
+    R: ServiceRepository + ?Sized,
+{
+    let active = service_use_cases::list_active_services(connection, repository)
+        .map_err(map_service_error)?;
+    let frozen = service_use_cases::list_frozen_services(connection, repository)
+        .map_err(map_service_error)?;
+    ServiceOverviewDto::new(&active, &frozen, today).map_err(map_service_error)
+}
+
 #[tauri::command]
 pub fn create_service(
     state: State<'_, AppState>,
@@ -222,6 +238,12 @@ pub fn list_active_services(state: State<'_, AppState>) -> Result<Vec<ServiceRec
 pub fn get_service_totals(state: State<'_, AppState>) -> Result<ServiceTotalsDto, AppError> {
     let connection = database::open(&state.database_path)?;
     get_service_totals_with(&connection, &REPOSITORY)
+}
+
+#[tauri::command]
+pub fn get_service_overview(state: State<'_, AppState>) -> Result<ServiceOverviewDto, AppError> {
+    let connection = database::open(&state.database_path)?;
+    get_service_overview_with(&connection, &REPOSITORY, Local::now().date_naive())
 }
 
 fn parse_id(value: &str) -> Result<ServiceId, AppError> {
@@ -311,6 +333,7 @@ mod tests {
             currency_code: "ARS".to_owned(),
             shared_people_count: json!(shared_people_count),
             notes: None,
+            details: Default::default(),
         }
     }
 
@@ -324,6 +347,7 @@ mod tests {
             total_cost: total_cost.to_owned(),
             shared_people_count: json!(shared_people_count),
             notes: None,
+            details: Default::default(),
         }
     }
 
@@ -385,6 +409,64 @@ mod tests {
     fn list_active_at(path: &Path) -> Result<Vec<ServiceRecordDto>, AppError> {
         let connection = database::open(path)?;
         list_active_services_with(&connection, &REPOSITORY)
+    }
+
+    #[test]
+    fn guarda_edita_y_resume_los_datos_opcionales() {
+        let connection = database::open_in_memory().unwrap();
+        let create = |name: &str, category: &str, day: u32, card: &str| {
+            let dto = serde_json::from_value(json!({
+                "name": name, "totalCost": "300,00", "currencyCode": "ARS",
+                "sharedPeopleCount": 3, "category": category, "billingDay": day,
+                "cardLastFour": card
+            }))
+            .unwrap();
+            create_service_with(&connection, &REPOSITORY, dto)
+        };
+
+        let spotify = create("Spotify", " Ocio ", 20, "0982").unwrap();
+        assert_eq!(spotify.details.category.as_deref(), Some("Ocio"));
+        assert_eq!(spotify.details.card_last_four.as_deref(), Some("0982"));
+        let netflix = create("Netflix", "ocio", 5, "").unwrap();
+        assert_eq!(netflix.details.card_last_four, None);
+
+        for (day, card, field) in [
+            (32, "", "billingDay"),
+            (0, "", "billingDay"),
+            (1, "123", "cardLastFour"),
+            (1, "4111111111111111", "cardLastFour"),
+            (1, "12a4", "cardLastFour"),
+        ] {
+            let error = create("Inválido", "", day, card).unwrap_err();
+            assert_eq!(error.field.as_deref(), Some(field));
+        }
+
+        let id = parse_id(&netflix.id).unwrap();
+        freeze_service_with(&connection, &REPOSITORY, id).unwrap();
+        let frozen = list_frozen_services_with(&connection, &REPOSITORY).unwrap();
+        assert_eq!(frozen[0].details, netflix.details);
+
+        let today = "2026-12-08".parse().unwrap();
+        let overview = get_service_overview_with(&connection, &REPOSITORY, today).unwrap();
+        assert_eq!(
+            serde_json::to_value(&overview).unwrap(),
+            json!({
+                "ars": [{"id": spotify.id, "name": "Spotify", "perMille": 1000, "percentage": "100,0"}],
+                "usd": [],
+                "nextBilling": {"day": 20, "services": [{"name": "Spotify", "myShare": spotify.my_share}]},
+                "categories": ["Ocio"]
+            })
+        );
+
+        let id = parse_id(&spotify.id).unwrap();
+        let cleared = update_service_with(
+            &connection,
+            &REPOSITORY,
+            id,
+            update_input("Spotify", "300,00", 3),
+        )
+        .unwrap();
+        assert_eq!(cleared.details, Default::default());
     }
 
     fn totals_at(path: &Path) -> Result<ServiceTotalsDto, AppError> {

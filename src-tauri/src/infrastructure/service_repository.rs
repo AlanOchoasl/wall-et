@@ -4,11 +4,11 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 use crate::application::service_repository::{ServiceId, ServiceRecord, ServiceRepository};
 use crate::domain::error::DomainError;
 use crate::domain::money::{Currency, Money};
-use crate::domain::service::{Service, ServiceStatus};
+use crate::domain::service::{Service, ServiceDetails, ServiceStatus};
 use crate::infrastructure::database;
 
-const SELECT_BY_ID: &str = "SELECT id, name, total_cost_minor, currency_code, shared_people_count, notes, status, created_at, updated_at FROM service WHERE id = ?1";
-const LIST_BY_STATUS: &str = "SELECT id, name, total_cost_minor, currency_code, shared_people_count, notes, status, created_at, updated_at FROM service WHERE status = ?1 ORDER BY created_at ASC, id ASC";
+const SELECT_BY_ID: &str = "SELECT id, name, total_cost_minor, currency_code, shared_people_count, notes, status, created_at, updated_at, category, billing_day, card_last_four FROM service WHERE id = ?1";
+const LIST_BY_STATUS: &str = "SELECT id, name, total_cost_minor, currency_code, shared_people_count, notes, status, created_at, updated_at, category, billing_day, card_last_four FROM service WHERE status = ?1 ORDER BY created_at ASC, id ASC";
 
 #[derive(Debug, Default)]
 pub struct SqliteServiceRepository;
@@ -24,7 +24,7 @@ impl ServiceRepository for SqliteServiceRepository {
 
         connection
             .execute(
-                "INSERT INTO service (id, name, total_cost_minor, currency_code, shared_people_count, notes, status, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                "INSERT INTO service (id, name, total_cost_minor, currency_code, shared_people_count, notes, status, created_at, updated_at, category, billing_day, card_last_four) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
                 params![
                     id.to_string(),
                     service.name(),
@@ -35,6 +35,9 @@ impl ServiceRepository for SqliteServiceRepository {
                     service.status().as_str(),
                     format_timestamp(now),
                     format_timestamp(now),
+                    service.details().category(),
+                    service.details().billing_day(),
+                    service.details().card_last_four(),
                 ],
             )
             .map_err(database::sqlite_error)?;
@@ -76,7 +79,7 @@ impl ServiceRepository for SqliteServiceRepository {
 
         let rows = transaction
             .execute(
-                "UPDATE service SET name = ?1, total_cost_minor = ?2, currency_code = ?3, shared_people_count = ?4, notes = ?5, updated_at = ?6 WHERE id = ?7",
+                "UPDATE service SET name = ?1, total_cost_minor = ?2, currency_code = ?3, shared_people_count = ?4, notes = ?5, updated_at = ?6, category = ?7, billing_day = ?8, card_last_four = ?9 WHERE id = ?10",
                 params![
                     service.name(),
                     service.total_cost().minor_units(),
@@ -84,6 +87,9 @@ impl ServiceRepository for SqliteServiceRepository {
                     service.shared_people_count().get(),
                     service.notes(),
                     format_timestamp(now_truncated_to_millis()),
+                    service.details().category(),
+                    service.details().billing_day(),
+                    service.details().card_last_four(),
                     id.to_string(),
                 ],
             )
@@ -194,6 +200,9 @@ struct RawServiceRow {
     status: String,
     created_at: String,
     updated_at: String,
+    category: Option<String>,
+    billing_day: Option<u32>,
+    card_last_four: Option<String>,
 }
 
 impl RawServiceRow {
@@ -208,6 +217,9 @@ impl RawServiceRow {
             status: row.get(6)?,
             created_at: row.get(7)?,
             updated_at: row.get(8)?,
+            category: row.get(9)?,
+            billing_day: row.get(10)?,
+            card_last_four: row.get(11)?,
         })
     }
 
@@ -262,6 +274,11 @@ impl RawServiceRow {
             self.notes,
             status,
         )
+        .and_then(|service| {
+            let details =
+                ServiceDetails::new(self.category, self.billing_day, self.card_last_four)?;
+            Ok(service.with_details(details))
+        })
         .map_err(|error| {
             let column = match &error {
                 DomainError::Validation { field, .. } => domain_column(field),
@@ -303,6 +320,8 @@ fn domain_column(field: &str) -> &'static str {
         "name" => "name",
         "totalCost" => "total_cost_minor",
         "sharedPeopleCount" => "shared_people_count",
+        "billingDay" => "billing_day",
+        "cardLastFour" => "card_last_four",
         _ => "service",
     }
 }
@@ -977,6 +996,9 @@ mod tests {
                 "status",
                 "created_at",
                 "updated_at",
+                "category",
+                "billing_day",
+                "card_last_four",
             ]
         );
     }

@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  formatBillingDay,
+  formatCard,
   formatExactMoney,
   formatMinorUnits,
   formatMoney,
-  formatNotes,
-  formatServiceStatus,
+  formatOptional,
 } from "./formatServiceDisplay";
 
 describe("formatMinorUnits", () => {
@@ -55,22 +56,21 @@ describe("formatMoney y formatExactMoney", () => {
   });
 });
 
-describe("formatNotes", () => {
+describe("formatOptional", () => {
   it("muestra un guion cuando las notas son nulas", () => {
-    expect(formatNotes(null)).toBe("—");
+    expect(formatOptional(null)).toBe("—");
   });
 
   it("conserva las notas existentes", () => {
-    expect(formatNotes("familiar")).toBe("familiar");
+    expect(formatOptional("familiar")).toBe("familiar");
   });
 });
 
-describe("formatServiceStatus", () => {
-  it("muestra Activo para servicios activos", () => {
-    expect(formatServiceStatus("active")).toBe("Activo");
-  });
-
-  it("muestra Congelado para servicios congelados", () => {
-    expect(formatServiceStatus("frozen")).toBe("Congelado");
+describe("datos opcionales", () => {
+  it("muestra el día de cobro y los últimos dígitos, o un guion", () => {
+    expect(formatBillingDay(20)).toBe("Día 20");
+    expect(formatBillingDay(null)).toBe("—");
+    expect(formatCard("0982")).toBe("****0982");
+    expect(formatCard(null)).toBe("—");
   });
 });

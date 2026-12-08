@@ -12,6 +12,7 @@ import {
   createService,
   deleteService,
   freezeService,
+  getServiceOverview,
   getServiceTotals,
   listActiveServices,
   listFrozenServices,
@@ -27,6 +28,7 @@ vi.mock("../../shared/api", () => ({
   createService: vi.fn(),
   deleteService: vi.fn(),
   freezeService: vi.fn(),
+  getServiceOverview: vi.fn(),
   getServiceTotals: vi.fn(),
   listActiveServices: vi.fn(),
   listFrozenServices: vi.fn(),
@@ -55,6 +57,9 @@ const service: ServiceRecordDto = {
   },
   sharedPeopleCount: 3,
   notes: null,
+  category: null,
+  billingDay: null,
+  cardLastFour: null,
   status: "active",
   createdAt: "2026-11-23T12:00:00.000Z",
   updatedAt: "2026-11-23T12:00:00.000Z",
@@ -189,6 +194,12 @@ describe("ServicesScreen", () => {
     mockedDeleteService.mockResolvedValue({
       outcome: "deleted",
       id: service.id,
+    });
+    vi.mocked(getServiceOverview).mockResolvedValue({
+      ars: [],
+      usd: [],
+      nextBilling: null,
+      categories: ["Hogar"],
     });
     mockedGetServiceTotals.mockResolvedValue(zeroTotals);
     mockedListActiveServices.mockResolvedValue([service]);
@@ -329,6 +340,9 @@ describe("ServicesScreen", () => {
         totalCost: "120,00",
         sharedPeopleCount: 3,
         notes: null,
+        category: null,
+        billingDay: null,
+        cardLastFour: null,
       });
     });
     expect(await screen.findByText("Internet")).toBeInTheDocument();
@@ -415,7 +429,6 @@ describe("ServicesScreen", () => {
     expect(screen.getByText("US$ 50,00")).toBeInTheDocument();
     expect(screen.getByText("US$ 25,00")).toBeInTheDocument();
     expect(screen.getByText("Pago compartido")).toBeInTheDocument();
-    expect(screen.getByText("Congelado")).toBeInTheDocument();
     expect(
       screen.queryByRole("table", { name: "Servicios activos" }),
     ).not.toBeInTheDocument();
@@ -680,7 +693,7 @@ describe("ServicesScreen", () => {
     expect(within(region).getByText("$100,00")).toBeInTheDocument();
     expect(within(region).getByText("En dólares: US$ 50,00")).toBeInTheDocument();
     expect(within(region).getByText("$33,33")).toBeInTheDocument();
-    expect(within(region).getByText("En dólares: US$ 25,00")).toBeInTheDocument();
+    expect(within(region).getByText(/^En dólares: US. 25,00/)).toBeInTheDocument();
   });
 
   it("mantiene la tabla visible y no muestra totales cuando falla su consulta", async () => {
