@@ -17,6 +17,7 @@ describe("HomeScreen", () => {
         statusError={null}
         onNavigateServices={vi.fn()}
         onNavigateCauciones={vi.fn()}
+        onNavigateSplit={vi.fn()}
       />,
     );
 

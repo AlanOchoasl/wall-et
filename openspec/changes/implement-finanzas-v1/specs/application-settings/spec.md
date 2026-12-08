@@ -30,7 +30,7 @@ El sistema SHALL permitir elegir entre tema claro y tema oscuro. El selector de 
 
 ### Requirement: Definir navegación funcional de fase 7
 
-La navegación principal SHALL ofrecer Inicio y dos módulos funcionales: Suscripciones y servicios y Cauciones bursátiles. Inicio MUST ser una landing minimalista que presente la aplicación y ofrezca accesos a los módulos funcionales; MUST NOT ser un dashboard financiero ni incorporar indicadores, gráficos, actividad reciente o métricas inventadas/no respaldadas por datos y requisitos aprobados. El sistema MUST NOT agregar buscadores, notificaciones, gráficos históricos, reportes, integración con IA ni módulos funcionales adicionales en fase 7.
+La navegación principal SHALL ofrecer Inicio y dos módulos funcionales: Suscripciones y servicios y Cauciones bursátiles. Inicio MUST ser una landing minimalista que presente la aplicación y ofrezca accesos a los módulos funcionales; MUST NOT ser un dashboard financiero ni incorporar indicadores, gráficos, actividad reciente o métricas inventadas/no respaldadas por datos y requisitos aprobados. El sistema MUST NOT agregar buscadores, notificaciones, gráficos históricos, reportes, integración con IA ni módulos funcionales adicionales en fase 7. Después de la fase 7, la navegación y los accesos de Inicio suman Dividir gastos (D-046).
 
 El shell de navegación MUST mantener montadas las pantallas funcionales al cambiar de sección (keep-alive), preservando estado local visible cuando no haya una invalidación explícita. Al regresar a Cauciones bursátiles, el sistema MUST refrescar su resumen/datos derivados para reflejar cambios realizados en Servicios; este refresco no debe recalcular reglas financieras en UI.
 
@@ -61,17 +61,12 @@ El shell de navegación MUST mantener montadas las pantallas funcionales al camb
 
 ### Requirement: Tratar funcionalidades futuras como deshabilitadas
 
-Las funcionalidades futuras MAY tener presencia visual en la aplicación, pero MUST aparecer deshabilitadas. MUST NOT permitir navegación, interacción, operaciones ni acciones ficticias. Dividir gastos MUST quedar fuera de fase 7 y MUST NOT contar con dominio, persistencia, cálculos, comandos ni interfaz funcional en esta fase.
+Las funcionalidades futuras MAY tener presencia visual en la aplicación, pero MUST aparecer deshabilitadas. MUST NOT permitir navegación, interacción, operaciones ni acciones ficticias.
 
 #### Scenario: Presencia visual deshabilitada
 
 - **WHEN** una funcionalidad futura aparece en la interfaz
 - **THEN** se muestra deshabilitada, sin navegación, sin interacción y sin acciones ficticias
-
-#### Scenario: Dividir gastos fuera de fase 7
-
-- **WHEN** el usuario revisa el alcance funcional de fase 7
-- **THEN** no encuentra una implementación funcional de Dividir gastos
 
 ### Requirement: Aplicar el tema antes del primer render
 

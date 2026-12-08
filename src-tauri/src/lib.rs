@@ -52,6 +52,7 @@ pub fn run() {
             commands::investments::delete_investment,
             commands::investments::clear_annual_investments,
             commands::investments::export_annual_summary,
+            commands::expense_split::split_expenses,
             commands::settings::get_theme,
             commands::settings::set_theme,
             commands::terminal::open_terminal

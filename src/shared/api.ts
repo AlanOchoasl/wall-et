@@ -206,6 +206,33 @@ export type AppStatus = {
 
 export type ThemePreference = "dark" | "light";
 
+export type PaymentInput = {
+  name: string;
+  amount: string;
+  concept: string | null;
+};
+
+export type SplitPosition = "creditor" | "debtor" | "settled";
+
+export type ParticipantDto = PaymentInput & {
+  paid: MoneyDto;
+  balance: ExactMoneyDto;
+  position: SplitPosition;
+};
+
+export type ExpenseSplitDto = {
+  participants: ParticipantDto[];
+  total: MoneyDto;
+  share: ExactMoneyDto;
+  transfers: { from: string; to: string; amount: MoneyDto }[];
+};
+
+export function splitExpenses(
+  payments: PaymentInput[],
+): Promise<ExpenseSplitDto> {
+  return invokeCommand<ExpenseSplitDto>("split_expenses", { payments });
+}
+
 export function getAppStatus(): Promise<AppStatus> {
   return invokeCommand<AppStatus>("get_app_status");
 }

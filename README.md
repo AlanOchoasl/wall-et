@@ -4,7 +4,7 @@ Aplicación personal de finanzas, de escritorio y funcionamiento local, para Win
 
 ## Estado
 
-Primera versión funcional (0.1.0): administra servicios mensuales compartidos y cauciones bursátiles en ARS o USD, sin conversión entre monedas.
+Primera versión funcional (0.1.0): administra servicios mensuales compartidos y cauciones bursátiles en ARS o USD, sin conversión entre monedas. También divide gastos entre personas.
 
 ## Instalación y uso
 
@@ -48,6 +48,7 @@ El instalador no está firmado, por lo que Windows puede mostrar un aviso de Sma
 - Los costos se calculan con la fórmula deducida de una operación de IOL (D-042). Las tarifas de USD están sin verificar y no se incluye Ganancias. No son asesoramiento financiero.
 - Los gastos del mes usan los servicios activos actuales, incluso al consultar meses anteriores.
 - Las cauciones eliminadas no se pueden recuperar.
+- Dividir gastos no guarda datos: lo cargado se pierde al cerrar la aplicación.
 - El botón **Abrir terminal** usa la ruta del proyecto fijada al compilar. Si la carpeta se mueve, hay que volver a generar el instalador.
 
 ## Extensiones futuras, fuera de esta primera versión
@@ -116,7 +117,7 @@ npm install
 ```text
 src/                  Interfaz React + TypeScript
 ├── app/              Shell y navegación
-├── features/         Módulos servicios, inversiones y preferencias
+├── features/         Módulos servicios, inversiones y división de gastos
 ├── shared/           Cliente de comandos y utilidades de presentación
 └── test/             Configuración de pruebas
 src-tauri/            Aplicación Tauri y backend Rust

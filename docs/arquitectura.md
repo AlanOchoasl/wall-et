@@ -54,6 +54,7 @@ Coordina los casos de uso:
 - Exportar el estado actual del ejercicio anual de Cauciones a PDF (encabezado `Wall-et`, año, doce bloques mensuales con meses vacíos; el mes identifica el bloque y no es columna; siete columnas financieras: capital invertido, TNA, plazo, rendimiento bruto, gastos mensuales, rendimiento neto y cobertura de gastos), sin modificar ni eliminar datos; múltiples cauciones por mes se listan individualmente en ese bloque.
 - Eliminar una caución por identificador (`delete_investment`), tras la confirmación en la interfaz; si no existe, devuelve `not_found` (D-043).
 - Limpiar manualmente las inversiones del ejercicio anual seleccionado, con confirmación explícita, alcance limitado a ese año, operación idempotente y devolución de la cantidad eliminada; si no hay inversiones, informa que no había inversiones para eliminar.
+- Dividir gastos entre personas (`split_expenses`, D-046). El comando no usa SQLite: recibe todos los pagos y devuelve participantes, saldos y transferencias. La interfaz conserva el resultado en memoria.
 - Abrir una terminal externa desde la aplicación.
 
 ### Dominio
@@ -62,6 +63,7 @@ Contiene entidades, validaciones y reglas financieras:
 - División igualitaria de servicios.
 - Cálculo de rendimiento y costos de cauciones (D-042).
 - Comparación de cobertura a partir de totales separados por moneda, con estados explícitos para gastos en cero y monedas incompatibles.
+- Reparto de gastos y mínimo de transferencias (`domain/expense_split`, D-046).
 - Validación de importes y cantidades.
 
 La fórmula de cauciones vive en `domain/calculations` y las tarifas en `domain/fee_rates`, como enteros en partes por millón. La vista previa usa la misma función que los listados y no persiste nada.

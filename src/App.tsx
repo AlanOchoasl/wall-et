@@ -5,6 +5,7 @@ import type { AppSectionId } from "./app/navigation";
 import { HomeScreen } from "./features/home/HomeScreen";
 import { CaucionesScreen } from "./features/investments/CaucionesScreen";
 import { ServicesScreen } from "./features/services/ServicesScreen";
+import { SplitScreen } from "./features/split/SplitScreen";
 import { getAppStatus, setTheme, type AppStatus, type ThemePreference } from "./shared/api";
 
 function applyTheme(theme: ThemePreference): void {
@@ -109,6 +110,7 @@ export function App({ initialTheme }: AppProps) {
           statusError={error}
           onNavigateServices={() => handleNavigate("servicios")}
           onNavigateCauciones={() => handleNavigate("cauciones")}
+          onNavigateSplit={() => handleNavigate("dividir")}
         />
       }
       servicios={<ServicesScreen />}
@@ -118,6 +120,7 @@ export function App({ initialTheme }: AppProps) {
           enabled={caucionesVisited}
         />
       }
+      dividir={<SplitScreen />}
     />
   );
 }
