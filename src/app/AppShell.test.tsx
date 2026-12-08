@@ -79,11 +79,9 @@ describe("App shell 7.A", () => {
     expect(screen.getByRole("button", { name: "Cauciones bursátiles" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("no muestra Dividir gastos ni OpenCode en la navegación", () => {
+  it("no muestra OpenCode en la navegación", () => {
     render(<App initialTheme="dark" />);
-    expect(screen.queryByRole("button", { name: /Dividir gastos/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /OpenCode/i })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Dividir gastos/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/OpenCode/i)).not.toBeInTheDocument();
   });
 
@@ -97,5 +95,18 @@ describe("App shell 7.A", () => {
     expect(navigation.getByText("Suscripciones")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Contraer menú" }));
     expect(navigation.queryByText("Suscripciones")).not.toBeInTheDocument();
+  });
+
+  it("conserva lo cargado en Dividir gastos al cambiar de sección", async () => {
+    const user = userEvent.setup();
+    render(<App initialTheme="dark" />);
+
+    await user.click(screen.getByRole("button", { name: "Ir a Dividir gastos" }));
+    await user.type(screen.getByLabelText("Persona"), "Ana");
+    await user.click(screen.getByRole("button", { name: "Inicio" }));
+    await user.click(screen.getByRole("button", { name: "Dividir gastos" }));
+
+    expect(screen.getByLabelText("Persona")).toHaveValue("Ana");
+    expect(screen.getByRole("heading", { name: "Dividir gastos" })).toBeVisible();
   });
 });

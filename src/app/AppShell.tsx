@@ -15,6 +15,7 @@ type AppShellProps = {
   inicio: ReactNode;
   servicios: ReactNode;
   cauciones: ReactNode;
+  dividir: ReactNode;
 };
 
 export function AppShell({
@@ -27,6 +28,7 @@ export function AppShell({
   inicio,
   servicios,
   cauciones,
+  dividir,
 }: AppShellProps) {
   const sectionTitle = getSectionById(activeSection).label;
 
@@ -75,6 +77,15 @@ export function AppShell({
             inert={activeSection !== "cauciones" ? true : undefined}
           >
             {cauciones}
+          </div>
+
+          <div
+            className="app-section"
+            hidden={activeSection !== "dividir"}
+            aria-hidden={activeSection !== "dividir"}
+            inert={activeSection !== "dividir" ? true : undefined}
+          >
+            {dividir}
           </div>
         </main>
       </div>
