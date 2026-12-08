@@ -158,7 +158,7 @@ Composición recomendada:
 ## 7. Navegación
 
 - Sidebar de escritorio de aproximadamente 220–240px (o variante compacta), con borde estructural.
-- Marca compacta en la parte superior.
+- Marca compacta en la parte superior: el ícono de Wall-et (D-047).
 - Ítems funcionales: **Inicio**, **Suscripciones y servicios** y **Cauciones bursátiles**.
 - Ítem activo con fondo ligeramente destacado, texto de alto contraste e indicador/acento Romer.
 - Los ítems futuros deshabilitados, si se muestran, deben verse claramente no disponibles, no recibir foco operativo ni disparar navegación/acciones.
@@ -311,6 +311,7 @@ La apertura de terminal externa para OpenCode es alcance de fase 8. El encabezad
 - Color por defecto: texto secundario; activo: texto principal o púrpura.
 - Usar una familia consistente (Lucide o equivalente).
 - Los iconos acompañan etiquetas comprensibles; no reemplazan texto en acciones importantes.
+- **Ícono de la aplicación (D-047):** W geométrica clara (`#f0f1f2`) con dos luces verde lima (`#c4ff44`) sobre un cuadrado redondeado oscuro (`#121316`). Es igual en ambos temas. Original: `src/assets/wall-et-icon.svg`; los tamaños de `src-tauri/icons/` se generan desde ese archivo con `tauri icon`.
 
 ---
 
