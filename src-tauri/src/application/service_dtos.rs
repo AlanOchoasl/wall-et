@@ -1,4 +1,4 @@
-use chrono::{DateTime, SecondsFormat, Utc};
+use chrono::{DateTime, Datelike, NaiveDate, SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -9,7 +9,8 @@ use crate::application::service_use_cases::{
 };
 use crate::domain::error::DomainError;
 use crate::domain::money::{Currency, ExactMoney, Money};
-use crate::domain::service::ServiceStatus;
+use crate::domain::service::{Service, ServiceDetails, ServiceStatus};
+use crate::domain::service_overview::{distribution, next_billing};
 use crate::domain::service_totals::ServiceTotals;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -36,6 +37,15 @@ pub enum ServiceStatusDto {
     Frozen,
 }
 
+/// Datos opcionales del servicio (D-045).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ServiceDetailsDto {
+    pub category: Option<String>,
+    pub billing_day: Option<u32>,
+    pub card_last_four: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ServiceRecordDto {
@@ -45,6 +55,8 @@ pub struct ServiceRecordDto {
     pub my_share: ExactMoneyDto,
     pub shared_people_count: u32,
     pub notes: Option<String>,
+    #[serde(flatten)]
+    pub details: ServiceDetailsDto,
     pub status: ServiceStatusDto,
     pub created_at: String,
     pub updated_at: String,
@@ -59,6 +71,8 @@ pub struct CreateServiceInputDto {
     pub shared_people_count: Value,
     #[serde(default)]
     pub notes: Option<String>,
+    #[serde(flatten)]
+    pub details: ServiceDetailsDto,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -69,6 +83,8 @@ pub struct UpdateServiceInputDto {
     pub shared_people_count: Value,
     #[serde(default)]
     pub notes: Option<String>,
+    #[serde(flatten)]
+    pub details: ServiceDetailsDto,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -112,6 +128,114 @@ pub struct CurrencyServiceTotalsDto {
 pub struct ServiceTotalsDto {
     pub ars: CurrencyServiceTotalsDto,
     pub usd: CurrencyServiceTotalsDto,
+}
+
+/// Porción de mi gasto que representa un servicio dentro de su moneda.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DistributionItemDto {
+    pub id: String,
+    pub name: String,
+    /// Décimas de punto porcentual, para el ancho de la barra.
+    pub per_mille: u32,
+    pub percentage: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BillingItemDto {
+    pub name: String,
+    pub my_share: ExactMoneyDto,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NextBillingDto {
+    pub day: u32,
+    pub services: Vec<BillingItemDto>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceOverviewDto {
+    pub ars: Vec<DistributionItemDto>,
+    pub usd: Vec<DistributionItemDto>,
+    pub next_billing: Option<NextBillingDto>,
+    /// Categorías ya usadas, para sugerirlas en el formulario.
+    pub categories: Vec<String>,
+}
+
+impl ServiceOverviewDto {
+    pub fn new(
+        active: &[ServiceRecord],
+        frozen: &[ServiceRecord],
+        today: NaiveDate,
+    ) -> Result<Self, DomainError> {
+        let services: Vec<Service> = active
+            .iter()
+            .map(|record| record.service().clone())
+            .collect();
+        let items = |currency| -> Result<Vec<DistributionItemDto>, DomainError> {
+            Ok(distribution(&services, currency)?
+                .into_iter()
+                .map(|(index, per_mille)| DistributionItemDto {
+                    id: active[index].id().to_string(),
+                    name: services[index].name().to_owned(),
+                    per_mille,
+                    percentage: format!("{},{}", per_mille / 10, per_mille % 10),
+                })
+                .collect())
+        };
+        let next_billing = next_billing(&services, today)
+            .map(|(date, indexes)| -> Result<_, DomainError> {
+                Ok(NextBillingDto {
+                    day: date.day(),
+                    services: indexes
+                        .into_iter()
+                        .map(|index| {
+                            Ok(BillingItemDto {
+                                name: services[index].name().to_owned(),
+                                my_share: ExactMoneyDto::from(&services[index].my_share()?),
+                            })
+                        })
+                        .collect::<Result<_, DomainError>>()?,
+                })
+            })
+            .transpose()?;
+        let mut categories: Vec<String> = active
+            .iter()
+            .chain(frozen)
+            .filter_map(|record| record.service().details().category())
+            .map(str::to_owned)
+            .collect();
+        categories.sort_by_key(|category| category.to_lowercase());
+        categories.dedup_by_key(|category| category.to_lowercase());
+
+        Ok(Self {
+            ars: items(Currency::Ars)?,
+            usd: items(Currency::Usd)?,
+            next_billing,
+            categories,
+        })
+    }
+}
+
+impl From<&ServiceDetails> for ServiceDetailsDto {
+    fn from(value: &ServiceDetails) -> Self {
+        Self {
+            category: value.category().map(str::to_owned),
+            billing_day: value.billing_day(),
+            card_last_four: value.card_last_four().map(str::to_owned),
+        }
+    }
+}
+
+impl TryFrom<ServiceDetailsDto> for ServiceDetails {
+    type Error = DomainError;
+
+    fn try_from(value: ServiceDetailsDto) -> Result<Self, Self::Error> {
+        Self::new(value.category, value.billing_day, value.card_last_four)
+    }
 }
 
 impl From<Money> for MoneyDto {
@@ -183,6 +307,7 @@ impl TryFrom<&ServiceRecord> for ServiceRecordDto {
             my_share: ExactMoneyDto::from(&service.my_share()?),
             shared_people_count: service.shared_people_count().get(),
             notes: service.notes().map(|notes| notes.to_owned()),
+            details: ServiceDetailsDto::from(service.details()),
             status: ServiceStatusDto::from(service.status()),
             created_at: format_timestamp(value.created_at()),
             updated_at: format_timestamp(value.updated_at()),
@@ -220,6 +345,7 @@ impl TryFrom<CreateServiceInputDto> for CreateServiceInput {
             currency,
             shared_people_count,
             notes: value.notes,
+            details: value.details.try_into()?,
         })
     }
 }
@@ -235,6 +361,7 @@ impl TryFrom<UpdateServiceInputDto> for UpdateServiceInput {
             total_cost: value.total_cost,
             shared_people_count,
             notes: value.notes,
+            details: value.details.try_into()?,
         })
     }
 }
@@ -287,6 +414,7 @@ mod tests {
             currency: Currency::Ars,
             shared_people_count: 4,
             notes: None,
+            details: Default::default(),
         };
         let service = Service::new_with_currency(
             input.name.clone(),
@@ -317,6 +445,9 @@ mod tests {
                 },
                 "sharedPeopleCount": 4,
                 "notes": null,
+                "category": null,
+                "billingDay": null,
+                "cardLastFour": null,
                 "status": "active",
                 "createdAt": record.created_at().to_rfc3339_opts(SecondsFormat::Millis, true),
                 "updatedAt": record.updated_at().to_rfc3339_opts(SecondsFormat::Millis, true)
@@ -366,6 +497,7 @@ mod tests {
             currency_code: "EUR".to_owned(),
             shared_people_count: json!(1),
             notes: None,
+            details: Default::default(),
         };
 
         let error = CreateServiceInput::try_from(dto).unwrap_err();
@@ -387,6 +519,7 @@ mod tests {
             currency_code: "ARS".to_owned(),
             shared_people_count: json!(1),
             notes: None,
+            details: Default::default(),
         };
         let negative = CreateServiceInputDto {
             shared_people_count: json!(-1),

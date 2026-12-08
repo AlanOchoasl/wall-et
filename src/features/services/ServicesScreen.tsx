@@ -3,10 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import {
   deleteService,
   freezeService,
+  getServiceOverview,
   getServiceTotals,
   listActiveServices,
   listFrozenServices,
   reactivateService,
+  type ServiceOverviewDto,
   type ServiceRecordDto,
   type ServiceTotalsDto,
 } from "../../shared/api";
@@ -36,6 +38,7 @@ export function ServicesScreen() {
     null,
   );
   const [totals, setTotals] = useState<ServiceTotalsDto | null>(null);
+  const [overview, setOverview] = useState<ServiceOverviewDto | null>(null);
   const [totalsError, setTotalsError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [modal, setModal] = useState<ModalState>(null);
@@ -120,10 +123,11 @@ export function ServicesScreen() {
 
     let current = true;
 
-    getServiceTotals()
-      .then((value) => {
+    Promise.all([getServiceTotals(), getServiceOverview()])
+      .then(([nextTotals, nextOverview]) => {
         if (current) {
-          setTotals(value);
+          setTotals(nextTotals);
+          setOverview(nextOverview);
         }
       })
       .catch((reason: unknown) => {
@@ -357,6 +361,7 @@ export function ServicesScreen() {
       {!showingFrozen ? (
         <ServiceTotalsSummary
           totals={totals}
+          overview={overview}
           error={totalsError}
           services={activeServices}
         />
@@ -420,6 +425,7 @@ export function ServicesScreen() {
         <ServiceFormModal
           key={modal.mode === "edit" ? modal.service.id : "create"}
           initialService={modal.mode === "edit" ? modal.service : undefined}
+          categories={overview?.categories ?? []}
           onClose={() => setModal(null)}
           onSaved={handleSaved}
         />

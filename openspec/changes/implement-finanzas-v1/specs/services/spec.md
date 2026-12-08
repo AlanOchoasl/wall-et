@@ -40,7 +40,7 @@ El sistema SHALL permitir crear un servicio con nombre, costo total, moneda ARS 
 
 ### Requirement: Editar datos de origen y notas
 
-El sistema SHALL permitir modificar el nombre, el costo total, la cantidad de personas y las notas de un servicio existente. Al modificar el costo total o la cantidad de personas, el sistema MUST recalcular la parte del usuario. El sistema MUST NOT permitir editar la parte del usuario como valor independiente.
+El sistema SHALL permitir modificar el nombre, el costo total, la cantidad de personas y las notas de un servicio existente, además de sus datos opcionales. Al modificar el costo total o la cantidad de personas, el sistema MUST recalcular la parte del usuario. El sistema MUST NOT permitir editar la parte del usuario como valor independiente.
 
 #### Scenario: Recalculo al cambiar el costo
 
@@ -170,6 +170,39 @@ El sistema SHALL mostrar dos totales separados calculados sobre los servicios ac
 
 - **WHEN** el usuario elimina un servicio activo
 - **THEN** ambos totales se recalculan sin ese servicio
+
+### Requirement: Registrar datos opcionales de un servicio
+
+El sistema SHALL permitir registrar categoría, día de cobro entre 1 y 31 y últimos cuatro dígitos de la tarjeta (D-045). Los tres MUST ser opcionales. El sistema MUST NOT aceptar ni guardar el número completo de la tarjeta. Los servicios anteriores MUST conservarse con estos datos vacíos.
+
+#### Scenario: Servicio con tarjeta
+
+- **WHEN** el usuario guarda un servicio con día de cobro 20 y últimos dígitos 0982
+- **THEN** la tabla muestra "Día 20" y "****0982"
+
+#### Scenario: Dígitos inválidos
+
+- **WHEN** el usuario ingresa algo distinto de cuatro dígitos
+- **THEN** el sistema rechaza la operación e indica el error en ese campo
+
+### Requirement: Mostrar próximo cobro y distribución del gasto
+
+El sistema SHALL mostrar el próximo cobro de los servicios activos y el porcentaje que representa cada uno en el gasto personal (D-045). Ambos MUST calcularse en el backend. La distribución MUST usar la parte del usuario y MUST NOT mezclar monedas.
+
+#### Scenario: Mes sin el día elegido
+
+- **WHEN** un servicio se cobra el día 31 y el mes tiene 28 días
+- **THEN** el próximo cobro corresponde al día 28
+
+#### Scenario: Varios servicios el mismo día
+
+- **WHEN** dos servicios activos se cobran en la fecha más cercana
+- **THEN** la tarjeta muestra ambos con la parte del usuario en cada uno
+
+#### Scenario: Distribución por moneda
+
+- **WHEN** existen servicios activos en ARS y en USD
+- **THEN** el sistema muestra una distribución por moneda, sin convertir importes
 
 ### Requirement: Validar los datos de un servicio
 

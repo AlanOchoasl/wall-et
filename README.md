@@ -34,7 +34,8 @@ El instalador no está firmado, por lo que Windows puede mostrar un aviso de Sma
 
 - Servicios mensuales: alta, edición, eliminación, congelación y reactivación.
 - Gastos compartidos en partes iguales, con "Mi parte" calculada automáticamente. Los importes se muestran redondeados al centavo; los cálculos internos son exactos.
-- Totales de servicios activos separados por ARS y USD.
+- Categoría, día de cobro y últimos 4 dígitos de la tarjeta de cada servicio, opcionales.
+- Totales de servicios activos separados por ARS y USD, próximo cobro y distribución del gasto.
 - Tabla anual con una caución por mes, que se puede editar o eliminar individualmente.
 - Cálculo automático de los costos de cada caución, con desglose y tarifas editables.
 - Comparación entre el rendimiento de cada caución y los gastos del mes.

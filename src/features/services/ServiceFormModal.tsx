@@ -14,6 +14,8 @@ const FIELD_NAMES = [
   "totalCost",
   "currencyCode",
   "sharedPeopleCount",
+  "billingDay",
+  "cardLastFour",
 ] as const;
 
 type FieldName = (typeof FIELD_NAMES)[number];
@@ -21,6 +23,8 @@ type FieldErrors = Partial<Record<FieldName, string>>;
 
 type ServiceFormModalProps = {
   initialService?: ServiceRecordDto;
+  /** Categorías ya usadas, para sugerirlas. */
+  categories?: string[];
   onClose: () => void;
   onSaved: () => void;
 };
@@ -30,11 +34,16 @@ type FormValues = {
   totalCost: string;
   currencyCode: CurrencyCode;
   sharedPeopleCount: string;
+  category: string;
+  billingDay: string;
+  cardLastFour: string;
   notes: string;
 };
 
 const COST_PATTERN = /^-?\d+(?:[.,]\d{1,2})?$/;
 const PEOPLE_PATTERN = /^\d+$/;
+const CARD_PATTERN = /^\d{4}$/;
+const BILLING_DAYS = Array.from({ length: 31 }, (_, day) => String(day + 1));
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
@@ -97,11 +106,18 @@ function validate(values: FormValues): FieldErrors {
       "La cantidad de personas debe ser un entero mayor o igual a 1.";
   }
 
+  const card = values.cardLastFour.trim();
+
+  if (card && !CARD_PATTERN.test(card)) {
+    errors.cardLastFour = "Ingresá solo los últimos 4 dígitos de la tarjeta.";
+  }
+
   return errors;
 }
 
 export function ServiceFormModal({
   initialService,
+  categories = [],
   onClose,
   onSaved,
 }: ServiceFormModalProps) {
@@ -117,6 +133,9 @@ export function ServiceFormModal({
       : "",
     currencyCode: initialService?.totalCost.currencyCode ?? "ARS",
     sharedPeopleCount: String(initialService?.sharedPeopleCount ?? ""),
+    category: initialService?.category ?? "",
+    billingDay: String(initialService?.billingDay ?? ""),
+    cardLastFour: initialService?.cardLastFour ?? "",
     notes: initialService?.notes ?? "",
   }));
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -132,6 +151,12 @@ export function ServiceFormModal({
   const currencyErrorId = `${generatedId}-currency-error`;
   const peopleId = `${generatedId}-people`;
   const peopleErrorId = `${generatedId}-people-error`;
+  const categoryId = `${generatedId}-category`;
+  const categoryListId = `${generatedId}-category-list`;
+  const billingDayId = `${generatedId}-billing-day`;
+  const billingDayErrorId = `${generatedId}-billing-day-error`;
+  const cardId = `${generatedId}-card`;
+  const cardErrorId = `${generatedId}-card-error`;
   const notesId = `${generatedId}-notes`;
 
   useEffect(() => {
@@ -216,6 +241,11 @@ export function ServiceFormModal({
     const notes = values.notes.trim() === "" ? null : values.notes;
     const name = values.name.trim();
     const totalCost = values.totalCost.trim();
+    const details = {
+      category: values.category.trim() || null,
+      billingDay: values.billingDay ? Number(values.billingDay) : null,
+      cardLastFour: values.cardLastFour.trim() || null,
+    };
 
     submittingRef.current = true;
     setSubmitting(true);
@@ -229,6 +259,7 @@ export function ServiceFormModal({
           totalCost,
           sharedPeopleCount,
           notes,
+          ...details,
         });
       } else {
         await createService({
@@ -237,6 +268,7 @@ export function ServiceFormModal({
           currencyCode: values.currencyCode,
           sharedPeopleCount,
           notes,
+          ...details,
         });
       }
 
@@ -271,7 +303,7 @@ export function ServiceFormModal({
           {initialService ? "Editar servicio" : "Nuevo servicio"}
         </h2>
 
-        <form className="service-form" noValidate onSubmit={handleSubmit} aria-busy={submitting}>
+        <form className="service-form service-form--columns" noValidate onSubmit={handleSubmit} aria-busy={submitting}>
           {generalError ? (
             <p className="form__error" role="alert">
               {generalError}
@@ -361,10 +393,72 @@ export function ServiceFormModal({
           </div>
 
           <div className="field">
+            <label htmlFor={categoryId}>Categoría</label>
+            <input
+              id={categoryId}
+              list={categoryListId}
+              autoComplete="off"
+              value={values.category}
+              onChange={(event) => updateValue("category", event.target.value)}
+              disabled={submitting}
+            />
+            <datalist id={categoryListId}>
+              {categories.map((category) => (
+                <option key={category} value={category} />
+              ))}
+            </datalist>
+          </div>
+
+          <div className="field">
+            <label htmlFor={billingDayId}>Día de cobro</label>
+            <select
+              id={billingDayId}
+              value={values.billingDay}
+              onChange={(event) => updateValue("billingDay", event.target.value)}
+              aria-invalid={Boolean(errors.billingDay)}
+              aria-describedby={errors.billingDay ? billingDayErrorId : undefined}
+              disabled={submitting}
+            >
+              <option value="">Sin día</option>
+              {BILLING_DAYS.map((day) => (
+                <option key={day} value={day}>
+                  {day}
+                </option>
+              ))}
+            </select>
+            {errors.billingDay ? (
+              <p className="field__error" id={billingDayErrorId} role="alert">
+                {errors.billingDay}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="field">
+            <label htmlFor={cardId}>Últimos 4 dígitos de la tarjeta</label>
+            <input
+              id={cardId}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={4}
+              value={values.cardLastFour}
+              onChange={(event) => updateValue("cardLastFour", event.target.value)}
+              aria-invalid={Boolean(errors.cardLastFour)}
+              aria-describedby={errors.cardLastFour ? cardErrorId : undefined}
+              disabled={submitting}
+            />
+            {errors.cardLastFour ? (
+              <p className="field__error" id={cardErrorId} role="alert">
+                {errors.cardLastFour}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="field field--wide">
             <label htmlFor={notesId}>Notas</label>
             <textarea
               id={notesId}
-              rows={3}
+              rows={2}
               value={values.notes}
               onChange={(event) => updateValue("notes", event.target.value)}
               disabled={submitting}
