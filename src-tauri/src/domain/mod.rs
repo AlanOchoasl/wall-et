@@ -1,5 +1,6 @@
 pub mod calculations;
 pub mod error;
+pub mod expense_split;
 pub mod fee_rates;
 pub mod investment;
 pub mod money;

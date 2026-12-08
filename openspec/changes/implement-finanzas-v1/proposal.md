@@ -25,6 +25,7 @@ El proyecto cuenta con requisitos, arquitectura y decisiones en etapa de definic
 - `financial-calculations`: reglas transversales de cálculo, centralización, no edición de resultados, recálculo y precisión monetaria.
 - `application-settings`: preferencias visuales (tema oscuro predeterminado, tema claro alternativo), persistencia local, aplicación antes del primer render, navegación con Inicio y dos módulos funcionales (Suscripciones y servicios, Cauciones bursátiles), identidad visual Romer Technical Suite compartida entre temas y legibilidad de tablas y formularios.
 - `opencode-launcher`: apertura de una terminal externa en el directorio del proyecto, sin chat integrado ni acceso a los datos financieros.
+- `expense-split`: calculadora para dividir gastos entre personas, sin persistencia; agregada después de la fase 7 (D-046).
 
 Justificación de la separación: cada capacidad tiene un dueño de comportamiento distinto. Los totales y la parte del usuario pertenecen a `services`; los gastos del mes y la cobertura pertenecen a `investments`; las reglas que afectan a ambas (no editar resultados, recálculo, moneda y precisión) se concentran en `financial-calculations` para evitar duplicación. La navegación y el tema se agrupan en `application-settings` porque son presentación y no generan requisitos funcionales nuevos. Dividir gastos queda fuera de fase 7 y se registra como backlog; no constituye capacidad funcional de esta fase.
 
