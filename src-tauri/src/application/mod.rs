@@ -1,5 +1,6 @@
 ﻿pub mod app_status;
 pub mod error;
+pub mod expense_split_dtos;
 pub mod investment_dtos;
 pub mod investment_pdf;
 pub mod investment_queries;

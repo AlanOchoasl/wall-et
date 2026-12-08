@@ -289,12 +289,13 @@ Esta sección prevalece sobre las descripciones anteriores de menú, encabezado,
 - **Distribución de mi gasto (D-045):** barra de 10px por moneda, con separación de 2px y leyenda con nombre y porcentaje. Ocho colores (`--series-0` a `--series-7`) según la posición en la tabla; desde el noveno servicio, gris.
 - **Tabla de Servicios:** punto por fila con el mismo color que en la distribución, personas en una etiqueta y "Mi parte" destacada.
 - **Acciones de fila:** botones con ícono, nombre accesible y ayuda al pasar el mouse.
+- **Dividir gastos (D-046):** formulario y participantes a la izquierda (7/12); totales, posición neta y transferencias a la derecha (5/12). Cuota en verde lima, saldos en verde o rojo con texto, flechas y **Copiar WhatsApp** en cian. Una sola columna hasta 1120px. La edición usa el mismo formulario y resalta la fila.
 - **Tema claro:** misma composición, con verdes y cianes más oscuros para mantener el contraste.
 
 ### 9.5 Funcionalidades futuras deshabilitadas
 
-- **Dividir gastos** está fuera de fase 7 y en backlog. Si aparece visualmente, solo como elemento deshabilitado, sin navegación, interacción, operaciones ni acciones ficticias.
-- No representar dominio, saldos, liquidaciones, participantes ni flujos de datos inexistentes.
+- **Dividir gastos** ya no es una funcionalidad futura: rige D-046 y la sección 9.4. Las menciones de este documento a su exclusión describen la fase 7.
+- No representar dominios ni flujos de datos inexistentes.
 - Otras ampliaciones futuras (cartera/cotizaciones, gráficos con datos reales, WhatsApp, integración avanzada OpenCode, etc.) permanecen en backlog salvo aprobación y especificación.
 
 ### 9.6 Acción OpenCode

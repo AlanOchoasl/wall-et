@@ -5,6 +5,7 @@ type HomeScreenProps = {
   statusError: string | null;
   onNavigateServices: () => void;
   onNavigateCauciones: () => void;
+  onNavigateSplit: () => void;
 };
 
 export function HomeScreen({
@@ -12,6 +13,7 @@ export function HomeScreen({
   statusError,
   onNavigateServices,
   onNavigateCauciones,
+  onNavigateSplit,
 }: HomeScreenProps) {
   return (
     <section className="home-screen" aria-labelledby="home-title">
@@ -36,6 +38,13 @@ export function HomeScreen({
             onClick={onNavigateCauciones}
           >
             Ir a Cauciones bursátiles
+          </button>
+          <button
+            type="button"
+            className="button button--secondary"
+            onClick={onNavigateSplit}
+          >
+            Ir a Dividir gastos
           </button>
         </div>
       </div>

@@ -21,7 +21,7 @@ La primera versión debe proporcionar una base funcional y clara sobre la cual i
 - Gestión de servicios mensuales.
 - Gestión básica de inversiones en cauciones con datos ingresados manualmente.
 - Botón para abrir una terminal externa en el directorio del proyecto y ejecutar OpenCode (fase 8 según alcance vigente).
-- Dividir gastos queda fuera de fase 7 y en backlog; cualquier presencia visual futura debe estar deshabilitada y sin acciones ficticias.
+- Calculadora para dividir gastos entre personas, sin guardar datos (D-046, posterior a la fase 7).
 - Diseño preparado para poder ampliar el producto más adelante, sin implementar ahora conversión de monedas ni gestión histórica. D-024 admite ARS y USD desde v1; la conversión sigue fuera de alcance.
 
 ## 3. Requisitos funcionales
@@ -198,7 +198,17 @@ La posibilidad de que OpenCode consulte o modifique servicios e inversiones medi
 - Mantener legibilidad de tablas, formularios, totales e indicadores en ambos temas.
 - La navegación funcional de fase 7 incluye Inicio, Suscripciones y servicios y Cauciones bursátiles.
 - Inicio es una landing minimalista: presenta la aplicación y ofrece accesos a los módulos funcionales; no es dashboard financiero ni incluye indicadores, gráficos, actividad reciente o métricas inventadas/no respaldadas.
-- Las funcionalidades futuras pueden tener presencia visual deshabilitada, sin navegación, interacción, operaciones ni acciones ficticias. Dividir gastos queda fuera de fase 7 y en backlog.
+- Las funcionalidades futuras pueden tener presencia visual deshabilitada, sin navegación, interacción, operaciones ni acciones ficticias.
+
+### RF-06 — Dividir gastos
+
+Reglas completas en D-046.
+
+- Agregar, editar y eliminar pagos con persona, monto en pesos y concepto opcional; hasta 20 personas.
+- Mostrar total, cantidad de personas, cuota, saldo de cada persona y la menor cantidad de transferencias posible.
+- Copiar el resumen al portapapeles para pegarlo en un chat.
+- Vaciar la división con confirmación.
+- No guardar la división ni usarla en Servicios o Cauciones.
 
 ## 4. Requisitos no funcionales
 
@@ -220,7 +230,7 @@ La posibilidad de que OpenCode consulte o modifique servicios e inversiones medi
 - Importación automática de movimientos bancarios.
 - Editor de fórmulas de estilo Excel.
 - División desigual de gastos compartidos.
-- Módulo funcional de Dividir gastos (dominio, persistencia, cálculos, comandos e interfaz funcional) en fase 7; queda en backlog.
+- Guardar divisiones de gastos o dividirlas en otra moneda (D-046).
 - Dashboard financiero, KPIs/gráficos/actividad reciente inventados en Inicio.
 - Chat de IA embebido.
 - Integración avanzada para que OpenCode modifique datos financieros mediante una API local.
@@ -235,7 +245,7 @@ Aunque no se implementan ahora, el diseño debe evitar bloquear:
 4. Impuesto a las Ganancias y conexión con IOL para cauciones.
 5. Operaciones controladas para que OpenCode consulte y modifique datos de la aplicación.
 6. Incorporación de otros tipos de gastos.
-7. Módulo Dividir gastos (dominio, persistencia, cálculos, comandos e interfaz funcional), con reglas de reparto/liquidación por definir.
+7. Guardado de las divisiones de gastos.
 8. Resumen/Inicio ampliado con métricas o gráficos solo cuando estén respaldados por datos reales y requisitos aprobados.
 9. Ampliaciones de cauciones (cartera, cotizaciones, gráficos con datos reales) sujetas a nuevas decisiones.
 10. Resumen por WhatsApp u otras integraciones externas, sujetas a decisiones de privacidad, confirmación y alcance.
