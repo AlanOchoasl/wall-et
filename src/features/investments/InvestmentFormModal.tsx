@@ -11,6 +11,7 @@ import {
   updateInvestment,
 } from "../../shared/api";
 import { toCommandError } from "../../shared/commands";
+import { playSound } from "../../shared/sound";
 import { trapFocus } from "../../shared/trapFocus";
 import { FeeRatesModal } from "./FeeRatesModal";
 import { InvestmentPreview } from "./InvestmentPreview";
@@ -286,6 +287,7 @@ export function InvestmentFormModal({
 
       setSubmitting(false);
       submittingRef.current = false;
+      void playSound("save");
       onSaved();
     } catch (reason: unknown) {
       const error = toCommandError(reason);

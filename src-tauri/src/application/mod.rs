@@ -11,4 +11,5 @@ pub mod service_dtos;
 pub mod service_repository;
 pub mod service_use_cases;
 pub mod settings_repository;
+pub mod sound;
 pub mod theme;

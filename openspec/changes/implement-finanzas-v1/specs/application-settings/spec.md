@@ -101,6 +101,20 @@ El sistema SHALL mostrar tablas con encabezados que identifiquen cada columna y 
 - **WHEN** el usuario cambia entre tema claro y oscuro
 - **THEN** el texto, los encabezados y los mensajes de validación siguen siendo legibles en ambos temas
 
+### Requirement: Ofrecer sonidos de interfaz
+
+El sistema SHALL reproducir un sonido breve al abrir o cerrar el menú, al cambiar de sección y al guardar un servicio o una caución (D-048). MUST permitir desactivarlos y MUST conservar esa preferencia. Un fallo de audio MUST NOT interrumpir la acción.
+
+#### Scenario: Sonido al guardar
+
+- **WHEN** el usuario guarda una caución y la operación termina bien
+- **THEN** el sistema reproduce el sonido de confirmación
+
+#### Scenario: Sonidos desactivados
+
+- **WHEN** el usuario desactiva los sonidos, cierra y vuelve a abrir la aplicación
+- **THEN** ninguna acción produce sonido hasta que los active
+
 ### Requirement: Persistir las preferencias localmente
 
 El sistema SHALL guardar las preferencias de la aplicación de forma local y MUST recuperarlas al iniciar. La pérdida o ausencia de una preferencia MUST NOT impedir el funcionamiento de la aplicación ni afectar los datos financieros.

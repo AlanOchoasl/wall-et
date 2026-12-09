@@ -245,6 +245,14 @@ export function setTheme(value: ThemePreference): Promise<ThemePreference> {
   return invokeCommand<ThemePreference>("set_theme", { value });
 }
 
+export function getSoundEnabled(): Promise<boolean> {
+  return invokeCommand<boolean>("get_sound_enabled");
+}
+
+export function setSoundEnabled(enabled: boolean): Promise<boolean> {
+  return invokeCommand<boolean>("set_sound_enabled", { enabled });
+}
+
 export function openTerminal(): Promise<null> {
   return invokeCommand<null>("open_terminal");
 }

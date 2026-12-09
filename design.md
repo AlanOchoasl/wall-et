@@ -312,6 +312,7 @@ La apertura de terminal externa para OpenCode es alcance de fase 8. El encabezad
 - Usar una familia consistente (Lucide o equivalente).
 - Los iconos acompañan etiquetas comprensibles; no reemplazan texto en acciones importantes.
 - **Ícono de la aplicación (D-047):** W geométrica clara (`#f0f1f2`) con dos luces verde lima (`#c4ff44`) sobre un cuadrado redondeado oscuro (`#121316`). Es igual en ambos temas. Original: `src/assets/wall-et-icon.svg`; los tamaños de `src-tauri/icons/` se generan desde ese archivo con `tauri icon`.
+- **Sonidos (D-048):** interruptor con ícono de parlante sobre el del tema, con su mismo aspecto.
 
 ---
 

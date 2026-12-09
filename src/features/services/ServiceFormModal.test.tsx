@@ -6,8 +6,10 @@ import {
   updateService,
   type ServiceRecordDto,
 } from "../../shared/api";
+import { playSound } from "../../shared/sound";
 import { ServiceFormModal } from "./ServiceFormModal";
 
+vi.mock("../../shared/sound", () => ({ playSound: vi.fn() }));
 vi.mock("../../shared/api", () => ({
   createService: vi.fn(),
   updateService: vi.fn(),
@@ -96,6 +98,7 @@ function expectFieldError(label: string, message: string) {
 
 describe("ServiceFormModal", () => {
   beforeEach(() => {
+    vi.mocked(playSound).mockReset();
     vi.clearAllMocks();
     mockedCreateService.mockResolvedValue(service);
     mockedUpdateService.mockResolvedValue(service);
@@ -169,6 +172,7 @@ describe("ServiceFormModal", () => {
     });
     expect(mockedUpdateService).not.toHaveBeenCalled();
     expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(playSound).toHaveBeenCalledWith("save");
   });
 
   it.each(["100,50", "1234.56"])(
@@ -255,6 +259,7 @@ describe("ServiceFormModal", () => {
       "aria-invalid",
       "true",
     );
+    expect(playSound).not.toHaveBeenCalled();
   });
 
   it("envía la edición sin currencyCode ni datos derivados", async () => {
