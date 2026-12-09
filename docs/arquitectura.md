@@ -138,6 +138,7 @@ Una fila por moneda con las tarifas vigentes para cauciones nuevas (`commission_
 
 Preferencias de la aplicación, por ejemplo:
 - Tema visual (claro/oscuro).
+- Sonidos activados o desactivados (D-048).
 - Configuración general de interfaz.
 
 ### Historial y auditoría

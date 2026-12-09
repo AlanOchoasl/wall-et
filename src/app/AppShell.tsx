@@ -4,6 +4,7 @@ import type { ThemePreference } from "../shared/api";
 import { Header } from "./Header";
 import { type AppSectionId, getSectionById } from "./navigation";
 import { Sidebar } from "./Sidebar";
+import type { SoundControl } from "./useSound";
 
 type AppShellProps = {
   activeSection: AppSectionId;
@@ -12,6 +13,7 @@ type AppShellProps = {
   themeSaving: boolean;
   onThemeChange: (theme: ThemePreference) => void;
   themeError: string | null;
+  sound: SoundControl;
   inicio: ReactNode;
   servicios: ReactNode;
   cauciones: ReactNode;
@@ -25,6 +27,7 @@ export function AppShell({
   themeSaving,
   onThemeChange,
   themeError,
+  sound,
   inicio,
   servicios,
   cauciones,
@@ -40,6 +43,7 @@ export function AppShell({
         theme={theme}
         themeSaving={themeSaving}
         onThemeChange={onThemeChange}
+        sound={sound}
       />
 
       <div className="app-layout__main">
@@ -49,6 +53,11 @@ export function AppShell({
           {themeError ? (
             <p className="app-layout__theme-error" role="alert">
               {themeError}
+            </p>
+          ) : null}
+          {sound.error ? (
+            <p className="app-layout__theme-error" role="alert">
+              {sound.error}
             </p>
           ) : null}
 

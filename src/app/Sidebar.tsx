@@ -3,7 +3,9 @@ import { useState } from "react";
 import brandIcon from "../assets/wall-et-icon.svg";
 import type { ThemePreference } from "../shared/api";
 import { Icon } from "../shared/Icon";
+import { playSound } from "../shared/sound";
 import { APP_SECTIONS, type AppSectionId } from "./navigation";
+import type { SoundControl } from "./useSound";
 
 type SidebarProps = {
   activeSection: AppSectionId;
@@ -11,6 +13,7 @@ type SidebarProps = {
   theme: ThemePreference;
   themeSaving: boolean;
   onThemeChange: (theme: ThemePreference) => void;
+  sound: SoundControl;
 };
 
 export function Sidebar({
@@ -19,10 +22,17 @@ export function Sidebar({
   theme,
   themeSaving,
   onThemeChange,
+  sound,
 }: SidebarProps) {
   const [expanded, setExpanded] = useState(false);
   const dark = theme === "dark";
   const toggleLabel = expanded ? "Contraer menú" : "Expandir menú";
+  const soundIcon = sound.enabled ? "sound" : "muted";
+
+  function handleToggle() {
+    void playSound(expanded ? "close" : "open");
+    setExpanded(!expanded);
+  }
 
   return (
     <aside
@@ -41,7 +51,7 @@ export function Sidebar({
           aria-label={toggleLabel}
           aria-expanded={expanded}
           title={toggleLabel}
-          onClick={() => setExpanded(!expanded)}
+          onClick={handleToggle}
         >
           <Icon name="panel" />
         </button>
@@ -68,6 +78,28 @@ export function Sidebar({
       </nav>
 
       <div className="app-sidebar__footer">
+        <button
+          type="button"
+          role="switch"
+          className="theme-switch"
+          aria-label="Sonidos"
+          aria-checked={sound.enabled}
+          title={sound.enabled ? "Desactivar sonidos" : "Activar sonidos"}
+          disabled={sound.saving}
+          onClick={() => sound.onChange(!sound.enabled)}
+        >
+          {expanded ? (
+            <>
+              <Icon name={soundIcon} />
+              <span className="theme-switch__label">Sonidos</span>
+            </>
+          ) : null}
+          <span className="theme-switch__track">
+            <span className="theme-switch__thumb">
+              {expanded ? null : <Icon name={soundIcon} />}
+            </span>
+          </span>
+        </button>
         <button
           type="button"
           role="switch"
