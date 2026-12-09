@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 // Los cálculos financieros viven solo en el dominio Rust. Esta lista reúne las
 // únicas operaciones aritméticas admitidas en la interfaz: años, meses, días, foco,
-// columnas, contadores de recarga y lectura de la cantidad de personas.
+// columnas, contadores de recarga, lectura de la cantidad de personas y tiempos de audio.
 const ALLOWED = new Set([
   "COLUMN_COUNT - 2",
   "Math.max(current + 1, Number.isNaN(selected) ? current : selected)",
@@ -19,11 +19,14 @@ const ALLOWED = new Set([
   "Number(year)",
   "Number.parseInt(currentYear(), 10)",
   "Number.parseInt(selectedYear, 10)",
+  "audio.currentTime + delay",
   "current + 1",
   "current - 5",
   "day + 1",
   "focusable.length - 1",
   "label.charAt(0).toUpperCase() + label.slice(1)",
+  "start + ATTACK_SECONDS",
+  "start + NOTE_SECONDS",
   "token + 1",
   "value + 1",
   "year -= 1",

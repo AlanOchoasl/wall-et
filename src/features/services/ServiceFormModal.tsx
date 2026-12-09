@@ -8,6 +8,7 @@ import {
   updateService,
 } from "../../shared/api";
 import { toCommandError } from "../../shared/commands";
+import { playSound } from "../../shared/sound";
 
 const FIELD_NAMES = [
   "name",
@@ -274,6 +275,7 @@ export function ServiceFormModal({
 
       setSubmitting(false);
       submittingRef.current = false;
+      void playSound("save");
       onSaved();
     } catch (reason: unknown) {
       const error = toCommandError(reason);

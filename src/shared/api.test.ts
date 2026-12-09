@@ -12,12 +12,14 @@ import {
   getAnnualSummary,
   getMonthlySummary,
   getServiceTotals,
+  getSoundEnabled,
   getTheme,
   listActiveServices,
   listFrozenServices,
   listInvestmentsByMonth,
   openTerminal,
   reactivateService,
+  setSoundEnabled,
   setTheme,
   getFeeRates,
   previewInvestment,
@@ -130,6 +132,15 @@ describe("tema API", () => {
 
     await expect(setTheme("light")).resolves.toBe("light");
     expect(mockedInvoke).toHaveBeenCalledWith("set_theme", { value: "light" });
+  });
+
+  it("lee y guarda la preferencia de sonido", async () => {
+    mockedInvoke.mockResolvedValue(false);
+
+    await expect(getSoundEnabled()).resolves.toBe(false);
+    expect(mockedInvoke).toHaveBeenCalledWith("get_sound_enabled", undefined);
+    await expect(setSoundEnabled(false)).resolves.toBe(false);
+    expect(mockedInvoke).toHaveBeenCalledWith("set_sound_enabled", { enabled: false });
   });
 
   it("openTerminal invoca open_terminal sin argumentos", async () => {
