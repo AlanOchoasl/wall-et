@@ -11,7 +11,7 @@ vi.mock("../shared/api", () => ({ openTerminal: vi.fn() }));
 const mockedOpenTerminal = vi.mocked(openTerminal);
 
 function renderHeader() {
-  render(<Header sectionTitle="Inicio" />);
+  render(<Header sectionTitle="Inicio" maximized={false} />);
   return screen.getByRole("button", { name: "Abrir terminal" });
 }
 

@@ -245,14 +245,12 @@ body {
 }
 
 .app-layout {
-  min-height: 100vh;
+  height: 100vh;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
 }
 
 .app-sidebar {
-  position: sticky;
-  top: var(--space-4);
   width: 72px;
   height: calc(100vh - 32px);
   margin: var(--space-4) 0 var(--space-4) var(--space-4);
@@ -461,20 +459,52 @@ body {
 
 .app-layout__main {
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
 .app-header {
-  min-height: 64px;
-  padding: var(--space-3) var(--space-8);
+  position: relative;
+  z-index: 11; /* Sobre los diálogos, para poder mover y cerrar la ventana. */
+  flex: none;
+  min-height: 56px;
+  padding-left: var(--space-8);
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-4);
   border-bottom: 1px solid var(--color-border);
   background: var(--color-canvas);
+  user-select: none;
+}
+
+body:has(.modal-backdrop) .app-header__terminal {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.window-controls {
+  align-self: stretch;
+  display: flex;
+}
+
+.window-controls button {
+  width: 46px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+.window-controls button:hover {
+  background: var(--color-action-secondary-hover);
+  color: var(--color-text-primary);
+}
+
+.window-controls button:last-child:hover {
+  background: #c42b1c;
+  color: #ffffff;
 }
 
 .app-header__path,
@@ -488,8 +518,9 @@ body {
 }
 
 .app-header__actions {
+  margin-left: auto;
+  padding-block: var(--space-2);
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4);
 }
@@ -505,9 +536,9 @@ body {
 .app-layout__content {
   flex: 1;
   min-width: 0;
-  width: 100%;
-  max-width: 1440px;
-  padding: var(--space-8);
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-8) max(var(--space-8), (100% - 2200px) / 2);
   display: grid;
   gap: var(--space-4);
   align-content: start;
@@ -533,7 +564,6 @@ body {
 .home-screen {
   display: grid;
   gap: var(--space-4);
-  max-width: 960px;
 }
 
 .home-screen__intro {
@@ -831,9 +861,12 @@ body {
 }
 
 @media (max-width: 720px) {
-  .app-layout__content,
-  .app-header {
+  .app-layout__content {
     padding: var(--space-4);
+  }
+
+  .app-header {
+    padding-left: var(--space-4);
   }
 
   .service-form__actions,
@@ -1038,7 +1071,7 @@ body {
 
 .service-modal {
   width: min(520px, 100%);
-  max-height: calc(100vh - 48px);
+  max-height: calc(100vh - 128px); /* Deja libre la barra de la ventana. */
   overflow-y: auto;
   display: grid;
   gap: var(--space-5);
@@ -1261,6 +1294,30 @@ body {
 
 @media (max-width: 1120px) {
   .split-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Ventanas grandes: textos, tarjetas y filas más amplios. */
+@media (min-width: 1600px) and (min-height: 900px) {
+  .app-layout__content {
+    padding-block: var(--space-6);
+    --font-size-xs: 14px;
+    --font-size-sm: 15px;
+    --font-size-md: 17px;
+    font-size: var(--font-size-md);
+  }
+
+  .stat-card { padding: var(--space-6); }
+  .stat-card__value { font-size: 38px; }
+  .stat-card__label,
+  .distribution :is(h2, h3),
+  .services-table thead th,
+  .investments-table thead th { font-size: 12px; }
+  .distribution { padding: var(--space-5) var(--space-6); }
+  .distribution__bar { height: 14px; }
+  .services-table { font-size: 16px; }
+  .services-table tbody :is(th, td) { height: 58px; }
+  .services-table td.cell-category { max-width: 220px; }
+  .services-table td.cell-notes { max-width: 420px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
