@@ -12,8 +12,10 @@ import {
   setFeeRates,
   updateInvestment,
 } from "../../shared/api";
+import { playSound } from "../../shared/sound";
 import { InvestmentFormModal } from "./InvestmentFormModal";
 
+vi.mock("../../shared/sound", () => ({ playSound: vi.fn() }));
 vi.mock("../../shared/api", () => ({
   createInvestment: vi.fn(),
   getFeeRates: vi.fn(),
@@ -122,6 +124,7 @@ function expectFieldError(label: string, message: string) {
 
 describe("InvestmentFormModal", () => {
   beforeEach(() => {
+    vi.mocked(playSound).mockReset();
     vi.clearAllMocks();
     mockedCreateInvestment.mockResolvedValue({} as InvestmentSummaryDto);
     mockedUpdateInvestment.mockResolvedValue({} as InvestmentSummaryDto);
@@ -219,6 +222,7 @@ describe("InvestmentFormModal", () => {
     });
     expect(mockedUpdateInvestment).not.toHaveBeenCalled();
     expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(playSound).toHaveBeenCalledWith("save");
   });
 
   it.each(["1000,50", "1000.50"])(
@@ -361,6 +365,7 @@ describe("InvestmentFormModal", () => {
       "aria-invalid",
       "true",
     );
+    expect(playSound).not.toHaveBeenCalled();
   });
 
   it("muestra como error general un error de mes recibido en edición", async () => {

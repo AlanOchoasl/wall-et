@@ -2,11 +2,13 @@
 
 import { AppShell } from "./app/AppShell";
 import type { AppSectionId } from "./app/navigation";
+import { useSound } from "./app/useSound";
 import { HomeScreen } from "./features/home/HomeScreen";
 import { CaucionesScreen } from "./features/investments/CaucionesScreen";
 import { ServicesScreen } from "./features/services/ServicesScreen";
 import { SplitScreen } from "./features/split/SplitScreen";
 import { getAppStatus, setTheme, type AppStatus, type ThemePreference } from "./shared/api";
+import { playSound } from "./shared/sound";
 
 function applyTheme(theme: ThemePreference): void {
   document.documentElement.dataset.theme = theme;
@@ -16,9 +18,11 @@ function applyTheme(theme: ThemePreference): void {
 
 type AppProps = {
   initialTheme: ThemePreference;
+  initialSound?: boolean;
 };
 
-export function App({ initialTheme }: AppProps) {
+export function App({ initialTheme, initialSound = true }: AppProps) {
+  const sound = useSound(initialSound);
   const [status, setStatus] = useState<AppStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [theme, setThemeState] = useState<ThemePreference>(initialTheme);
@@ -89,6 +93,7 @@ export function App({ initialTheme }: AppProps) {
       return;
     }
 
+    void playSound("navigate");
     setActiveSection(section);
     if (section === "cauciones") {
       setCaucionesVisited(true);
@@ -104,6 +109,7 @@ export function App({ initialTheme }: AppProps) {
       themeSaving={themeSaving}
       onThemeChange={(nextTheme) => void handleThemeChange(nextTheme)}
       themeError={themeError}
+      sound={sound}
       inicio={
         <HomeScreen
           status={status}

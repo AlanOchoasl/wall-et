@@ -55,6 +55,8 @@ pub fn run() {
             commands::expense_split::split_expenses,
             commands::settings::get_theme,
             commands::settings::set_theme,
+            commands::settings::get_sound_enabled,
+            commands::settings::set_sound_enabled,
             commands::terminal::open_terminal
         ])
         .run(tauri::generate_context!())
