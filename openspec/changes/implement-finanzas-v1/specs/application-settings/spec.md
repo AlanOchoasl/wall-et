@@ -115,6 +115,16 @@ El sistema SHALL reproducir un sonido breve al abrir o cerrar el menú, al cambi
 - **WHEN** el usuario desactiva los sonidos, cierra y vuelve a abrir la aplicación
 - **THEN** ninguna acción produce sonido hasta que los active
 
+### Requirement: Controlar la ventana desde la aplicación
+
+El sistema SHALL adaptar el contenido al ancho de la ventana y SHALL ofrecer minimizar, maximizar o restaurar y cerrar desde su barra superior (D-049). F11 MUST alternar la pantalla completa.
+
+#### Scenario: Pantalla completa
+
+- **WHEN** el usuario presiona F11
+- **THEN** la aplicación ocupa toda la pantalla y oculta la barra superior
+- **AND** al presionar F11 otra vez vuelve al estado anterior
+
 ### Requirement: Persistir las preferencias localmente
 
 El sistema SHALL guardar las preferencias de la aplicación de forma local y MUST recuperarlas al iniciar. La pérdida o ausencia de una preferencia MUST NOT impedir el funcionamiento de la aplicación ni afectar los datos financieros.

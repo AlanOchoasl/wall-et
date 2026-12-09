@@ -5,6 +5,7 @@ import { Header } from "./Header";
 import { type AppSectionId, getSectionById } from "./navigation";
 import { Sidebar } from "./Sidebar";
 import type { SoundControl } from "./useSound";
+import { useWindowState } from "./useWindowState";
 
 type AppShellProps = {
   activeSection: AppSectionId;
@@ -34,6 +35,7 @@ export function AppShell({
   dividir,
 }: AppShellProps) {
   const sectionTitle = getSectionById(activeSection).label;
+  const { maximized, fullscreen } = useWindowState();
 
   return (
     <div className="app-layout">
@@ -47,7 +49,9 @@ export function AppShell({
       />
 
       <div className="app-layout__main">
-        <Header sectionTitle={sectionTitle} />
+        {fullscreen ? null : (
+          <Header sectionTitle={sectionTitle} maximized={maximized} />
+        )}
 
         <main className="app-layout__content" id="main-content" tabIndex={-1}>
           {themeError ? (

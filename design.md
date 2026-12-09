@@ -124,6 +124,7 @@ Evitar títulos excesivamente grandes que resten espacio útil a las tablas.
 - Radios: 6px (elementos pequeños), 8px (inputs, botones, tarjetas), 999px (píldoras cuando aplique).
 - Márgenes laterales de escritorio: 24–32px.
 - Aprovechar el ancho de la ventana para las tablas; permitir scroll horizontal antes que comprimir ilegiblemente columnas.
+- **Ventana (D-049):** barra superior de 56px con los controles de la ventana a la derecha, de 46px de ancho; cerrar se pone rojo al pasar el mouse. Desde 1600×900px crecen textos, tarjetas y filas de servicios.
 
 La composición debe adaptarse al tamaño de la ventana sin convertir la aplicación de escritorio en una interfaz móvil con navegación o funciones nuevas.
 
