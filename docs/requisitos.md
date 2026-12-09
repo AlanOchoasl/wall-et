@@ -196,6 +196,7 @@ La posibilidad de que OpenCode consulte o modifique servicios e inversiones medi
 - Aplicar el tema antes del primer render, evitando parpadeos.
 - Si no existe preferencia o la preferencia es inválida, iniciar con tema oscuro.
 - Ofrecer sonidos breves al usar el menú, cambiar de sección y guardar servicios o cauciones, con un interruptor persistido (D-048).
+- Adaptar el contenido al ancho de la ventana, integrar los controles de la ventana en la barra superior y alternar la pantalla completa con F11 (D-049).
 - Mantener legibilidad de tablas, formularios, totales e indicadores en ambos temas.
 - La navegación funcional de fase 7 incluye Inicio, Suscripciones y servicios y Cauciones bursátiles.
 - Inicio es una landing minimalista: presenta la aplicación y ofrece accesos a los módulos funcionales; no es dashboard financiero ni incluye indicadores, gráficos, actividad reciente o métricas inventadas/no respaldadas.
