@@ -1,4 +1,5 @@
 ﻿pub mod app_status;
+pub mod debit_cards;
 pub mod error;
 pub mod expense_split_dtos;
 pub mod investment_dtos;
