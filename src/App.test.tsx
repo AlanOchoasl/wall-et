@@ -38,7 +38,7 @@ describe("App", () => {
     }));
   });
 
-  it("muestra el estado inicial de la aplicación en Inicio", async () => {
+  it("muestra Inicio al abrir la aplicación", async () => {
     mockedGetAppStatus.mockResolvedValue({
       appName: "App de Finanzas",
       version: "0.1.0",
@@ -49,12 +49,7 @@ describe("App", () => {
 
     render(<App initialTheme="dark" />);
 
-    expect(
-      screen.getByRole("heading", { name: "Tu espacio personal de finanzas", level: 1 }),
-    ).toBeInTheDocument();
-    expect(await screen.findByText("0.1.0")).toBeInTheDocument();
-    expect(screen.getByText("Lista (esquema 1)")).toBeInTheDocument();
-    expect(screen.getByText("ARS")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Wall-et", level: 1 })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Suscripciones y servicios" }),
     ).toBeInTheDocument();
@@ -77,23 +72,5 @@ describe("App", () => {
         name: "Tema oscuro",
       }),
     ).toBeChecked();
-  });
-
-  it("muestra un error si el estado no se puede cargar", async () => {
-    mockedGetAppStatus.mockRejectedValue(new Error("fallo de conexión"));
-
-    render(<App initialTheme="dark" />);
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "fallo de conexión",
-    );
-  });
-
-  it("muestra el estado de carga antes de resolver", () => {
-    mockedGetAppStatus.mockReturnValue(new Promise(() => {}));
-
-    render(<App initialTheme="dark" />);
-
-    expect(screen.getByText("Cargando estado…")).toBeInTheDocument();
   });
 });

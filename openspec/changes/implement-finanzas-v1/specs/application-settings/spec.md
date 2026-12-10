@@ -30,7 +30,7 @@ El sistema SHALL permitir elegir entre tema claro y tema oscuro. El selector de 
 
 ### Requirement: Definir navegación funcional de fase 7
 
-La navegación principal SHALL ofrecer Inicio y dos módulos funcionales: Suscripciones y servicios y Cauciones bursátiles. Inicio MUST ser una landing minimalista que presente la aplicación y ofrezca accesos a los módulos funcionales; MUST NOT ser un dashboard financiero ni incorporar indicadores, gráficos, actividad reciente o métricas inventadas/no respaldadas por datos y requisitos aprobados. El sistema MUST NOT agregar buscadores, notificaciones, gráficos históricos, reportes, integración con IA ni módulos funcionales adicionales en fase 7. Después de la fase 7, la navegación y los accesos de Inicio suman Dividir gastos (D-046).
+La navegación principal SHALL ofrecer Inicio y dos módulos funcionales: Suscripciones y servicios y Cauciones bursátiles. Inicio MUST ser una landing minimalista que presente la aplicación y ofrezca accesos a los módulos funcionales; MUST NOT ser un dashboard financiero ni incorporar indicadores, gráficos, actividad reciente o métricas inventadas/no respaldadas por datos y requisitos aprobados. El sistema MUST NOT agregar buscadores, notificaciones, gráficos históricos, reportes, integración con IA ni módulos funcionales adicionales en fase 7. Después de la fase 7, la navegación y los accesos de Inicio suman Dividir gastos (D-046), y los accesos de Inicio pasan a ser tarjetas que resumen cada sección con datos reales del backend (D-050).
 
 El shell de navegación MUST mantener montadas las pantallas funcionales al cambiar de sección (keep-alive), preservando estado local visible cuando no haya una invalidación explícita. Al regresar a Cauciones bursátiles, el sistema MUST refrescar su resumen/datos derivados para reflejar cambios realizados en Servicios; este refresco no debe recalcular reglas financieras en UI.
 
@@ -43,6 +43,12 @@ El shell de navegación MUST mantener montadas las pantallas funcionales al camb
 
 - **WHEN** el usuario selecciona Inicio
 - **THEN** el sistema muestra una landing minimalista con presentación de la aplicación y accesos a Suscripciones y servicios y Cauciones bursátiles
+
+#### Scenario: Tarjetas de Inicio
+
+- **WHEN** el usuario abre Inicio con servicios activos y cauciones cargadas
+- **THEN** ve tres tarjetas con su parte de los servicios, el resultado de cauciones del mes de referencia en verde o rojo y la división en curso
+- **AND** al elegir una tarjeta, la aplicación abre esa sección
 
 #### Scenario: Acceso a servicios
 

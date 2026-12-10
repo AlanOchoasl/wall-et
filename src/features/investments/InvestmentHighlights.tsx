@@ -47,11 +47,15 @@ function CoverageCard({
   );
 }
 
-/** Usa el mes actual o, si no tiene cauciones, el último mes cargado del ejercicio. */
+/** El mes actual o, si no tiene cauciones, el último mes cargado del ejercicio. */
+export function pickReferenceMonth(summary: AnnualSummaryDto) {
+  const loaded = summary.months.filter((month) => month.result);
+  return loaded.find((month) => month.month === currentMonthCode()) ?? loaded.at(-1);
+}
+
 export function InvestmentHighlights({ summary }: { summary: AnnualSummaryDto }) {
   const loaded = summary.months.filter((month) => month.result);
-  const reference =
-    loaded.find((month) => month.month === currentMonthCode()) ?? loaded.at(-1);
+  const reference = pickReferenceMonth(summary);
   const result = reference?.result ?? null;
   const [first, last] = [loaded.at(0), loaded.at(-1)].map((month) =>
     month ? formatMonthName(month.month).slice(0, 3) : "",
