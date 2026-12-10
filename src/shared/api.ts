@@ -245,6 +245,37 @@ export function setTheme(value: ThemePreference): Promise<ThemePreference> {
   return invokeCommand<ThemePreference>("set_theme", { value });
 }
 
+export type CardNetwork = "visa" | "mastercard";
+
+export type DebitCardInputDto = {
+  issuer: string;
+  lastFour: string;
+  network: CardNetwork;
+  /** MM/AA */
+  expiry: string;
+  alias: string | null;
+  cbu: string | null;
+  color: string;
+};
+
+export type DebitCardDto = DebitCardInputDto & { id: string; expired: boolean };
+
+export function listDebitCards(): Promise<DebitCardDto[]> {
+  return invokeCommand<DebitCardDto[]>("list_debit_cards");
+}
+
+export function createDebitCard(input: DebitCardInputDto): Promise<DebitCardDto> {
+  return invokeCommand<DebitCardDto>("create_debit_card", { input });
+}
+
+export function updateDebitCard(id: string, input: DebitCardInputDto): Promise<DebitCardDto> {
+  return invokeCommand<DebitCardDto>("update_debit_card", { id, input });
+}
+
+export function deleteDebitCard(id: string): Promise<null> {
+  return invokeCommand<null>("delete_debit_card", { id });
+}
+
 export function getSoundEnabled(): Promise<boolean> {
   return invokeCommand<boolean>("get_sound_enabled");
 }
