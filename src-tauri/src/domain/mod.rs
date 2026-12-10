@@ -1,4 +1,5 @@
 pub mod calculations;
+pub mod debit_card;
 pub mod error;
 pub mod expense_split;
 pub mod fee_rates;

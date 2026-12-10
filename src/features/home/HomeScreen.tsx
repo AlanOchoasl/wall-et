@@ -7,6 +7,7 @@ import {
   listActiveServices,
 } from "../../shared/api";
 import { Icon } from "../../shared/Icon";
+import { DebitCards } from "../cards/DebitCards";
 import { formatExactMoney, formatMoney, formatSignedMoney } from "../../shared/moneyDisplay";
 import { formatMonthLabel } from "../investments/formatInvestmentDisplay";
 import { pickReferenceMonth } from "../investments/InvestmentHighlights";
@@ -160,6 +161,8 @@ export function HomeScreen({
         />
         <HomeCard title="Dividir gastos" content={splitCard(split)} onOpen={onNavigateSplit} />
       </ul>
+
+      <DebitCards />
     </section>
   );
 }

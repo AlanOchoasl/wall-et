@@ -200,6 +200,7 @@ La posibilidad de que OpenCode consulte o modifique servicios e inversiones medi
 - Mantener legibilidad de tablas, formularios, totales e indicadores en ambos temas.
 - La navegación funcional de fase 7 incluye Inicio, Suscripciones y servicios y Cauciones bursátiles.
 - Inicio es una landing minimalista: presenta la aplicación y ofrece accesos a los módulos funcionales; no es dashboard financiero ni incluye indicadores, gráficos, actividad reciente o métricas inventadas/no respaldadas.
+- Inicio muestra debajo las tarjetas de débito del usuario, con los últimos 4 números, red, vencimiento, alias y CBU/CVU copiables (D-051).
 - Desde D-050, los accesos de Inicio son tres tarjetas que resumen cada sección con datos reales: mi parte de servicios, el resultado de cauciones del mes de referencia y la división en curso.
 - Las funcionalidades futuras pueden tener presencia visual deshabilitada, sin navegación, interacción, operaciones ni acciones ficticias.
 

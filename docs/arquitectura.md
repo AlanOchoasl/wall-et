@@ -55,6 +55,7 @@ Coordina los casos de uso:
 - Eliminar una caución por identificador (`delete_investment`), tras la confirmación en la interfaz; si no existe, devuelve `not_found` (D-043).
 - Limpiar manualmente las inversiones del ejercicio anual seleccionado, con confirmación explícita, alcance limitado a ese año, operación idempotente y devolución de la cantidad eliminada; si no hay inversiones, informa que no había inversiones para eliminar.
 - Dividir gastos entre personas (`split_expenses`, D-046). El comando no usa SQLite: recibe todos los pagos y devuelve participantes, saldos y transferencias. La interfaz conserva el resultado en memoria.
+- Tarjetas de débito (`list_debit_cards`, `create_debit_card`, `update_debit_card`, `delete_debit_card`, D-051). La tabla `debit_card` (migración 4) guarda solo los últimos 4 números; validación en `domain/debit_card`.
 - Abrir una terminal externa desde la aplicación.
 
 ### Dominio
