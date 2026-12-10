@@ -12,6 +12,7 @@ import {
 } from "../../shared/api";
 import { HomeScreen } from "./HomeScreen";
 
+vi.mock("../movements/LatestMovements", () => ({ LatestMovements: () => null }));
 vi.mock("../cards/DebitCards", () => ({ DebitCards: () => null }));
 vi.mock("../../shared/api", () => ({
   getAnnualSummary: vi.fn(),

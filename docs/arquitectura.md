@@ -56,6 +56,7 @@ Coordina los casos de uso:
 - Limpiar manualmente las inversiones del ejercicio anual seleccionado, con confirmación explícita, alcance limitado a ese año, operación idempotente y devolución de la cantidad eliminada; si no hay inversiones, informa que no había inversiones para eliminar.
 - Dividir gastos entre personas (`split_expenses`, D-046). El comando no usa SQLite: recibe todos los pagos y devuelve participantes, saldos y transferencias. La interfaz conserva el resultado en memoria.
 - Tarjetas de débito (`list_debit_cards`, `create_debit_card`, `update_debit_card`, `delete_debit_card`, D-051). La tabla `debit_card` (migración 4) guarda solo los últimos 4 números; validación en `domain/debit_card`.
+- Movimientos (`get_movements_month`, `create_movement`, `update_movement`, `delete_movement`, D-052). La tabla `movement` (migración 5) guarda el monto en centavos y la tarjeta con `ON DELETE SET NULL`; validación y resultado del mes en `domain/movement`, resumen mensual en `application/movements`.
 - Abrir una terminal externa desde la aplicación.
 
 ### Dominio
