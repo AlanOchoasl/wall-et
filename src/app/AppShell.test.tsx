@@ -56,9 +56,9 @@ describe("App shell 7.A", () => {
   it("muestra Inicio como sección inicial con accesos y sin elementos financieros", async () => {
     render(<App initialTheme="dark" />);
 
-    expect(screen.getByRole("heading", { name: "Tu espacio personal de finanzas" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Ir a Suscripciones y servicios" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Ir a Cauciones bursátiles" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Wall-et", level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Suscripciones y servicios:/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Cauciones bursátiles:/ })).toBeInTheDocument();
     expect(screen.queryByText(/KPI/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/gráfico/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/saldo agregado/i)).not.toBeInTheDocument();
@@ -101,7 +101,7 @@ describe("App shell 7.A", () => {
     const user = userEvent.setup();
     render(<App initialTheme="dark" />);
 
-    await user.click(screen.getByRole("button", { name: "Ir a Dividir gastos" }));
+    await user.click(screen.getByRole("button", { name: /^Dividir gastos:/ }));
     await user.type(screen.getByLabelText("Persona"), "Ana");
     await user.click(screen.getByRole("button", { name: "Inicio" }));
     await user.click(screen.getByRole("button", { name: "Dividir gastos" }));

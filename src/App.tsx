@@ -7,7 +7,7 @@ import { HomeScreen } from "./features/home/HomeScreen";
 import { CaucionesScreen } from "./features/investments/CaucionesScreen";
 import { ServicesScreen } from "./features/services/ServicesScreen";
 import { SplitScreen } from "./features/split/SplitScreen";
-import { getAppStatus, setTheme, type AppStatus, type ThemePreference } from "./shared/api";
+import { type ExpenseSplitDto, setTheme, type ThemePreference } from "./shared/api";
 import { playSound } from "./shared/sound";
 
 function applyTheme(theme: ThemePreference): void {
@@ -23,8 +23,6 @@ type AppProps = {
 
 export function App({ initialTheme, initialSound = true }: AppProps) {
   const sound = useSound(initialSound);
-  const [status, setStatus] = useState<AppStatus | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [theme, setThemeState] = useState<ThemePreference>(initialTheme);
   const [themeError, setThemeError] = useState<string | null>(null);
   const [themeSaving, setThemeSaving] = useState(false);
@@ -32,34 +30,12 @@ export function App({ initialTheme, initialSound = true }: AppProps) {
   const [activeSection, setActiveSection] = useState<AppSectionId>("inicio");
   const [caucionesVisited, setCaucionesVisited] = useState(false);
   const [caucionesRefreshToken, setCaucionesRefreshToken] = useState(0);
+  const [homeRefreshToken, setHomeRefreshToken] = useState(0);
+  const [split, setSplit] = useState<ExpenseSplitDto | null>(null);
 
   useEffect(() => {
     latestTheme.current = theme;
   }, [theme]);
-
-  useEffect(() => {
-    let active = true;
-
-    getAppStatus()
-      .then((value) => {
-        if (active) {
-          setStatus(value);
-        }
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setError(
-            reason instanceof Error
-              ? reason.message
-              : "No se pudo obtener el estado de la aplicación.",
-          );
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
 
   async function handleThemeChange(nextTheme: ThemePreference): Promise<void> {
     if (nextTheme === latestTheme.current || themeSaving) {
@@ -99,6 +75,9 @@ export function App({ initialTheme, initialSound = true }: AppProps) {
       setCaucionesVisited(true);
       setCaucionesRefreshToken((token) => token + 1);
     }
+    if (section === "inicio") {
+      setHomeRefreshToken((token) => token + 1);
+    }
   }
 
   return (
@@ -112,8 +91,8 @@ export function App({ initialTheme, initialSound = true }: AppProps) {
       sound={sound}
       inicio={
         <HomeScreen
-          status={status}
-          statusError={error}
+          refreshToken={homeRefreshToken}
+          split={split}
           onNavigateServices={() => handleNavigate("servicios")}
           onNavigateCauciones={() => handleNavigate("cauciones")}
           onNavigateSplit={() => handleNavigate("dividir")}
@@ -126,7 +105,7 @@ export function App({ initialTheme, initialSound = true }: AppProps) {
           enabled={caucionesVisited}
         />
       }
-      dividir={<SplitScreen />}
+      dividir={<SplitScreen onSplitChange={setSplit} />}
     />
   );
 }
