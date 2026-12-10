@@ -12,6 +12,7 @@ const PATHS = {
   maximize: "M6.5 6.5h11v11h-11z",
   unmaximize: "M6 9h9v9H6zM9 9V6h9v9h-3",
   close: "M6.5 6.5l11 11M17.5 6.5l-11 11",
+  arrow: "M4 12h16M14 6l6 6-6 6",
   edit: "M4 20l1-4L16 5l3 3L8 19zM14 7l3 3",
   freeze: "M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5",
   restore: "M5 12a7 7 0 1 0 2.5-5.4M5 4v4h4",

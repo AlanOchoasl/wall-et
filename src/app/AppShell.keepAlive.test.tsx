@@ -82,25 +82,26 @@ describe("App shell keep-alive 7.A", () => {
     expect(servicesUnmounts).toBe(0);
   });
 
+  // Inicio también consulta el ejercicio al montarse y al volver a él (D-050).
   it("consulta Cauciones con deltas exactos y sin consulta inicial", async () => {
     const user = userEvent.setup();
     render(<App initialTheme="dark" />);
     const year = String(new Date().getFullYear());
 
-    expect(mockedGetAnnualSummary).toHaveBeenCalledTimes(0);
+    expect(mockedGetAnnualSummary).toHaveBeenCalledTimes(1);
 
     await user.click(screen.getByRole("button", { name: "Cauciones bursátiles" }));
-    expect(mockedGetAnnualSummary).toHaveBeenCalledTimes(1);
+    expect(mockedGetAnnualSummary).toHaveBeenCalledTimes(2);
     expect(mockedGetAnnualSummary).toHaveBeenLastCalledWith(year);
 
     await user.click(screen.getByRole("button", { name: "Inicio" }));
-    expect(mockedGetAnnualSummary).toHaveBeenCalledTimes(1);
+    expect(mockedGetAnnualSummary).toHaveBeenCalledTimes(3);
 
     await user.click(screen.getByRole("button", { name: "Cauciones bursátiles" }));
-    expect(mockedGetAnnualSummary).toHaveBeenCalledTimes(2);
+    expect(mockedGetAnnualSummary).toHaveBeenCalledTimes(4);
     expect(mockedGetAnnualSummary).toHaveBeenLastCalledWith(year);
 
     await user.click(screen.getByRole("button", { name: "Cauciones bursátiles" }));
-    expect(mockedGetAnnualSummary).toHaveBeenCalledTimes(2);
+    expect(mockedGetAnnualSummary).toHaveBeenCalledTimes(4);
   });
 });
