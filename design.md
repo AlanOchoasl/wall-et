@@ -243,6 +243,8 @@ Esta sección orienta la composición visual de las funcionalidades existentes. 
 
 ### 9.1 Inicio
 
+- **Desde D-050:** título `Wall-et` con una línea de presentación y tres tarjetas en fila (una columna hasta 720px). Cada tarjeta: flecha a la izquierda y título a la derecha arriba, cifra grande centrada y nota al pie con asterisco. Cifra de servicios y cuota de división en verde lima; cauciones en verde o rojo; sin datos, gris. Al pasar el mouse, borde resaltado y flecha que avanza. Lo que sigue describe la fase 7.
+
 - Landing minimalista, no dashboard financiero.
 - Presenta brevemente la aplicación y ofrece accesos claros a **Suscripciones y servicios** y **Cauciones bursátiles**.
 - Puede incluir identidad visual Romer, texto introductorio corto y acciones de acceso a módulos funcionales.

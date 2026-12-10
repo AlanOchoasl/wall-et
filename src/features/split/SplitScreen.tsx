@@ -29,11 +29,21 @@ function toPayment({ name, amount, concept }: ParticipantDto): PaymentInput {
 }
 
 /** Calculadora de la sesión: no guarda datos (D-046). */
-export function SplitScreen() {
+type SplitScreenProps = {
+  /** Avisa cada cambio, para resumirlo en Inicio. */
+  onSplitChange?: (split: ExpenseSplitDto | null) => void;
+};
+
+export function SplitScreen({ onSplitChange }: SplitScreenProps = {}) {
   const id = useId();
   const nameRef = useRef<HTMLInputElement>(null);
   const busyRef = useRef(false);
-  const [split, setSplit] = useState<ExpenseSplitDto | null>(null);
+  const [split, setSplitState] = useState<ExpenseSplitDto | null>(null);
+
+  function setSplit(next: ExpenseSplitDto | null) {
+    setSplitState(next);
+    onSplitChange?.(next);
+  }
   const [values, setValues] = useState(EMPTY_VALUES);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [error, setError] = useState<FormError | null>(null);
