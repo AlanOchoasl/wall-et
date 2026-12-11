@@ -191,6 +191,10 @@ describe("Movimientos (D-052)", () => {
     expect(screen.queryByRole("listitem", { name: "Salidas: −$3.500,50" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
 
+    await user.selectOptions(screen.getByLabelText("Filtrar por tarjeta"), "Efectivo / sin tarjeta");
+    expect(screen.getByRole("listitem", { name: "Salidas: −$3.500,50" })).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+
     await user.click(screen.getByRole("button", { name: "Ver todos" }));
     expect(onViewAll).toHaveBeenCalled();
   });
