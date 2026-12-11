@@ -8,7 +8,7 @@ import { MovementsScreen } from "./features/movements/MovementsScreen";
 import { CaucionesScreen } from "./features/investments/CaucionesScreen";
 import { ServicesScreen } from "./features/services/ServicesScreen";
 import { SplitScreen } from "./features/split/SplitScreen";
-import { type ExpenseSplitDto, setTheme, type ThemePreference } from "./shared/api";
+import { setTheme, type ThemePreference } from "./shared/api";
 import { playSound } from "./shared/sound";
 
 function applyTheme(theme: ThemePreference): void {
@@ -33,7 +33,6 @@ export function App({ initialTheme, initialSound = true }: AppProps) {
   const [caucionesRefreshToken, setCaucionesRefreshToken] = useState(0);
   const [homeRefreshToken, setHomeRefreshToken] = useState(0);
   const [movementsRefreshToken, setMovementsRefreshToken] = useState(0);
-  const [split, setSplit] = useState<ExpenseSplitDto | null>(null);
 
   useEffect(() => {
     latestTheme.current = theme;
@@ -97,10 +96,8 @@ export function App({ initialTheme, initialSound = true }: AppProps) {
       inicio={
         <HomeScreen
           refreshToken={homeRefreshToken}
-          split={split}
           onNavigateServices={() => handleNavigate("servicios")}
           onNavigateCauciones={() => handleNavigate("cauciones")}
-          onNavigateSplit={() => handleNavigate("dividir")}
           onNavigateMovements={() => handleNavigate("movimientos")}
         />
       }
@@ -112,7 +109,7 @@ export function App({ initialTheme, initialSound = true }: AppProps) {
           enabled={caucionesVisited}
         />
       }
-      dividir={<SplitScreen onSplitChange={setSplit} />}
+      dividir={<SplitScreen />}
     />
   );
 }

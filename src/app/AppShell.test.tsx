@@ -101,7 +101,7 @@ describe("App shell 7.A", () => {
     const user = userEvent.setup();
     render(<App initialTheme="dark" />);
 
-    await user.click(screen.getByRole("button", { name: /^Dividir gastos:/ }));
+    await user.click(screen.getByRole("button", { name: "Dividir gastos" }));
     await user.type(screen.getByLabelText("Persona"), "Ana");
     await user.click(screen.getByRole("button", { name: "Inicio" }));
     await user.click(screen.getByRole("button", { name: "Dividir gastos" }));
