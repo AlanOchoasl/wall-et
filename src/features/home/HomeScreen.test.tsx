@@ -4,9 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   type AnnualSummaryDto,
-  type ExpenseSplitDto,
   getAnnualSummary,
+  getMovementsMonth,
   listActiveServices,
+  type MovementMonthDto,
   type MonthResultDto,
   type ServiceRecordDto,
 } from "../../shared/api";
@@ -16,6 +17,7 @@ vi.mock("../movements/LatestMovements", () => ({ LatestMovements: () => null }))
 vi.mock("../cards/DebitCards", () => ({ DebitCards: () => null }));
 vi.mock("../../shared/api", () => ({
   getAnnualSummary: vi.fn(),
+  getMovementsMonth: vi.fn(),
   listActiveServices: vi.fn(),
 }));
 vi.mock("../investments/formatInvestmentDisplay", async (importOriginal) => ({
@@ -46,19 +48,33 @@ function summary(november: MonthResultDto | null, usdShare = "0"): AnnualSummary
   };
 }
 
-function renderHome(split: ExpenseSplitDto | null = null) {
+function movements(total: string): MovementMonthDto {
+  const zero = (currencyCode: "ARS" | "USD") => ({ minorUnits: "0", currencyCode });
+  const flow = (currency: "ARS" | "USD") => ({ income: zero(currency), expense: zero(currency) });
+  return {
+    month: "2026-12",
+    movements: [],
+    totals: { ars: flow("ARS"), usd: flow("USD") },
+    result: { investments: exact("0"), services: exact("0"), total: exact(total) },
+    cards: [],
+    categories: [],
+  };
+}
+
+function renderHome() {
   const handlers = {
     onNavigateServices: vi.fn(),
     onNavigateCauciones: vi.fn(),
-    onNavigateSplit: vi.fn(),
+    onNavigateMovements: vi.fn(),
   };
-  render(<HomeScreen refreshToken={0} split={split} {...handlers} />);
+  render(<HomeScreen refreshToken={0} {...handlers} />);
   return handlers;
 }
 
 describe("HomeScreen (D-050)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(getMovementsMonth).mockResolvedValue(movements("0"));
     mockedListActiveServices.mockResolvedValue(
       Array.from({ length: 4 }, () => ({}) as ServiceRecordDto),
     );
@@ -96,39 +112,42 @@ describe("HomeScreen (D-050)", () => {
     expect(screen.getByText(/4 servicios activos · US\$\s?10,00 en dólares/)).toBeInTheDocument();
   });
 
-  it("sin cauciones ni división muestra invitaciones y lleva a cada sección", async () => {
+  it("sin cauciones ni movimientos muestra el mes sin diferencia y lleva a cada sección", async () => {
     mockedGetAnnualSummary.mockResolvedValue(summary(null));
     const user = userEvent.setup();
     const handlers = renderHome();
 
     expect(await screen.findByText("* Sin cauciones en pesos este año")).toBeInTheDocument();
-    expect(screen.getByText("Sin gastos")).toBeInTheDocument();
+    expect(screen.getByText("$0,00")).toHaveAttribute("data-tone", "muted");
+    expect(screen.getByText("* Sin diferencia: ni sobra ni falta · Diciembre de 2026")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /^Suscripciones y servicios/ }));
     await user.click(screen.getByRole("button", { name: /^Cauciones bursátiles/ }));
-    await user.click(screen.getByRole("button", { name: /^Dividir gastos/ }));
+    await user.click(screen.getByRole("button", { name: /^Resultado del mes/ }));
     expect(handlers.onNavigateServices).toHaveBeenCalledTimes(1);
     expect(handlers.onNavigateCauciones).toHaveBeenCalledTimes(1);
-    expect(handlers.onNavigateSplit).toHaveBeenCalledTimes(1);
+    expect(handlers.onNavigateMovements).toHaveBeenCalledTimes(1);
   });
 
-  it("resume la división en curso", () => {
-    mockedGetAnnualSummary.mockReturnValue(new Promise(() => {}));
-    renderHome({
-      participants: [{}, {}, {}] as ExpenseSplitDto["participants"],
-      total: { minorUnits: "3000000", currencyCode: "ARS" },
-      share: exact("1000000"),
-      transfers: [],
-    });
+  it("muestra el resultado del mes en verde con superávit y en rojo con déficit", async () => {
+    mockedGetAnnualSummary.mockResolvedValue(summary(null));
+    vi.mocked(getMovementsMonth).mockResolvedValue(movements("3337864"));
+    const { unmount } = render(<HomeScreen refreshToken={0} onNavigateServices={vi.fn()} onNavigateCauciones={vi.fn()} onNavigateMovements={vi.fn()} />);
 
-    expect(screen.getByText("$10.000,00")).toBeInTheDocument();
-    expect(screen.getByText("* Por persona · 3 personas · Total $30.000,00")).toBeInTheDocument();
+    expect(await screen.findByText("+$33.378,64")).toHaveAttribute("data-tone", "success");
+    expect(screen.getByText("* Superávit: entró más de lo que salió · Diciembre de 2026")).toBeInTheDocument();
+    unmount();
+
+    vi.mocked(getMovementsMonth).mockResolvedValue(movements("-150000"));
+    renderHome();
+    expect(await screen.findByText("-$1.500,00")).toHaveAttribute("data-tone", "error");
+    expect(screen.getByText("* Déficit: salió más de lo que entró · Diciembre de 2026")).toBeInTheDocument();
   });
 
   it("avisa si no puede cargar los datos", async () => {
     mockedGetAnnualSummary.mockRejectedValue(new Error("falla"));
     renderHome();
 
-    expect(await screen.findAllByText("* No se pudieron cargar los datos")).toHaveLength(2);
+    expect(await screen.findAllByText("* No se pudieron cargar los datos")).toHaveLength(3);
   });
 });

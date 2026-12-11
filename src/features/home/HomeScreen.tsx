@@ -2,21 +2,22 @@ import { useEffect, useState } from "react";
 
 import {
   type AnnualSummaryDto,
-  type ExpenseSplitDto,
   getAnnualSummary,
+  getMovementsMonth,
   listActiveServices,
+  type MovementMonthDto,
 } from "../../shared/api";
 import { Icon } from "../../shared/Icon";
 import { DebitCards } from "../cards/DebitCards";
 import { LatestMovements } from "../movements/LatestMovements";
-import { formatExactMoney, formatMoney, formatSignedMoney } from "../../shared/moneyDisplay";
-import { formatMonthLabel } from "../investments/formatInvestmentDisplay";
+import { formatExactMoney, formatSignedMoney } from "../../shared/moneyDisplay";
+import { currentMonthCode, formatMonthLabel } from "../investments/formatInvestmentDisplay";
 import { pickReferenceMonth } from "../investments/InvestmentHighlights";
 
 type Tone = "lime" | "success" | "error" | "muted";
 type CardContent = { value: string; note: string; tone: Tone };
 
-type HomeData = { summary: AnnualSummaryDto; activeServices: number };
+type HomeData = { summary: AnnualSummaryDto; activeServices: number; movements: MovementMonthDto };
 
 const NO_DATA = "—";
 const LOADING: CardContent = { value: NO_DATA, note: "Cargando…", tone: "muted" };
@@ -55,16 +56,17 @@ function investmentsCard(summary: AnnualSummaryDto): CardContent {
   };
 }
 
-function splitCard(split: ExpenseSplitDto | null): CardContent {
-  if (!split) {
-    return { value: "Sin gastos", note: "Repartí un gasto en partes iguales", tone: "muted" };
+/** Resultado del mes actual de Movimientos, en pesos (D-053). */
+function monthResultCard(data: MovementMonthDto): CardContent {
+  const { total } = data.result;
+  const month = formatMonthLabel(data.month);
+  if (total.roundedMinor.startsWith("-")) {
+    return { value: formatSignedMoney(total), note: `Déficit: salió más de lo que entró · ${month}`, tone: "error" };
   }
-  const people = split.participants.length;
-  return {
-    value: formatExactMoney(split.share),
-    note: `Por persona · ${people} ${people === 1 ? "persona" : "personas"} · Total ${formatMoney(split.total)}`,
-    tone: "lime",
-  };
+  if (/^0*[1-9]/.test(total.roundedMinor)) {
+    return { value: formatSignedMoney(total), note: `Superávit: entró más de lo que salió · ${month}`, tone: "success" };
+  }
+  return { value: formatExactMoney(total), note: `Sin diferencia: ni sobra ni falta · ${month}`, tone: "muted" };
 }
 
 function HomeCard({
@@ -100,21 +102,17 @@ function HomeCard({
 type HomeScreenProps = {
   /** Cambia cada vez que se vuelve a Inicio, para mostrar datos al día. */
   refreshToken: number;
-  split: ExpenseSplitDto | null;
   onNavigateServices: () => void;
   onNavigateCauciones: () => void;
-  onNavigateSplit: () => void;
-  onNavigateMovements?: () => void;
+  onNavigateMovements: () => void;
 };
 
-/** Inicio con accesos que resumen cada sección (D-050). */
+/** Inicio con accesos que resumen cada sección (D-050, D-053). */
 export function HomeScreen({
   refreshToken,
-  split,
   onNavigateServices,
   onNavigateCauciones,
-  onNavigateSplit,
-  onNavigateMovements = () => undefined,
+  onNavigateMovements,
 }: HomeScreenProps) {
   const [cardsVersion, setCardsVersion] = useState(0);
   const [data, setData] = useState<HomeData | null>(null);
@@ -124,10 +122,10 @@ export function HomeScreen({
     let active = true;
     const year = String(new Date().getFullYear());
 
-    Promise.all([getAnnualSummary(year), listActiveServices()])
-      .then(([summary, services]) => {
+    Promise.all([getAnnualSummary(year), listActiveServices(), getMovementsMonth(currentMonthCode())])
+      .then(([summary, services, movements]) => {
         if (active) {
-          setData({ summary, activeServices: services.length });
+          setData({ summary, activeServices: services.length, movements });
           setFailed(false);
         }
       })
@@ -163,7 +161,11 @@ export function HomeScreen({
           content={data ? investmentsCard(data.summary) : pending}
           onOpen={onNavigateCauciones}
         />
-        <HomeCard title="Dividir gastos" content={splitCard(split)} onOpen={onNavigateSplit} />
+        <HomeCard
+          title="Resultado del mes"
+          content={data ? monthResultCard(data.movements) : pending}
+          onOpen={onNavigateMovements}
+        />
       </ul>
 
       <DebitCards onChange={() => setCardsVersion((value) => value + 1)} />

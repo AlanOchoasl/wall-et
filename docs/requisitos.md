@@ -202,7 +202,7 @@ La posibilidad de que OpenCode consulte o modifique servicios e inversiones medi
 - Inicio es una landing minimalista: presenta la aplicación y ofrece accesos a los módulos funcionales; no es dashboard financiero ni incluye indicadores, gráficos, actividad reciente o métricas inventadas/no respaldadas.
 - La sección Movimientos registra ingresos y gastos extra con monto, moneda, fecha, categoría, descripción y tarjeta opcionales, y muestra por mes los totales y el resultado del mes en pesos: cauciones + ingresos extra − mi parte de servicios − gastos extra (D-052). Inicio muestra los últimos movimientos del mes actual con filtro por tarjeta.
 - Inicio muestra debajo las tarjetas de débito del usuario, con los últimos 4 números, red, vencimiento, alias y CBU/CVU copiables (D-051).
-- Desde D-050, los accesos de Inicio son tres tarjetas que resumen cada sección con datos reales: mi parte de servicios, el resultado de cauciones del mes de referencia y la división en curso.
+- Desde D-050, los accesos de Inicio son tres tarjetas que resumen cada sección con datos reales: mi parte de servicios, el resultado de cauciones del mes de referencia y, desde D-053, el resultado del mes actual de Movimientos en lugar de la división en curso.
 - Las funcionalidades futuras pueden tener presencia visual deshabilitada, sin navegación, interacción, operaciones ni acciones ficticias.
 
 ### RF-06 — Dividir gastos
