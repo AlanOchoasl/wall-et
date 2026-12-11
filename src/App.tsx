@@ -4,6 +4,7 @@ import { AppShell } from "./app/AppShell";
 import type { AppSectionId } from "./app/navigation";
 import { useSound } from "./app/useSound";
 import { HomeScreen } from "./features/home/HomeScreen";
+import { MovementsScreen } from "./features/movements/MovementsScreen";
 import { CaucionesScreen } from "./features/investments/CaucionesScreen";
 import { ServicesScreen } from "./features/services/ServicesScreen";
 import { SplitScreen } from "./features/split/SplitScreen";
@@ -31,6 +32,7 @@ export function App({ initialTheme, initialSound = true }: AppProps) {
   const [caucionesVisited, setCaucionesVisited] = useState(false);
   const [caucionesRefreshToken, setCaucionesRefreshToken] = useState(0);
   const [homeRefreshToken, setHomeRefreshToken] = useState(0);
+  const [movementsRefreshToken, setMovementsRefreshToken] = useState(0);
   const [split, setSplit] = useState<ExpenseSplitDto | null>(null);
 
   useEffect(() => {
@@ -75,6 +77,9 @@ export function App({ initialTheme, initialSound = true }: AppProps) {
       setCaucionesVisited(true);
       setCaucionesRefreshToken((token) => token + 1);
     }
+    if (section === "movimientos") {
+      setMovementsRefreshToken((token) => token + 1);
+    }
     if (section === "inicio") {
       setHomeRefreshToken((token) => token + 1);
     }
@@ -96,8 +101,10 @@ export function App({ initialTheme, initialSound = true }: AppProps) {
           onNavigateServices={() => handleNavigate("servicios")}
           onNavigateCauciones={() => handleNavigate("cauciones")}
           onNavigateSplit={() => handleNavigate("dividir")}
+          onNavigateMovements={() => handleNavigate("movimientos")}
         />
       }
+      movimientos={<MovementsScreen refreshToken={movementsRefreshToken} />}
       servicios={<ServicesScreen />}
       cauciones={
         <CaucionesScreen
