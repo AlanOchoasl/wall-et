@@ -33,3 +33,12 @@ El sistema SHALL mostrar en Inicio los últimos movimientos del mes actual, con 
 
 - **WHEN** el usuario elige una tarjeta en el filtro
 - **THEN** solo se muestran los movimientos de esa tarjeta
+
+### Requirement: Resultado del mes en Inicio
+
+La tercera tarjeta de Inicio SHALL mostrar el resultado del mes actual de Movimientos y llevar a esa sección (D-053).
+
+#### Scenario: Mes con déficit
+
+- **WHEN** el resultado del mes actual es negativo
+- **THEN** Inicio lo muestra en rojo con la nota de déficit
