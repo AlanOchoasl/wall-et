@@ -44,7 +44,8 @@ export function LatestMovements({ refreshToken, cardsVersion = 0, onViewAll }: P
   }, [refreshToken, cardsVersion]);
 
   const visible = (movements ?? [])
-    .filter((movement) => filter === "all" || movement.cardId === filter)
+    // Los movimientos en efectivo no tienen tarjeta: el filtro los representa con "".
+    .filter((movement) => filter === "all" || (movement.cardId ?? "") === filter)
     .slice(0, LIMIT);
 
   return (
