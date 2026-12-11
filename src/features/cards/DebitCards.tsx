@@ -103,7 +103,7 @@ type Modal =
   | null;
 
 /** Tarjetas de débito en Inicio (D-051). Del número se guardan solo los últimos 4. */
-export function DebitCards() {
+export function DebitCards({ onChange }: { onChange?: () => void } = {}) {
   const scrollerRef = useRef<HTMLUListElement>(null);
   const [cards, setCards] = useState<DebitCardDto[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -141,6 +141,7 @@ export function DebitCards() {
       await deleteDebitCard(card.id);
       setModal(null);
       setReload((value) => value + 1);
+      onChange?.();
     } catch (reason: unknown) {
       setModal({ kind: "delete", card, busy: false, error: toCommandError(reason).message });
     }
@@ -202,6 +203,7 @@ export function DebitCards() {
           onSaved={() => {
             setModal(null);
             setReload((value) => value + 1);
+            onChange?.();
           }}
         />
       ) : null}

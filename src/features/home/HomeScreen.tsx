@@ -8,6 +8,7 @@ import {
 } from "../../shared/api";
 import { Icon } from "../../shared/Icon";
 import { DebitCards } from "../cards/DebitCards";
+import { LatestMovements } from "../movements/LatestMovements";
 import { formatExactMoney, formatMoney, formatSignedMoney } from "../../shared/moneyDisplay";
 import { formatMonthLabel } from "../investments/formatInvestmentDisplay";
 import { pickReferenceMonth } from "../investments/InvestmentHighlights";
@@ -103,6 +104,7 @@ type HomeScreenProps = {
   onNavigateServices: () => void;
   onNavigateCauciones: () => void;
   onNavigateSplit: () => void;
+  onNavigateMovements?: () => void;
 };
 
 /** Inicio con accesos que resumen cada sección (D-050). */
@@ -112,7 +114,9 @@ export function HomeScreen({
   onNavigateServices,
   onNavigateCauciones,
   onNavigateSplit,
+  onNavigateMovements = () => undefined,
 }: HomeScreenProps) {
+  const [cardsVersion, setCardsVersion] = useState(0);
   const [data, setData] = useState<HomeData | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -162,7 +166,9 @@ export function HomeScreen({
         <HomeCard title="Dividir gastos" content={splitCard(split)} onOpen={onNavigateSplit} />
       </ul>
 
-      <DebitCards />
+      <DebitCards onChange={() => setCardsVersion((value) => value + 1)} />
+
+      <LatestMovements refreshToken={refreshToken} cardsVersion={cardsVersion} onViewAll={onNavigateMovements} />
     </section>
   );
 }

@@ -5,6 +5,8 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { App } from "./App";
 import { getAppStatus, getMonthlySummary, setTheme } from "./shared/api";
 
+vi.mock("./features/movements/LatestMovements", () => ({ LatestMovements: () => null }));
+vi.mock("./features/movements/MovementsScreen", () => ({ MovementsScreen: () => null }));
 vi.mock("./features/cards/DebitCards", () => ({ DebitCards: () => null }));
 vi.mock("./shared/api", async () => {
   const actual = await vi.importActual<typeof import("./shared/api")>("./shared/api");

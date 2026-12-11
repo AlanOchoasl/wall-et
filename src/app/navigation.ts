@@ -1,6 +1,6 @@
 import type { IconName } from "../shared/Icon";
 
-export type AppSectionId = "inicio" | "servicios" | "cauciones" | "dividir";
+export type AppSectionId = "inicio" | "movimientos" | "servicios" | "cauciones" | "dividir";
 
 export type AppSection = {
   id: AppSectionId;
@@ -12,6 +12,7 @@ export type AppSection = {
 
 export const APP_SECTIONS: readonly AppSection[] = [
   { id: "inicio", label: "Inicio", shortLabel: "Inicio", icon: "home" },
+  { id: "movimientos", label: "Movimientos", shortLabel: "Movimientos", icon: "movements" },
   {
     id: "servicios",
     label: "Suscripciones y servicios",

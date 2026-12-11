@@ -245,6 +245,59 @@ export function setTheme(value: ThemePreference): Promise<ThemePreference> {
   return invokeCommand<ThemePreference>("set_theme", { value });
 }
 
+export type MovementKind = "income" | "expense";
+
+export type MovementInputDto = {
+  kind: MovementKind;
+  amount: string;
+  currencyCode: CurrencyCode;
+  /** AAAA-MM-DD */
+  date: string;
+  category: string | null;
+  description: string | null;
+  cardId: string | null;
+};
+
+export type MovementDto = {
+  id: string;
+  kind: MovementKind;
+  amount: MoneyDto;
+  date: string;
+  category: string | null;
+  description: string | null;
+  cardId: string | null;
+};
+
+export type FlowDto = { income: MoneyDto; expense: MoneyDto };
+export type FlowsDto = { ars: FlowDto; usd: FlowDto };
+
+export type MovementMonthDto = {
+  month: string;
+  /** Más recientes primero. */
+  movements: MovementDto[];
+  totals: FlowsDto;
+  /** En pesos: cauciones + ingresos − mi parte de servicios − gastos (D-052). */
+  result: { investments: ExactMoneyDto; services: ExactMoneyDto; total: ExactMoneyDto };
+  cards: { cardId: string; flows: FlowsDto }[];
+  categories: string[];
+};
+
+export function getMovementsMonth(month: string): Promise<MovementMonthDto> {
+  return invokeCommand<MovementMonthDto>("get_movements_month", { month });
+}
+
+export function createMovement(input: MovementInputDto): Promise<MovementDto> {
+  return invokeCommand<MovementDto>("create_movement", { input });
+}
+
+export function updateMovement(id: string, input: MovementInputDto): Promise<MovementDto> {
+  return invokeCommand<MovementDto>("update_movement", { id, input });
+}
+
+export function deleteMovement(id: string): Promise<null> {
+  return invokeCommand<null>("delete_movement", { id });
+}
+
 export type CardNetwork = "visa" | "mastercard";
 
 export type DebitCardInputDto = {

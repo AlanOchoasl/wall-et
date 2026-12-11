@@ -16,6 +16,7 @@ type AppShellProps = {
   themeError: string | null;
   sound: SoundControl;
   inicio: ReactNode;
+  movimientos: ReactNode;
   servicios: ReactNode;
   cauciones: ReactNode;
   dividir: ReactNode;
@@ -30,6 +31,7 @@ export function AppShell({
   themeError,
   sound,
   inicio,
+  movimientos,
   servicios,
   cauciones,
   dividir,
@@ -72,6 +74,15 @@ export function AppShell({
             inert={activeSection !== "inicio" ? true : undefined}
           >
             {inicio}
+          </div>
+
+          <div
+            className="app-section"
+            hidden={activeSection !== "movimientos"}
+            aria-hidden={activeSection !== "movimientos"}
+            inert={activeSection !== "movimientos" ? true : undefined}
+          >
+            {movimientos}
           </div>
 
           <div
