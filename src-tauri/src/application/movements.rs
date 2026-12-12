@@ -146,7 +146,13 @@ pub fn map_error(error: DomainError) -> AppError {
     }
 }
 
-pub fn get_month(connection: &Connection, month: &str) -> Result<MovementMonthDto, DomainError> {
+/// `hidden`: movimientos que el usuario ocultó para simular el mes (D-054).
+/// Se listan igual, pero no cuentan en totales, tarjetas ni resultado.
+pub fn get_month(
+    connection: &Connection,
+    month: &str,
+    hidden: &[String],
+) -> Result<MovementMonthDto, DomainError> {
     let summary = investment_queries::get_monthly_summary(
         connection,
         &SqliteServiceRepository,
@@ -158,7 +164,7 @@ pub fn get_month(connection: &Connection, month: &str) -> Result<MovementMonthDt
 
     let mut totals = Flows::zero();
     let mut cards: BTreeMap<String, Flows> = BTreeMap::new();
-    for record in &records {
+    for record in records.iter().filter(|record| !hidden.contains(&record.id)) {
         totals.add(&record.data)?;
         if let Some(card_id) = &record.data.card_id {
             cards
@@ -247,7 +253,7 @@ mod tests {
         create(&connection, &input("expense", "3500,50", "ARS")).unwrap();
         create(&connection, &input("expense", "20", "USD")).unwrap();
 
-        let month = get_month(&connection, "2026-12").unwrap();
+        let month = get_month(&connection, "2026-12", &[]).unwrap();
 
         assert_eq!(month.movements.len(), 3);
         assert_eq!(month.totals.ars.income.minor_units, "5000000");
@@ -256,11 +262,24 @@ mod tests {
         // Sin cauciones ni servicios: 50000 − 3500,50; los dólares no entran.
         assert_eq!(month.result.total.rounded_minor, "4649950");
         assert!(
-            get_month(&connection, "2026-11")
+            get_month(&connection, "2026-11", &[])
                 .unwrap()
                 .movements
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn los_movimientos_ocultos_se_listan_pero_no_cuentan() {
+        let connection = database::open_in_memory().unwrap();
+        create(&connection, &input("income", "50000", "ARS")).unwrap();
+        let helado = create(&connection, &input("expense", "3500,50", "ARS")).unwrap();
+
+        let month = get_month(&connection, "2026-12", &[helado.id]).unwrap();
+
+        assert_eq!(month.movements.len(), 2);
+        assert_eq!(month.totals.ars.expense.minor_units, "0");
+        assert_eq!(month.result.total.rounded_minor, "5000000");
     }
 
     #[test]

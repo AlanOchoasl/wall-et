@@ -10,6 +10,7 @@ import {
 } from "../../shared/api";
 import { toCommandError } from "../../shared/commands";
 import { DeleteConfirmationModal } from "../../shared/DeleteConfirmationModal";
+import { Icon } from "../../shared/Icon";
 import { formatExactMoney, formatMoney, formatSignedMoney } from "../../shared/moneyDisplay";
 import { StatCard } from "../../shared/StatCard";
 import { currentMonthCode, formatMonthLabel } from "../investments/formatInvestmentDisplay";
@@ -37,10 +38,12 @@ export function MovementsScreen({ refreshToken = 0 }: { refreshToken?: number })
   const [error, setError] = useState<string | null>(null);
   const [modal, setModal] = useState<Modal>(null);
   const [reload, setReload] = useState(0);
+  /** Solo en memoria: se pierde al cerrar la app (D-054). */
+  const [hidden, setHidden] = useState<string[]>([]);
 
   useEffect(() => {
     let active = true;
-    Promise.all([getMovementsMonth(month), listDebitCards()])
+    Promise.all([getMovementsMonth(month, hidden), listDebitCards()])
       .then(([monthData, cardList]) => {
         if (active) {
           setData(monthData);
@@ -56,13 +59,20 @@ export function MovementsScreen({ refreshToken = 0 }: { refreshToken?: number })
     return () => {
       active = false;
     };
-  }, [month, reload, refreshToken]);
+  }, [month, hidden, reload, refreshToken]);
+
+  function toggleHidden(movement: MovementDto) {
+    setHidden((current) =>
+      current.includes(movement.id) ? current.filter((id) => id !== movement.id) : [...current, movement.id],
+    );
+  }
 
   async function confirmDelete(movement: MovementDto) {
     setModal({ kind: "delete", movement, busy: true, error: null });
     try {
       await deleteMovement(movement.id);
       setModal(null);
+      setHidden((current) => current.filter((id) => id !== movement.id));
       setReload((value) => value + 1);
     } catch (reason: unknown) {
       setModal({ kind: "delete", movement, busy: false, error: toCommandError(reason).message });
@@ -70,6 +80,7 @@ export function MovementsScreen({ refreshToken = 0 }: { refreshToken?: number })
   }
 
   const shown = data?.month === month ? data : null;
+  const hiddenCount = shown ? shown.movements.filter((movement) => hidden.includes(movement.id)).length : 0;
 
   return (
     <section className="movements-screen" aria-labelledby="movements-title" aria-busy={!error && !shown ? "true" : undefined}>
@@ -121,6 +132,18 @@ export function MovementsScreen({ refreshToken = 0 }: { refreshToken?: number })
           </label>
         </div>
 
+        {hiddenCount > 0 ? (
+          <p className="movements-screen__hidden" role="status">
+            <Icon name="eyeOff" />
+            <span>
+              {hiddenCount === 1 ? "1 movimiento oculto" : `${hiddenCount} movimientos ocultos`}: el resumen es una simulación.
+            </span>
+            <button type="button" className="button button--secondary button--compact" onClick={() => setHidden([])}>
+              Mostrar todos
+            </button>
+          </p>
+        ) : null}
+
         {shown && shown.movements.length === 0 ? (
           <p className="movements-screen__empty">No hay movimientos en {formatMonthLabel(month).toLowerCase()}.</p>
         ) : null}
@@ -131,6 +154,8 @@ export function MovementsScreen({ refreshToken = 0 }: { refreshToken?: number })
             cards={cards}
             onEdit={(movement) => setModal({ kind: "form", movement })}
             onDelete={(movement) => setModal({ kind: "delete", movement, busy: false, error: null })}
+            hiddenIds={hidden}
+            onToggleHidden={toggleHidden}
           />
         ) : null}
       </div>

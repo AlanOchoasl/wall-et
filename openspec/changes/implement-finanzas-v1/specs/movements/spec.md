@@ -42,3 +42,12 @@ La tercera tarjeta de Inicio SHALL mostrar el resultado del mes actual de Movimi
 
 - **WHEN** el resultado del mes actual es negativo
 - **THEN** Inicio lo muestra en rojo con la nota de déficit
+
+### Requirement: Ocultar movimientos para simular
+
+El sistema SHALL permitir ocultar temporalmente movimientos de Movimientos para recalcular el resumen del mes sin ellos (D-054). La ocultación MUST NOT guardarse en la base ni cambiar el resultado de Inicio.
+
+#### Scenario: Simular sin un gasto
+
+- **WHEN** el usuario oculta un gasto de $12.000
+- **THEN** el resultado del mes se recalcula sin ese gasto, la fila queda atenuada y un aviso indica que el resumen es una simulación

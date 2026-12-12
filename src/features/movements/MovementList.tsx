@@ -7,9 +7,12 @@ type Props = {
   cards: DebitCardDto[];
   onEdit?: (movement: MovementDto) => void;
   onDelete?: (movement: MovementDto) => void;
+  /** Ocultos para simular el mes (D-054). */
+  hiddenIds?: string[];
+  onToggleHidden?: (movement: MovementDto) => void;
 };
 
-export function MovementList({ movements, cards, onEdit, onDelete }: Props) {
+export function MovementList({ movements, cards, onEdit, onDelete, hiddenIds = [], onToggleHidden }: Props) {
   function cardName(id: string | null) {
     const card = cards.find((candidate) => candidate.id === id);
     return card ? cardLabel(card) : "Efectivo / sin tarjeta";
@@ -23,11 +26,12 @@ export function MovementList({ movements, cards, onEdit, onDelete }: Props) {
           <ul>
             {group.movements.map((movement) => {
               const title = movementTitle(movement);
+              const hidden = hiddenIds.includes(movement.id);
               const meta = [movement.description ? movement.category : null, cardName(movement.cardId)]
                 .filter(Boolean)
                 .join(" · ");
               return (
-                <li key={movement.id} className="movement-row" aria-label={`${title}: ${formatMovementAmount(movement)}`}>
+                <li key={movement.id} className="movement-row" data-hidden={hidden || undefined} aria-label={`${title}: ${formatMovementAmount(movement)}`}>
                   <span className="movement-row__icon" data-kind={movement.kind} aria-hidden="true">
                     <Icon name={movement.kind} />
                   </span>
@@ -40,6 +44,18 @@ export function MovementList({ movements, cards, onEdit, onDelete }: Props) {
                   </span>
                   {onEdit && onDelete ? (
                     <span className="movement-row__actions">
+                      {onToggleHidden ? (
+                        <button
+                          type="button"
+                          className="icon-button"
+                          aria-label={`${hidden ? "Mostrar" : "Ocultar"} ${title}`}
+                          aria-pressed={hidden}
+                          title={hidden ? "Volver a contar en el resumen" : "Ocultar del resumen"}
+                          onClick={() => onToggleHidden(movement)}
+                        >
+                          <Icon name={hidden ? "eyeOff" : "eye"} />
+                        </button>
+                      ) : null}
                       <button type="button" className="icon-button" aria-label={`Editar ${title}`} title="Editar" onClick={() => onEdit(movement)}>
                         <Icon name="edit" />
                       </button>

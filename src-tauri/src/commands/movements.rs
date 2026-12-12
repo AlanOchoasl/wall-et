@@ -11,9 +11,10 @@ use crate::infrastructure::database;
 pub fn get_movements_month(
     state: State<'_, AppState>,
     month: String,
+    hidden: Option<Vec<String>>,
 ) -> Result<MovementMonthDto, AppError> {
     let connection = database::open(&state.database_path)?;
-    movements::get_month(&connection, &month).map_err(map_error)
+    movements::get_month(&connection, &month, &hidden.unwrap_or_default()).map_err(map_error)
 }
 
 #[tauri::command]

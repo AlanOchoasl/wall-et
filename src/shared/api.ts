@@ -282,8 +282,9 @@ export type MovementMonthDto = {
   categories: string[];
 };
 
-export function getMovementsMonth(month: string): Promise<MovementMonthDto> {
-  return invokeCommand<MovementMonthDto>("get_movements_month", { month });
+/** `hidden`: movimientos ocultos para simular el mes; no cuentan en el resumen (D-054). */
+export function getMovementsMonth(month: string, hidden: string[] = []): Promise<MovementMonthDto> {
+  return invokeCommand<MovementMonthDto>("get_movements_month", { month, hidden });
 }
 
 export function createMovement(input: MovementInputDto): Promise<MovementDto> {
