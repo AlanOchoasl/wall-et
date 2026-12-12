@@ -124,7 +124,7 @@ describe("Movimientos (D-052)", () => {
     fireEvent.change(screen.getByLabelText("Mes"), { target: { value: "2026-11" } });
 
     expect(await screen.findByText("No hay movimientos en noviembre de 2026.")).toBeInTheDocument();
-    expect(getMovementsMonth).toHaveBeenLastCalledWith("2026-11");
+    expect(getMovementsMonth).toHaveBeenLastCalledWith("2026-11", []);
   });
 
   it("registra un ingreso con tarjeta y recarga", async () => {
@@ -165,6 +165,27 @@ describe("Movimientos (D-052)", () => {
 
     expect(await screen.findByText("El monto debe ser mayor que cero.")).toBeInTheDocument();
     expect(updateMovement).toHaveBeenCalledWith("m2", expect.objectContaining({ amount: "3500,50", kind: "expense" }));
+  });
+
+  it("oculta un movimiento para simular el mes y lo vuelve a mostrar", async () => {
+    const user = userEvent.setup();
+    render(<MovementsScreen />);
+    await screen.findByText("+$25.284,67");
+    expect(getMovementsMonth).toHaveBeenLastCalledWith("2026-12", []);
+
+    vi.mocked(getMovementsMonth).mockResolvedValue({ ...december, result: { ...december.result, total: exact("2878517") } });
+    await user.click(screen.getByRole("button", { name: "Ocultar Zapatillas" }));
+
+    expect(getMovementsMonth).toHaveBeenLastCalledWith("2026-12", ["m3"]);
+    expect(await screen.findByText("+$28.785,17")).toBeInTheDocument();
+    expect(screen.getByRole("listitem", { name: "Zapatillas: −$12.000,00" })).toHaveAttribute("data-hidden", "true");
+    expect(screen.getByRole("button", { name: "Mostrar Zapatillas" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("1 movimiento oculto: el resumen es una simulación.");
+
+    await user.click(screen.getByRole("button", { name: "Mostrar todos" }));
+    expect(getMovementsMonth).toHaveBeenLastCalledWith("2026-12", []);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByRole("listitem", { name: "Zapatillas: −$12.000,00" })).not.toHaveAttribute("data-hidden");
   });
 
   it("elimina solo después de confirmar", async () => {

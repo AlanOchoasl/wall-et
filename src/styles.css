@@ -1551,3 +1551,12 @@ body:has(.modal-backdrop) .app-header__terminal {
 .movements-by-card h2 { margin: 0; font-size: var(--font-size-md); }
 .movements-by-card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
 .movements-by-card li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); font-size: var(--font-size-sm); }
+
+/* Movimientos ocultos para simular el mes (D-054). */
+.movement-row[data-hidden] .movement-row__icon,
+.movement-row[data-hidden] .movement-row__main,
+.movement-row[data-hidden] .movement-row__amount { opacity: 0.45; }
+.movement-row[data-hidden] .movement-row__amount { text-decoration: line-through; }
+.movements-screen__hidden { margin: 0; padding: var(--space-3) var(--space-5); display: flex; align-items: center; gap: var(--space-2); border-bottom: 1px solid var(--color-border); font-size: var(--font-size-sm); color: var(--color-status-warning); }
+.movements-screen__hidden .icon { width: 18px; height: 18px; flex: none; }
+.movements-screen__hidden span { flex: 1; }
