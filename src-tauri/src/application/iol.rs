@@ -173,12 +173,55 @@ fn not_connected() -> AppError {
     AppError::new("iol_not_connected", "Conectá tu cuenta de InvertirOnline.")
 }
 
-fn rejected_credentials() -> AppError {
+/// Motivo que da IOL, para diagnosticar un rechazo. Se descarta si contiene
+/// algún secreto del pedido y se recorta para mostrarlo.
+fn iol_detail(response: &HttpResponse, secrets: &[&str]) -> Option<String> {
+    let body: serde_json::Value = serde_json::from_str(&response.body).ok()?;
+    let text = [
+        &body["error"]["message"],
+        &body["error"]["details"],
+        &body["message"],
+        &body["error_description"],
+        &body["error"],
+    ]
+    .into_iter()
+    .find_map(|value| value.as_str().filter(|text| !text.trim().is_empty()))?;
+    if secrets
+        .iter()
+        .any(|secret| !secret.is_empty() && text.contains(secret))
+    {
+        return None;
+    }
+    let clean: String = text.chars().filter(|c| !c.is_control()).take(160).collect();
+    Some(clean.trim().to_owned())
+}
+
+fn with_detail(message: String, detail: Option<String>) -> String {
+    match detail {
+        Some(detail) => format!("{message} IOL respondió: «{detail}»."),
+        None => message,
+    }
+}
+
+fn rejected_credentials(status: u16, detail: Option<String>) -> AppError {
     AppError::new(
         "iol_auth",
-        "InvertirOnline rechazó el usuario o la contraseña.",
+        with_detail(
+            format!("InvertirOnline rechazó el usuario o la contraseña ({status})."),
+            detail,
+        ),
     )
     .with_field("password")
+}
+
+fn rejected_request(detail: Option<String>) -> AppError {
+    AppError::new(
+        "iol_error",
+        with_detail(
+            "InvertirOnline no aceptó el pedido de acceso (400).".to_owned(),
+            detail,
+        ),
+    )
 }
 
 fn unexpected() -> AppError {
@@ -356,7 +399,18 @@ impl<H: IolHttp, C: CredentialStore> Iol<'_, H, C> {
                     access_expires_at: Utc::now() + lifetime,
                 })
             }
-            400 | 401 => Err(rejected_credentials()),
+            400 | 401 => {
+                let secrets = [
+                    body["password"].as_str().unwrap_or_default(),
+                    body["refresh_token"].as_str().unwrap_or_default(),
+                ];
+                let detail = iol_detail(&response, &secrets);
+                if response.status == 400 {
+                    Err(rejected_request(detail))
+                } else {
+                    Err(rejected_credentials(401, detail))
+                }
+            }
             status => Err(status_error(status)),
         }
     }
@@ -527,7 +581,10 @@ mod tests {
     #[test]
     fn credenciales_rechazadas_no_se_guardan() {
         let session = IolSession::default();
-        let http = FakeHttp::default().reply(401, "{}");
+        let http = FakeHttp::default()
+            .reply(401, r#"{"data":null,"error":{"message":"Usuario o contraseña incorrectos.","code":"401"}}"#)
+            .reply(400, r#"{"data":null,"error":{"message":"La clave mala-123 no es válida"}}"#)
+            .reply(400, "<html>Bad Request</html>");
         let store = FakeStore::default();
         let iol = Iol {
             session: &session,
@@ -535,12 +592,25 @@ mod tests {
             store: &store,
         };
 
-        let error = iol.connect("usuario", "mala", true).unwrap_err();
+        let error = iol.connect("usuario", "mala-123", true).unwrap_err();
         assert_eq!(
             (error.code.as_str(), error.field.as_deref()),
             ("iol_auth", Some("password"))
         );
-        assert!(!error.message.contains("mala"));
+        assert_eq!(
+            error.message,
+            "InvertirOnline rechazó el usuario o la contraseña (401). IOL respondió: «Usuario o contraseña incorrectos.»."
+        );
+
+        let echoed = iol.connect("usuario", "mala-123", true).unwrap_err();
+        assert_eq!(
+            echoed.message,
+            "InvertirOnline no aceptó el pedido de acceso (400)."
+        );
+        assert!(!echoed.message.contains("mala-123"));
+
+        let html = iol.connect("usuario", "mala-123", true).unwrap_err();
+        assert_eq!((html.code.as_str(), html.field), ("iol_error", None));
         assert_eq!(
             iol.status().unwrap(),
             IolStatusDto {
