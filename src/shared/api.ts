@@ -280,11 +280,24 @@ export type IolPositionDto = {
   profitLoss: ExactMoneyDto | null;
   profitLossPercent: string | null;
   weightPercent: string | null;
+  /** Signo de la ganancia o pérdida (D-058). */
+  trend: "gain" | "loss" | null;
+};
+/** Posiciones de un mismo instrumento con su parte de la cartera (D-058). */
+export type IolPortfolioGroupDto = {
+  label: string;
+  /** Color de la paleta categórica, de 0 a 7. */
+  color: number;
+  weightPercent: string;
+  /** Inicio y largo del arco del anillo, sobre 100. */
+  arcStart: string;
+  arcLength: string;
+  positions: IolPositionDto[];
 };
 export type IolPortfolioDto = {
   valuation: IolValuation;
   total: ExactMoneyDto;
-  positions: IolPositionDto[];
+  groups: IolPortfolioGroupDto[];
   mepRate: ExactMoneyDto | null;
   mepDate: string | null;
   /** La cotización sale de la valuación de IOL en pesos y en MEP. */

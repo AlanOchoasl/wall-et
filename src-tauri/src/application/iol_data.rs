@@ -42,6 +42,115 @@ pub struct PositionDto {
     pub profit_loss: Option<ExactMoneyDto>,
     pub profit_loss_percent: Option<String>,
     pub weight_percent: Option<String>,
+    /// "gain", "loss" o nulo, según el signo de la ganancia o pérdida (D-058).
+    pub trend: Option<String>,
+    #[serde(skip)]
+    weight: Option<Decimal>,
+}
+
+/// Posiciones de un mismo tipo de instrumento, con su parte de la cartera (D-058).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PortfolioGroupDto {
+    pub label: String,
+    /// Color del gráfico, de 0 a 7 en orden fijo (paleta categórica).
+    pub color: usize,
+    /// Suma de los pesos que informa IOL: "82,27".
+    pub weight_percent: String,
+    /// Inicio y largo del arco del anillo, sobre 100: "0.00" y "81.67".
+    pub arc_start: String,
+    pub arc_length: String,
+    pub positions: Vec<PositionDto>,
+}
+
+/// Máximo de grupos del gráfico; el resto se junta en "Otros".
+const MAX_GROUPS: usize = 8;
+/// Separación entre porciones del anillo, sobre 100.
+const ARC_GAP_HUNDREDTHS: i128 = 60;
+
+/// Nombre del grupo según el tipo que informa IOL.
+fn group_label(kind: &str) -> String {
+    let upper = kind.trim().to_uppercase();
+    let label = if upper.contains("CAUCI") {
+        "Cauciones"
+    } else if upper.contains("CEDEAR") {
+        "CEDEARs"
+    } else if upper.contains("PUBLICO") || upper.contains("PÚBLICO") || upper.contains("BONO") {
+        "Bonos"
+    } else if upper.contains("ACCION") {
+        "Acciones"
+    } else if upper.contains("OBLIGACION") || upper == "ON" {
+        "Obligaciones negociables"
+    } else if upper.contains("FONDO") || upper.contains("FCI") {
+        "Fondos comunes"
+    } else if upper.contains("LETRA") {
+        "Letras"
+    } else if upper.is_empty() {
+        "Otros"
+    } else {
+        return kind.trim().to_owned();
+    };
+    label.to_owned()
+}
+
+fn dot_hundredths(value: i128) -> String {
+    format_hundredths(value).replace(',', ".")
+}
+
+/// Agrupa por instrumento, de mayor a menor peso, y calcula los arcos del anillo.
+fn group_positions(positions: Vec<PositionDto>) -> Vec<PortfolioGroupDto> {
+    let mut groups: Vec<(String, i128, Vec<PositionDto>)> = Vec::new();
+    for position in positions {
+        let label = group_label(&position.kind);
+        let weight = position.weight.and_then(Decimal::hundredths).unwrap_or(0);
+        match groups.iter_mut().find(|group| group.0 == label) {
+            Some(group) => {
+                group.1 += weight;
+                group.2.push(position);
+            }
+            None => groups.push((label, weight, vec![position])),
+        }
+    }
+    groups.sort_by_key(|group| std::cmp::Reverse(group.1));
+    if groups.len() > MAX_GROUPS {
+        let rest = groups.split_off(MAX_GROUPS - 1);
+        let mut other = (String::from("Otros"), 0, Vec::new());
+        for (_, weight, positions) in rest {
+            other.1 += weight;
+            other.2.extend(positions);
+        }
+        groups.push(other);
+    }
+
+    let total: i128 = groups.iter().map(|group| group.1).sum();
+    let several = groups.iter().filter(|group| group.1 > 0).count() > 1;
+    let mut start = 0;
+    groups
+        .into_iter()
+        .enumerate()
+        .map(|(index, (label, weight, positions))| {
+            let share = if total > 0 {
+                (weight * 10_000 + total / 2) / total
+            } else {
+                0
+            };
+            let length = if several && share > ARC_GAP_HUNDREDTHS * 2 {
+                share - ARC_GAP_HUNDREDTHS
+            } else {
+                share
+            };
+            let group = PortfolioGroupDto {
+                label,
+                color: index,
+                weight_percent: format_hundredths(weight),
+                arc_start: dot_hundredths(start),
+                arc_length: dot_hundredths(length),
+                positions,
+            };
+            start += share;
+            group
+        })
+        .collect()
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -50,7 +159,8 @@ pub struct PortfolioDto {
     /// "ARS" o "MEP".
     pub valuation: String,
     pub total: ExactMoneyDto,
-    pub positions: Vec<PositionDto>,
+    /// Posiciones agrupadas por instrumento (D-058).
+    pub groups: Vec<PortfolioGroupDto>,
     /// Pesos por dólar MEP según IOL, si está disponible.
     pub mep_rate: Option<ExactMoneyDto>,
     pub mep_date: Option<String>,
@@ -179,7 +289,21 @@ impl<H: IolHttp, C: CredentialStore> Iol<'_, H, C> {
                     .currency
                     .as_deref()
                     .and_then(currency_of);
+                let profit = position
+                    .profit_loss
+                    .as_ref()
+                    .and_then(|pl| decimal(pl.unrealized_pl.as_deref()));
                 PositionDto {
+                    trend: profit.and_then(|profit| {
+                        if profit.is_positive() {
+                            Some("gain".to_owned())
+                        } else if profit.is_negative() {
+                            Some("loss".to_owned())
+                        } else {
+                            None
+                        }
+                    }),
+                    weight: decimal(position.portfolio_weight_percent.as_deref()),
                     name: position.instrument.name.unwrap_or_default(),
                     kind: position.instrument.kind.unwrap_or_default(),
                     quantity: position
@@ -245,7 +369,7 @@ impl<H: IolHttp, C: CredentialStore> Iol<'_, H, C> {
         Ok(PortfolioDto {
             valuation: valuation.to_owned(),
             total,
-            positions,
+            groups: group_positions(positions),
             mep_rate,
             mep_date,
             mep_implied,
@@ -754,14 +878,18 @@ mod tests {
 
         assert_eq!(portfolio.total.rounded_minor, "152075");
         assert_eq!(portfolio.total.currency_code, "USD");
-        let bond = &portfolio.positions[0];
+        let bond = &portfolio.groups[0].positions[0];
+        assert_eq!(portfolio.groups[0].label, "Bonos");
+        assert_eq!(bond.trend.as_deref(), Some("gain"));
         assert_eq!(bond.quantity.as_deref(), Some("1.500"));
         assert_eq!(bond.price.as_ref().unwrap().currency_code, "ARS");
         assert_eq!(bond.average_cost.as_ref().unwrap().rounded_minor, "6150050");
         assert_eq!(bond.profit_loss.as_ref().unwrap().currency_code, "USD");
         assert_eq!(bond.profit_loss_percent.as_deref(), Some("0,81"));
         assert_eq!(bond.weight_percent.as_deref(), Some("60,13"));
-        let unknown = &portfolio.positions[1];
+        let unknown = &portfolio.groups[1].positions[0];
+        assert_eq!(portfolio.groups[1].label, "CEDEARs");
+        assert!(unknown.trend.is_none());
         assert!(unknown.price.is_none());
         assert_eq!(unknown.quantity.as_deref(), Some("3,5"));
         assert_eq!(portfolio.mep_rate.unwrap().rounded_minor, "119025");
@@ -781,6 +909,98 @@ mod tests {
     }
 
     #[test]
+    fn agrupa_la_cartera_real_por_instrumento() {
+        let session = IolSession::default();
+        let position = |symbol: &str, kind: &str, pl: &str, weight: &str| {
+            format!(
+                r#"{{"instrument":{{"symbol":"{symbol}","name":"{symbol}","type":"{kind}","currency":"ARS"}},"quantity":1,"profit_loss":{{"unrealized_pl":{pl}}},"portfolio_weight_percent":{weight}}}"#
+            )
+        };
+        let positions = [
+            position("KO", "CEDEARS", "51880", "4.26"),
+            position(
+                "Colocadora en Pesos",
+                "Caucion Colocadora",
+                "44385.98",
+                "82.27",
+            ),
+            position("NVDA", "CEDEARS", "-6815.45", "1.82"),
+            position("AL30", "TIT. PUBLICOS", "12355.86", "7.61"),
+            position("SPY", "CEDEARS", "26780", "4.04"),
+        ]
+        .join(",");
+        let http = FakeHttp::default()
+            .reply(200, &token("a1", 900))
+            .reply(
+                200,
+                &data(&format!(
+                    r#"{{"currency":"ARS","total_market_value":3093037.28,"positions":[{positions}]}}"#
+                )),
+            )
+            .reply(
+                200,
+                &data(r#"{"history":[{"date":"2026-12-12","exchange_rate":{"mep":1190}}]}"#),
+            );
+        let store = FakeStore::default();
+        let iol = connected(&session, &http, &store);
+
+        let groups = iol.portfolio("ARS", today()).unwrap().groups;
+        let summary: Vec<(&str, usize, &str, &str, &str, usize)> = groups
+            .iter()
+            .map(|group| {
+                (
+                    group.label.as_str(),
+                    group.color,
+                    group.weight_percent.as_str(),
+                    group.arc_start.as_str(),
+                    group.arc_length.as_str(),
+                    group.positions.len(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            summary,
+            vec![
+                ("Cauciones", 0, "82,27", "0.00", "81.67", 1),
+                ("CEDEARs", 1, "10,12", "82.27", "9.52", 3),
+                ("Bonos", 2, "7,61", "92.39", "7.01", 1),
+            ]
+        );
+        let nvda = &groups[1].positions[1];
+        assert_eq!(nvda.symbol, "NVDA");
+        assert_eq!(nvda.trend.as_deref(), Some("loss"));
+        assert_eq!(groups[1].positions[0].trend.as_deref(), Some("gain"));
+    }
+
+    #[test]
+    fn junta_los_grupos_que_sobran_en_otros() {
+        let positions: Vec<PositionDto> = (0..10)
+            .map(|index| PositionDto {
+                symbol: format!("S{index}"),
+                name: String::new(),
+                kind: format!("Tipo {index}"),
+                quantity: None,
+                price: None,
+                average_cost: None,
+                profit_loss: None,
+                profit_loss_percent: None,
+                weight_percent: None,
+                trend: None,
+                weight: Decimal::parse(&format!("{}", 10 - index)).ok(),
+            })
+            .collect();
+        let groups = group_positions(positions);
+        assert_eq!(groups.len(), MAX_GROUPS);
+        let other = groups.last().unwrap();
+        assert_eq!(other.label, "Otros");
+        assert_eq!(other.color, 7);
+        assert_eq!(other.weight_percent, "6,00");
+        assert_eq!(other.positions.len(), 3);
+        assert_eq!(group_label("Fondos Comunes de Inversión"), "Fondos comunes");
+        assert_eq!(group_label(""), "Otros");
+    }
+
+    #[test]
     fn la_cartera_se_muestra_aunque_falle_la_cotizacion() {
         let session = IolSession::default();
         let http = FakeHttp::default()
@@ -795,7 +1015,7 @@ mod tests {
         let iol = connected(&session, &http, &store);
 
         let portfolio = iol.portfolio("ARS", today()).unwrap();
-        assert!(portfolio.positions.is_empty());
+        assert!(portfolio.groups.is_empty());
         assert!(portfolio.mep_rate.is_none());
         assert!(!portfolio.mep_implied);
     }

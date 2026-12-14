@@ -78,3 +78,12 @@ El sistema SHALL armar cada caución colocada en IOL con su colocación y su liq
 
 - **WHEN** IOL informa una colocación de $2.500.000 el 09/12 y una liquidación de $2.549.315,07 el 08/01 con comisión $3.698,63, IVA $776,71 y otros $453,75
 - **THEN** se muestra una caución a 30 días con TNA 24,00 % y costos reales de $4.929,09, y "Cargar en diciembre" abre el formulario con esos valores sin guardar nada
+
+### Requirement: Cartera por instrumento
+
+El sistema SHALL agrupar las posiciones de la cartera de IOL por tipo de instrumento, mostrar su distribución en un gráfico de anillo con leyenda y colorear cada ganancia en verde y cada pérdida en rojo según el signo del importe.
+
+#### Scenario: Ver la distribución de la cartera
+
+- **WHEN** IOL informa una caución con peso 82,27 %, tres CEDEARs con 4,26 %, 1,82 % y 4,04 % y un bono con 7,61 %
+- **THEN** el anillo y la tabla muestran Cauciones 82,27 %, CEDEARs 10,12 % y Bonos 7,61 %, y la pérdida del CEDEAR con -6.815,45 se ve en rojo

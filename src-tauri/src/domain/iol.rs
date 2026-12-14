@@ -126,6 +126,24 @@ impl Decimal {
         self.digits > 0
     }
 
+    pub fn is_negative(self) -> bool {
+        self.digits < 0
+    }
+
+    /// Valor en centésimos, redondeado a la mitad hacia arriba en magnitud.
+    pub fn hundredths(self) -> Option<i128> {
+        if self.scale <= 2 {
+            return self.digits.checked_mul(10_i128.pow(2 - self.scale));
+        }
+        let factor = 10_i128.pow(self.scale - 2);
+        let magnitude = (self.digits.abs() + factor / 2) / factor;
+        Some(if self.digits < 0 {
+            -magnitude
+        } else {
+            magnitude
+        })
+    }
+
     pub fn to_money(self, currency: Currency) -> Result<ExactMoney, DomainError> {
         let numerator = self
             .digits

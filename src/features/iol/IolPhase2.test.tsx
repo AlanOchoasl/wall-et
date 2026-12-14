@@ -140,7 +140,14 @@ describe("InvertirOnline, fase 2 (D-056)", () => {
       Promise.resolve({
         valuation,
         total: valuation === "MEP" ? exact("152075", "USD") : exact("181000000", "ARS"),
-        positions: [
+        groups: [
+          {
+            label: "Bonos",
+            color: 0,
+            weightPercent: "60,13",
+            arcStart: "0.00",
+            arcLength: "59.53",
+            positions: [
           {
             symbol: "AL30",
             name: "Bono AL30",
@@ -151,6 +158,30 @@ describe("InvertirOnline, fase 2 (D-056)", () => {
             profitLoss: valuation === "MEP" ? exact("525", "USD") : exact("-62000", "ARS"),
             profitLossPercent: valuation === "MEP" ? "0,81" : "-0,50",
             weightPercent: "60,13",
+            trend: valuation === "MEP" ? "gain" : "loss",
+          },
+            ],
+          },
+          {
+            label: "CEDEARs",
+            color: 1,
+            weightPercent: "39,87",
+            arcStart: "60.13",
+            arcLength: "39.27",
+            positions: [
+              {
+                symbol: "KO",
+                name: "Cedear Coca Cola",
+                kind: "CEDEARS",
+                quantity: "4",
+                price: null,
+                averageCost: null,
+                profitLoss: exact("5188000", "ARS"),
+                profitLossPercent: null,
+                weightPercent: "39,87",
+                trend: "gain",
+              },
+            ],
           },
         ],
         mepRate: exact("119025", "ARS"),
@@ -163,15 +194,24 @@ describe("InvertirOnline, fase 2 (D-056)", () => {
     expect(iolPortfolio).not.toHaveBeenCalled();
 
     rerender(<PortfolioScreen refreshToken={1} />);
-    expect(await screen.findByText("$1.810.000,00")).toBeInTheDocument();
+    expect(await screen.findAllByText("$1.810.000,00")).toHaveLength(2);
     expect(screen.getByText("$1.190,25")).toBeInTheDocument();
     expect(screen.getByText("Cotización del 12/12 según IOL")).toBeInTheDocument();
     const row = screen.getByRole("row", { name: /AL30/ });
     expect(row).toHaveTextContent("1.500");
     expect(within(row).getByText("-$620,00").closest("td")).toHaveClass("portfolio__value--negative");
+    // Sin porcentaje de IOL, el color sale igual del signo (D-058).
+    const ko = screen.getByRole("row", { name: /KO/ });
+    expect(within(ko).getByText("$51.880,00").closest("td")).toHaveClass("portfolio__value--positive");
+    expect(screen.getByRole("rowheader", { name: /CEDEARs 39,87 %/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Distribución de tu cartera: Bonos 60,13 %, CEDEARs 39,87 %" })).toBeInTheDocument();
+    const legend = screen.getByRole("list", { name: "Instrumentos de tu cartera" });
+    expect(within(legend).getAllByRole("listitem")[1]).toHaveTextContent("CEDEARs1 activo39,87 %");
+    await user.hover(within(legend).getAllByRole("listitem")[1]);
+    expect(document.querySelector(".portfolio-chart__center")).toHaveTextContent("CEDEARs39,87 %");
 
     await user.click(screen.getByRole("button", { name: "Dólar MEP" }));
-    expect(await screen.findByText("US$ 1.520,75")).toBeInTheDocument();
+    expect(await screen.findAllByText("US$ 1.520,75")).toHaveLength(2);
     expect(iolPortfolio).toHaveBeenLastCalledWith("MEP");
     expect(screen.getByRole("button", { name: "Dólar MEP" })).toHaveAttribute("aria-pressed", "true");
   });

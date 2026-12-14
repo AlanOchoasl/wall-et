@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 
-import { type IolPortfolioDto, type IolValuation, iolPortfolio, iolStatus } from "../../shared/api";
+import {
+  type IolPortfolioDto,
+  type IolPortfolioGroupDto,
+  type IolPositionDto,
+  type IolValuation,
+  iolPortfolio,
+  iolStatus,
+} from "../../shared/api";
 import { toCommandError } from "../../shared/commands";
 import { Icon } from "../../shared/Icon";
 import { formatExactMoney } from "../../shared/moneyDisplay";
@@ -24,11 +31,114 @@ function formatDay(date: string): string {
   return `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 }
 
-function signClass(value: string | null | undefined): string {
-  if (!value || /^0*[,.]?0*$/.test(value.replace("-", ""))) {
-    return "";
+function trendClass(trend: IolPositionDto["trend"]): string {
+  if (trend === "gain") {
+    return "portfolio__value--positive";
   }
-  return value.startsWith("-") ? "portfolio__value--negative" : "portfolio__value--positive";
+  return trend === "loss" ? "portfolio__value--negative" : "";
+}
+
+/** Anillo con la distribución por instrumento, con arcos calculados en el backend (D-058). */
+function PortfolioDonut({ portfolio }: { portfolio: IolPortfolioDto }) {
+  const [active, setActive] = useState<string | null>(null);
+  const groups = portfolio.groups;
+  const focused = groups.find((group) => group.label === active) ?? null;
+  const description = groups.map((group) => `${group.label} ${group.weightPercent} %`).join(", ");
+
+  return (
+    <section className="table-card portfolio-chart" aria-labelledby="portfolio-chart-title">
+      <div className="table-card__header">
+        <h2 id="portfolio-chart-title" className="repo-activities__title">
+          Distribución de tu cartera <IolBadge />
+        </h2>
+      </div>
+      <div className="portfolio-chart__body">
+        <div className="portfolio-chart__ring">
+          <svg viewBox="0 0 120 120" role="img" aria-label={`Distribución de tu cartera: ${description}`}>
+            <g transform="rotate(-90 60 60)">
+              <circle className="portfolio-chart__track" cx="60" cy="60" r="46" pathLength={100} />
+              {groups.map((group) => (
+                <circle
+                  key={group.label}
+                  className="portfolio-chart__arc"
+                  data-color={String(group.color)}
+                  data-active={active === group.label ? "true" : undefined}
+                  cx="60"
+                  cy="60"
+                  r="46"
+                  pathLength={100}
+                  strokeDasharray={`${group.arcLength} 100`}
+                  strokeDashoffset={`-${group.arcStart}`}
+                  onMouseEnter={() => setActive(group.label)}
+                  onMouseLeave={() => setActive(null)}
+                >
+                  <title>{`${group.label}: ${group.weightPercent} %`}</title>
+                </circle>
+              ))}
+            </g>
+          </svg>
+          <div className="portfolio-chart__center" aria-hidden="true">
+            <span>{focused ? focused.label : "Total tenencias"}</span>
+            <strong>{focused ? `${focused.weightPercent} %` : formatExactMoney(portfolio.total)}</strong>
+          </div>
+        </div>
+        <ul className="portfolio-chart__legend" aria-label="Instrumentos de tu cartera">
+          {groups.map((group) => (
+            <li
+              key={group.label}
+              data-color={String(group.color)}
+              data-active={active === group.label ? "true" : undefined}
+              onMouseEnter={() => setActive(group.label)}
+              onMouseLeave={() => setActive(null)}
+            >
+              <span className="portfolio-chart__swatch" aria-hidden="true" />
+              <span className="portfolio-chart__label">{group.label}</span>
+              <span className="portfolio-chart__count">
+                {group.positions.length === 1 ? "1 activo" : `${group.positions.length} activos`}
+              </span>
+              <strong>{group.weightPercent} %</strong>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function PositionRow({ position }: { position: IolPositionDto }) {
+  return (
+    <tr>
+      <th scope="row">
+        <span className="portfolio__symbol">{position.symbol}</span>
+        <span className="portfolio__name">{position.name}</span>
+      </th>
+      <td>{position.kind || "—"}</td>
+      <td className="investments-table__number">{position.quantity ?? "—"}</td>
+      <td className="investments-table__number">{position.price ? formatExactMoney(position.price) : "—"}</td>
+      <td className="investments-table__number">{position.averageCost ? formatExactMoney(position.averageCost) : "—"}</td>
+      <td className={`investments-table__number ${trendClass(position.trend)}`}>
+        {position.profitLoss ? formatExactMoney(position.profitLoss) : "—"}
+        {position.profitLossPercent ? <small> ({position.profitLossPercent} %)</small> : null}
+      </td>
+      <td className="investments-table__number">{position.weightPercent ? `${position.weightPercent} %` : "—"}</td>
+    </tr>
+  );
+}
+
+function GroupRows({ group }: { group: IolPortfolioGroupDto }) {
+  return (
+    <tbody className="portfolio__group" data-color={String(group.color)}>
+      <tr className="portfolio__group-row">
+        <th scope="rowgroup" colSpan={7}>
+          <span className="portfolio-chart__swatch" aria-hidden="true" />
+          {group.label} <span className="portfolio__group-weight">{group.weightPercent} %</span>
+        </th>
+      </tr>
+      {group.positions.map((position) => (
+        <PositionRow key={position.symbol} position={position} />
+      ))}
+    </tbody>
+  );
 }
 
 /** Cartera de InvertirOnline, en pesos o en dólares MEP (D-056). */
@@ -129,7 +239,9 @@ export function PortfolioScreen({ refreshToken }: { refreshToken: number }) {
             </div>
           </div>
 
-          {state.portfolio.positions.length === 0 ? (
+          {state.portfolio.groups.length > 0 ? <PortfolioDonut portfolio={state.portfolio} /> : null}
+
+          {state.portfolio.groups.length === 0 ? (
             <p className="portfolio__note">No tenés posiciones en tu cuenta.</p>
           ) : (
             <div className="table-card">
@@ -146,25 +258,9 @@ export function PortfolioScreen({ refreshToken }: { refreshToken: number }) {
                     <th scope="col" className="investments-table__number">Peso</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {state.portfolio.positions.map((position) => (
-                    <tr key={position.symbol}>
-                      <th scope="row">
-                        <span className="portfolio__symbol">{position.symbol}</span>
-                        <span className="portfolio__name">{position.name}</span>
-                      </th>
-                      <td>{position.kind || "—"}</td>
-                      <td className="investments-table__number">{position.quantity ?? "—"}</td>
-                      <td className="investments-table__number">{position.price ? formatExactMoney(position.price) : "—"}</td>
-                      <td className="investments-table__number">{position.averageCost ? formatExactMoney(position.averageCost) : "—"}</td>
-                      <td className={`investments-table__number ${signClass(position.profitLossPercent)}`}>
-                        {position.profitLoss ? formatExactMoney(position.profitLoss) : "—"}
-                        {position.profitLossPercent ? <small> ({position.profitLossPercent} %)</small> : null}
-                      </td>
-                      <td className="investments-table__number">{position.weightPercent ? `${position.weightPercent} %` : "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
+                {state.portfolio.groups.map((group) => (
+                  <GroupRows key={group.label} group={group} />
+                ))}
               </table>
             </div>
             </div>
