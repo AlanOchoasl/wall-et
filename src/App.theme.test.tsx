@@ -5,6 +5,8 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { App } from "./App";
 import { getAppStatus, getMonthlySummary, setTheme } from "./shared/api";
 
+vi.mock("./features/iol/IolBalance", () => ({ IolBalance: () => null }));
+vi.mock("./features/iol/MarketRates", () => ({ MarketRates: () => null }));
 vi.mock("./features/movements/LatestMovements", () => ({ LatestMovements: () => null }));
 vi.mock("./features/movements/MovementsScreen", () => ({ MovementsScreen: () => null }));
 vi.mock("./features/cards/DebitCards", () => ({ DebitCards: () => null }));

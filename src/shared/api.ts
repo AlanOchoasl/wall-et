@@ -245,6 +245,40 @@ export function setTheme(value: ThemePreference): Promise<ThemePreference> {
   return invokeCommand<ThemePreference>("set_theme", { value });
 }
 
+/** InvertirOnline, solo lectura (D-055). */
+export type IolStatusDto = { connected: boolean; remembered: boolean };
+export type IolBalancesDto = {
+  ars: { available: ExactMoneyDto } | null;
+  usd: { available: ExactMoneyDto } | null;
+};
+export type RepoRateDto = {
+  termDays: number;
+  dueDate: string;
+  /** TNA con coma, "40,50". */
+  lenderRate: string | null;
+  borrowerRate: string | null;
+};
+
+export function iolStatus(): Promise<IolStatusDto> {
+  return invokeCommand<IolStatusDto>("iol_status");
+}
+
+export function iolConnect(username: string, password: string, remember: boolean): Promise<IolStatusDto> {
+  return invokeCommand<IolStatusDto>("iol_connect", { username, password, remember });
+}
+
+export function iolDisconnect(): Promise<IolStatusDto> {
+  return invokeCommand<IolStatusDto>("iol_disconnect");
+}
+
+export function iolBalances(): Promise<IolBalancesDto> {
+  return invokeCommand<IolBalancesDto>("iol_balances");
+}
+
+export function iolRepoRates(currency: CurrencyCode): Promise<RepoRateDto[]> {
+  return invokeCommand<RepoRateDto[]>("iol_repo_rates", { currency });
+}
+
 export type MovementKind = "income" | "expense";
 
 export type MovementInputDto = {

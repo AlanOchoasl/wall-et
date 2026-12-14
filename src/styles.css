@@ -1560,3 +1560,36 @@ body:has(.modal-backdrop) .app-header__terminal {
 .movements-screen__hidden { margin: 0; padding: var(--space-3) var(--space-5); display: flex; align-items: center; gap: var(--space-2); border-bottom: 1px solid var(--color-border); font-size: var(--font-size-sm); color: var(--color-status-warning); }
 .movements-screen__hidden .icon { width: 18px; height: 18px; flex: none; }
 .movements-screen__hidden span { flex: 1; }
+
+/* InvertirOnline, solo lectura (D-055). */
+.iol-panel {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+}
+.iol-panel__heading { display: grid; }
+.iol-panel__heading h2 { margin: 0; font-size: var(--font-size-md); }
+.iol-panel__heading span { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-muted); }
+.iol-panel__amounts { margin: 0; display: flex; gap: var(--space-6); }
+.iol-panel__amounts dt { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.iol-panel__amounts dd { margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+.iol-panel__text { flex: 1; margin: 0; font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+.iol-panel__actions { display: flex; align-items: center; gap: var(--space-2); }
+.iol-modal { max-width: 460px; }
+.iol-modal__note { margin: 0 0 var(--space-4); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+
+.market-rates { display: grid; gap: var(--space-2); }
+.market-rates__title { font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); color: var(--color-text-secondary); }
+.market-rates__note { margin: 0; font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.market-rates__table { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); }
+.market-rates__table th, .market-rates__table td { padding: var(--space-1) var(--space-2); text-align: left; border-bottom: 1px solid var(--color-border); font-weight: var(--font-weight-regular, 400); }
+.market-rates__table thead th { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.market-rates__rate { padding: 2px var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: transparent; color: var(--color-text-primary); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+.market-rates__rate:hover:not(:disabled) { border-color: var(--color-focus); }
+.market-rates__rate:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.market-rates__empty { color: var(--color-text-muted); }

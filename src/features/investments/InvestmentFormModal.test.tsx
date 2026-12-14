@@ -15,6 +15,7 @@ import {
 import { playSound } from "../../shared/sound";
 import { InvestmentFormModal } from "./InvestmentFormModal";
 
+vi.mock("../iol/MarketRates", () => ({ MarketRates: () => null }));
 vi.mock("../../shared/sound", () => ({ playSound: vi.fn() }));
 vi.mock("../../shared/api", () => ({
   createInvestment: vi.fn(),

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Frena commits con secretos o datos personales (D-055).
+exec node scripts/check-secrets.mjs --staged

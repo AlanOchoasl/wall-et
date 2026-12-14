@@ -9,6 +9,9 @@ use tauri::Manager;
 
 pub struct AppState {
     pub database_path: PathBuf,
+    /// Tokens de InvertirOnline, solo en memoria (D-055).
+    pub iol_session: application::iol::IolSession,
+    pub iol_http: infrastructure::iol_http::UreqHttp,
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -26,7 +29,11 @@ pub fn run() {
             let data_dir = app.path().app_data_dir()?;
             let database_path = infrastructure::database::resolve_path(&data_dir);
             infrastructure::database::open(&database_path)?;
-            app.manage(AppState { database_path });
+            app.manage(AppState {
+                database_path,
+                iol_session: application::iol::IolSession::default(),
+                iol_http: infrastructure::iol_http::UreqHttp::default(),
+            });
 
             Ok(())
         })
@@ -57,6 +64,11 @@ pub fn run() {
             commands::debit_cards::create_debit_card,
             commands::debit_cards::update_debit_card,
             commands::debit_cards::delete_debit_card,
+            commands::iol::iol_status,
+            commands::iol::iol_connect,
+            commands::iol::iol_disconnect,
+            commands::iol::iol_balances,
+            commands::iol::iol_repo_rates,
             commands::movements::get_movements_month,
             commands::movements::create_movement,
             commands::movements::update_movement,

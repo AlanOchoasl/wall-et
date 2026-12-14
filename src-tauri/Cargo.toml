@@ -16,7 +16,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2.7.6", features = [] }
 
 [dependencies]
-serde_json = "1.0"
+serde_json = { version = "1.0", features = ["raw_value"] }
 serde = { version = "1.0", features = ["derive"] }
 log = "0.4"
 tauri = { version = "2.12.7", features = [] }
@@ -27,6 +27,8 @@ chrono = "0.4.45"
 thiserror = "2.0.21"
 printpdf = { version = "0.12", default-features = false, features = ["text_layout"] }
 rfd = "0.17.2"
+ureq = { version = "3", features = ["json"] }
+keyring = { version = "3", features = ["windows-native"] }
 
 [dev-dependencies]
 tempfile = "3.27.0"
