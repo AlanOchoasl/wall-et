@@ -2,7 +2,7 @@
 name = "wall-et-app"
 version = "0.1.0"
 description = "App personal de finanzas: servicios mensuales e inversiones en cauciones"
-authors = ["Alan Ochoa"]
+authors = ["Wall-et"]
 license = ""
 repository = ""
 edition = "2024"
