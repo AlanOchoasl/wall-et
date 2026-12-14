@@ -34,3 +34,6 @@ npm-debug.log*
 *.key
 *.pfx
 *.p12
+
+# Maquetas con datos reales de tarjetas: solo locales.
+Design/DarkMode.zip
