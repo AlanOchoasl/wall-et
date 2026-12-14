@@ -55,9 +55,94 @@ pub fn format_rate(text: &str) -> Result<String, DomainError> {
     Ok(format!("{sign}{},{:02}", magnitude / 100, magnitude % 100))
 }
 
+/// TNA en centésimos de punto: "32.125" → 3213.
+pub fn rate_hundredths(text: &str) -> Result<i128, DomainError> {
+    Ok(parse_amount(text, Currency::Ars)?.rounded_minor())
+}
+
+/// TNA mínima que escribe el usuario ("35", "35,5" o "35.50") en centésimos.
+pub fn parse_rate_input(text: &str) -> Result<i128, DomainError> {
+    let invalid = || {
+        DomainError::validation(
+            "threshold",
+            "Escribí una TNA entre 0 y 1000, por ejemplo 35,5.",
+        )
+    };
+    let normalized = text.trim().replace(',', ".");
+    let (digits, scale) = parse(&normalized).map_err(|_| invalid())?;
+    if digits < 0 || scale > 2 {
+        return Err(invalid());
+    }
+    let hundredths = digits * 10_i128.pow(2 - scale);
+    if hundredths > 100_000 {
+        return Err(invalid());
+    }
+    Ok(hundredths)
+}
+
+/// Centésimos de TNA con coma: 3550 → "35,50".
+pub fn format_hundredths(hundredths: i128) -> String {
+    let sign = if hundredths < 0 { "-" } else { "" };
+    let magnitude = hundredths.unsigned_abs();
+    format!("{sign}{},{:02}", magnitude / 100, magnitude % 100)
+}
+
+/// Cantidad de un activo con separador de miles y hasta 4 decimales: "1500.5" → "1.500,5".
+pub fn format_quantity(text: &str) -> Result<String, DomainError> {
+    let (digits, scale) = parse(text)?;
+    let (digits, scale) = if scale > 4 {
+        // Se redondea a 4 decimales (mitad hacia arriba, en magnitud).
+        let factor = 10_i128.pow(scale - 4);
+        let magnitude = digits.abs();
+        let rounded = (magnitude + factor / 2) / factor;
+        (if digits < 0 { -rounded } else { rounded }, 4)
+    } else {
+        (digits, scale)
+    };
+    let sign = if digits < 0 { "-" } else { "" };
+    let text = digits.unsigned_abs().to_string();
+    let scale = scale as usize;
+    let padded = format!("{text:0>width$}", width = scale + 1);
+    let (integer, fraction) = padded.split_at(padded.len() - scale);
+    let mut grouped = String::new();
+    for (index, character) in integer.chars().enumerate() {
+        if index > 0 && (integer.len() - index) % 3 == 0 {
+            grouped.push('.');
+        }
+        grouped.push(character);
+    }
+    let fraction = fraction.trim_end_matches('0');
+    Ok(if fraction.is_empty() {
+        format!("{sign}{grouped}")
+    } else {
+        format!("{sign}{grouped},{fraction}")
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lee_la_tna_minima_del_usuario() {
+        assert_eq!(parse_rate_input("35").unwrap(), 3500);
+        assert_eq!(parse_rate_input(" 35,5 ").unwrap(), 3550);
+        assert_eq!(parse_rate_input("35.25").unwrap(), 3525);
+        for text in ["", "-1", "35,555", "abc", "1000,01", "35,"] {
+            assert!(parse_rate_input(text).is_err(), "{text}");
+        }
+        assert_eq!(rate_hundredths("32.125").unwrap(), 3213);
+        assert_eq!(format_hundredths(3550), "35,50");
+    }
+
+    #[test]
+    fn formatea_cantidades_de_activos() {
+        assert_eq!(format_quantity("1500").unwrap(), "1.500");
+        assert_eq!(format_quantity("1234567.5").unwrap(), "1.234.567,5");
+        assert_eq!(format_quantity("0.123456").unwrap(), "0,1235");
+        assert_eq!(format_quantity("-12.10").unwrap(), "-12,1");
+        assert_eq!(format_quantity("0").unwrap(), "0");
+    }
 
     #[test]
     fn lee_importes_exactos_sin_punto_flotante() {

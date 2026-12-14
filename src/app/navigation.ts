@@ -1,6 +1,6 @@
 import type { IconName } from "../shared/Icon";
 
-export type AppSectionId = "inicio" | "movimientos" | "servicios" | "cauciones" | "dividir";
+export type AppSectionId = "inicio" | "movimientos" | "servicios" | "cauciones" | "cartera" | "dividir";
 
 export type AppSection = {
   id: AppSectionId;
@@ -24,6 +24,12 @@ export const APP_SECTIONS: readonly AppSection[] = [
     label: "Cauciones bursátiles",
     shortLabel: "Cauciones",
     icon: "investments",
+  },
+  {
+    id: "cartera",
+    label: "Cartera InvertirOnline",
+    shortLabel: "Cartera IOL",
+    icon: "portfolio",
   },
   {
     id: "dividir",

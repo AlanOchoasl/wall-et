@@ -8,6 +8,7 @@ import { MarketRates } from "./MarketRates";
 
 vi.mock("../../shared/sound", () => ({ playSound: vi.fn() }));
 vi.mock("../../shared/api", () => ({
+  getIolRateAlert: vi.fn(() => Promise.resolve({ enabled: false, threshold: "" })),
   iolBalances: vi.fn(),
   iolConnect: vi.fn(),
   iolDisconnect: vi.fn(),
@@ -23,8 +24,8 @@ const exact = (roundedMinor: string, currencyCode: "ARS" | "USD") => ({
 });
 
 const balances = {
-  ars: { available: exact("123456790", "ARS") },
-  usd: { available: exact("15050", "USD") },
+  ars: { available: exact("123456790", "ARS"), availableLater: [], committed: null, total: null },
+  usd: { available: exact("15050", "USD"), availableLater: [], committed: null, total: null },
 };
 
 describe("InvertirOnline (D-055)", () => {

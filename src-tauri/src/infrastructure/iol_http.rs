@@ -9,8 +9,11 @@ pub const BASE_URL: &str = "https://api.iolinversiones.com";
 const TOKEN_PATH: &str = "/auth/token";
 
 /// Lecturas permitidas. Las que terminan en "?" admiten parámetros.
-const READ_ONLY_PATHS: [&str; 3] = [
+const READ_ONLY_PATHS: [&str; 6] = [
     "/broker/accounts/AR/balances",
+    "/broker/accounts/AR/positions?",
+    "/broker/accounts/AR/portfolio/history?",
+    "/broker/accounts/activities?",
     "/broker/market-data/repos/terms?",
     "/broker/market-data/repos/quotes?",
 ];
@@ -107,6 +110,12 @@ mod tests {
         assert!(is_allowed_read(
             "/broker/market-data/repos/quotes?term_id=1&currency=ARS"
         ));
+        assert!(is_allowed_read(
+            "/broker/accounts/AR/positions?valuation_currency=MEP"
+        ));
+        assert!(is_allowed_read(
+            "/broker/accounts/activities?start_date=2026-12-01&end_date=2026-12-31"
+        ));
 
         for path in [
             "/broker/orders",
@@ -116,6 +125,9 @@ mod tests {
             "/broker/accounts/AR/positions",
             "/broker/market-data/repos/terms",
             "/broker/mutual-funds/redemptions",
+            "/broker/accounts/activities",
+            "/broker/accounts/activities/operations?start_date=2026-12-01",
+            "/broker/accounts/US/positions?valuation_currency=USD",
         ] {
             assert!(!is_allowed_read(path), "{path}");
         }

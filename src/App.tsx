@@ -4,6 +4,8 @@ import { AppShell } from "./app/AppShell";
 import type { AppSectionId } from "./app/navigation";
 import { useSound } from "./app/useSound";
 import { HomeScreen } from "./features/home/HomeScreen";
+import { PortfolioScreen } from "./features/iol/PortfolioScreen";
+import { RateAlertWatcher } from "./features/iol/RateAlertWatcher";
 import { MovementsScreen } from "./features/movements/MovementsScreen";
 import { CaucionesScreen } from "./features/investments/CaucionesScreen";
 import { ServicesScreen } from "./features/services/ServicesScreen";
@@ -33,6 +35,7 @@ export function App({ initialTheme, initialSound = true }: AppProps) {
   const [caucionesRefreshToken, setCaucionesRefreshToken] = useState(0);
   const [homeRefreshToken, setHomeRefreshToken] = useState(0);
   const [movementsRefreshToken, setMovementsRefreshToken] = useState(0);
+  const [portfolioRefreshToken, setPortfolioRefreshToken] = useState(0);
 
   useEffect(() => {
     latestTheme.current = theme;
@@ -79,12 +82,17 @@ export function App({ initialTheme, initialSound = true }: AppProps) {
     if (section === "movimientos") {
       setMovementsRefreshToken((token) => token + 1);
     }
+    if (section === "cartera") {
+      setPortfolioRefreshToken((token) => token + 1);
+    }
     if (section === "inicio") {
       setHomeRefreshToken((token) => token + 1);
     }
   }
 
   return (
+    <>
+    <RateAlertWatcher />
     <AppShell
       activeSection={activeSection}
       onNavigate={handleNavigate}
@@ -109,7 +117,9 @@ export function App({ initialTheme, initialSound = true }: AppProps) {
           enabled={caucionesVisited}
         />
       }
+      cartera={<PortfolioScreen refreshToken={portfolioRefreshToken} />}
       dividir={<SplitScreen />}
     />
+    </>
   );
 }

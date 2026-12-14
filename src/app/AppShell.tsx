@@ -19,6 +19,7 @@ type AppShellProps = {
   movimientos: ReactNode;
   servicios: ReactNode;
   cauciones: ReactNode;
+  cartera?: ReactNode;
   dividir: ReactNode;
 };
 
@@ -34,6 +35,7 @@ export function AppShell({
   movimientos,
   servicios,
   cauciones,
+  cartera = null,
   dividir,
 }: AppShellProps) {
   const sectionTitle = getSectionById(activeSection).label;
@@ -101,6 +103,15 @@ export function AppShell({
             inert={activeSection !== "cauciones" ? true : undefined}
           >
             {cauciones}
+          </div>
+
+          <div
+            className="app-section"
+            hidden={activeSection !== "cartera"}
+            aria-hidden={activeSection !== "cartera"}
+            inert={activeSection !== "cartera" ? true : undefined}
+          >
+            {cartera}
           </div>
 
           <div
