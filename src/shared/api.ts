@@ -287,6 +287,8 @@ export type IolPortfolioDto = {
   positions: IolPositionDto[];
   mepRate: ExactMoneyDto | null;
   mepDate: string | null;
+  /** La cotización sale de la valuación de IOL en pesos y en MEP. */
+  mepImplied: boolean;
 };
 export type IolRepoActivityDto = {
   id: string;

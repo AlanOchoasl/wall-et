@@ -55,6 +55,30 @@ pub fn format_rate(text: &str) -> Result<String, DomainError> {
     Ok(format!("{sign}{},{:02}", magnitude / 100, magnitude % 100))
 }
 
+/// Cociente exacto de dos números de IOL como importe: ("1810000", "1520.75") → $1.190,20…
+/// Devuelve None si el divisor no es positivo.
+pub fn ratio_amount(
+    numerator: &str,
+    denominator: &str,
+    currency: Currency,
+) -> Result<Option<ExactMoney>, DomainError> {
+    let (top, top_scale) = parse(numerator)?;
+    let (bottom, bottom_scale) = parse(denominator)?;
+    if bottom <= 0 {
+        return Ok(None);
+    }
+    let overflow = || DomainError::arithmetic_overflow("iol", "cociente");
+    let numerator_minor = top
+        .checked_mul(10_i128.pow(bottom_scale))
+        .and_then(|value| value.checked_mul(100))
+        .ok_or_else(overflow)?;
+    let denominator = u128::try_from(bottom)
+        .ok()
+        .and_then(|value| value.checked_mul(10_u128.pow(top_scale)))
+        .ok_or_else(overflow)?;
+    ExactMoney::from_parts(numerator_minor, denominator, currency).map(Some)
+}
+
 /// TNA en centésimos de punto: "32.125" → 3213.
 pub fn rate_hundredths(text: &str) -> Result<i128, DomainError> {
     Ok(parse_amount(text, Currency::Ars)?.rounded_minor())
@@ -122,6 +146,16 @@ pub fn format_quantity(text: &str) -> Result<String, DomainError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn calcula_el_cociente_exacto() {
+        let rate = ratio_amount("1810000", "1520.75", Currency::Ars)
+            .unwrap()
+            .unwrap();
+        assert_eq!(rate.rounded_minor(), 119_020);
+        assert!(ratio_amount("1", "0", Currency::Ars).unwrap().is_none());
+        assert!(ratio_amount("1", "-2", Currency::Ars).unwrap().is_none());
+    }
 
     #[test]
     fn lee_la_tna_minima_del_usuario() {

@@ -25,7 +25,7 @@ function amount(value: ExactMoneyDto | null): string {
 }
 
 /** Tus operaciones de caución en IOL, tal como las informa IOL (D-056). */
-export function RepoActivities({ enabled }: { enabled: boolean }) {
+export function RepoActivities({ enabled, refreshToken = 0 }: { enabled: boolean; refreshToken?: number }) {
   const id = useId();
   const [month, setMonth] = useState(currentMonth);
   const [state, setState] = useState<State>({ kind: "loading" });
@@ -51,7 +51,7 @@ export function RepoActivities({ enabled }: { enabled: boolean }) {
     return () => {
       active = false;
     };
-  }, [enabled, month]);
+  }, [enabled, month, refreshToken]);
 
   return (
     <section className="table-card repo-activities" aria-labelledby={`${id}-title`}>

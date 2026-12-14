@@ -13,7 +13,7 @@ export function CaucionesScreen({
   return (
     <>
       <InvestmentsScreen refreshToken={refreshToken} enabled={enabled} />
-      <RepoActivities enabled={enabled} />
+      <RepoActivities enabled={enabled} refreshToken={refreshToken} />
     </>
   );
 }

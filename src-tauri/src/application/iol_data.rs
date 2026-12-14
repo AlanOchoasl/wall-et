@@ -19,7 +19,7 @@ use crate::application::settings_repository::{SettingKey, SettingsRepository};
 use crate::domain::error::DomainError;
 use crate::domain::iol::{
     format_hundredths, format_quantity, format_rate, parse_amount, parse_rate_input,
-    rate_hundredths,
+    rate_hundredths, ratio_amount,
 };
 use crate::domain::money::Currency;
 use crate::infrastructure::iol_credentials::CredentialStore;
@@ -54,6 +54,9 @@ pub struct PortfolioDto {
     /// Pesos por dólar MEP según IOL, si está disponible.
     pub mep_rate: Option<ExactMoneyDto>,
     pub mep_date: Option<String>,
+    /// La cotización sale de comparar la valuación en pesos y en MEP de IOL,
+    /// porque el historial de la cuenta no la informó.
+    pub mep_implied: bool,
 }
 
 #[derive(Deserialize)]
@@ -218,13 +221,34 @@ impl<H: IolHttp, C: CredentialStore> Iol<'_, H, C> {
             .collect();
 
         // La cotización MEP es un dato extra: si falla, la cartera se muestra igual.
-        let (mep_rate, mep_date) = self.mep_rate(today).unwrap_or((None, None));
+        let (mut mep_rate, mep_date) = self.mep_rate(today).unwrap_or((None, None));
+        let mut mep_implied = false;
+        if mep_rate.is_none() {
+            let other = if valuation == "MEP" { "ARS" } else { "MEP" };
+            if let Ok(other_data) = self.get::<PositionsData>(&format!(
+                "/broker/accounts/AR/positions?valuation_currency={other}"
+            )) {
+                let (pesos, dollars) = if valuation == "MEP" {
+                    (&other_data.total_market_value, &data.total_market_value)
+                } else {
+                    (&data.total_market_value, &other_data.total_market_value)
+                };
+                mep_rate = number_text(pesos)
+                    .zip(number_text(dollars))
+                    .and_then(|(pesos, dollars)| {
+                        ratio_amount(pesos, dollars, Currency::Ars).ok().flatten()
+                    })
+                    .map(|rate| ExactMoneyDto::from(&rate));
+                mep_implied = mep_rate.is_some();
+            }
+        }
         Ok(PortfolioDto {
             valuation: valuation.to_owned(),
             total,
             positions,
             mep_rate,
             mep_date,
+            mep_implied,
         })
     }
 
@@ -585,6 +609,7 @@ mod tests {
                 200,
                 &data(r#"{"currency":"ARS","total_market_value":0,"positions":[]}"#),
             )
+            .reply(500, "{}")
             .reply(500, "{}");
         let store = FakeStore::default();
         let iol = connected(&session, &http, &store);
@@ -592,6 +617,34 @@ mod tests {
         let portfolio = iol.portfolio("ARS", today()).unwrap();
         assert!(portfolio.positions.is_empty());
         assert!(portfolio.mep_rate.is_none());
+        assert!(!portfolio.mep_implied);
+    }
+
+    #[test]
+    fn sin_historial_usa_la_cotizacion_implicita_de_iol() {
+        let session = IolSession::default();
+        let http = FakeHttp::default()
+            .reply(200, &token("a1", 900))
+            .reply(
+                200,
+                &data(r#"{"currency":"ARS","total_market_value":3094022.08,"positions":[]}"#),
+            )
+            .reply(200, &data(r#"{"history":[]}"#))
+            .reply(
+                200,
+                &data(r#"{"currency":"USD","total_market_value":2600,"positions":[]}"#),
+            );
+        let store = FakeStore::default();
+        let iol = connected(&session, &http, &store);
+
+        let portfolio = iol.portfolio("ARS", today()).unwrap();
+        assert_eq!(portfolio.mep_rate.unwrap().rounded_minor, "119001");
+        assert!(portfolio.mep_implied);
+        assert!(portfolio.mep_date.is_none());
+        assert_eq!(
+            http.calls.borrow()[3],
+            "get:/broker/accounts/AR/positions?valuation_currency=MEP:a1"
+        );
     }
 
     #[test]

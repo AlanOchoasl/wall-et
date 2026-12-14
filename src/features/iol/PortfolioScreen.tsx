@@ -125,6 +125,7 @@ export function PortfolioScreen({ refreshToken }: { refreshToken: number }) {
               <span>Dólar MEP</span>
               <strong>{state.portfolio.mepRate ? formatExactMoney(state.portfolio.mepRate) : "—"}</strong>
               {state.portfolio.mepDate ? <small>Cotización del {formatDay(state.portfolio.mepDate)} según IOL</small> : null}
+              {state.portfolio.mepImplied ? <small>Implícita en la valuación de tu cartera según IOL</small> : null}
             </div>
           </div>
 

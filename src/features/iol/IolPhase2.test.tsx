@@ -153,6 +153,7 @@ describe("InvertirOnline, fase 2 (D-056)", () => {
         ],
         mepRate: exact("119025", "ARS"),
         mepDate: "2026-12-12",
+        mepImplied: false,
       }),
     );
     const user = userEvent.setup();
@@ -209,6 +210,16 @@ describe("InvertirOnline, fase 2 (D-056)", () => {
     await user.clear(month);
     await user.type(month, "2026-11");
     expect(iolRepoActivities).toHaveBeenLastCalledWith("2026-11");
+  });
+
+  it("vuelve a buscar las operaciones cada vez que se abre Cauciones", async () => {
+    vi.mocked(iolStatus).mockResolvedValueOnce({ connected: false, remembered: false });
+    vi.mocked(iolRepoActivities).mockResolvedValue([]);
+    const { rerender } = render(<RepoActivities enabled refreshToken={1} />);
+    expect(await screen.findByText("Conectá InvertirOnline en Inicio para ver tus operaciones.")).toBeInTheDocument();
+
+    rerender(<RepoActivities enabled refreshToken={2} />);
+    expect(await screen.findByText("No hay operaciones de caución en este mes.")).toBeInTheDocument();
   });
 
   it("no busca operaciones hasta abrir Cauciones", () => {
