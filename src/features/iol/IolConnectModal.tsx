@@ -88,12 +88,13 @@ export function IolConnectModal({ onClose, onConnected }: Props) {
           ) : null}
 
           <div className="field">
-            <label htmlFor={`${id}-username`}>Usuario</label>
+            <label htmlFor={`${id}-username`}>Usuario o email</label>
             <input
               id={`${id}-username`}
               ref={userRef}
               autoComplete="off"
               spellCheck={false}
+              placeholder="El mismo con el que entrás a IOL"
               value={username}
               onChange={(event) => setUsername(event.target.value)}
               aria-invalid={error?.field === "username"}

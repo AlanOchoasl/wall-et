@@ -48,7 +48,7 @@ describe("InvertirOnline (D-055)", () => {
 
     await user.click(await screen.findByRole("button", { name: "Conectar" }));
     expect(screen.getByText(/no puede operar ni mover dinero/)).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Usuario"), "usuario");
+    await user.type(screen.getByLabelText("Usuario o email"), "usuario");
     await user.type(screen.getByLabelText("Contraseña"), "clave");
     await user.click(screen.getByLabelText(/Recordar en este equipo/));
     vi.mocked(iolStatus).mockResolvedValue({ connected: true, remembered: true });
@@ -70,7 +70,7 @@ describe("InvertirOnline (D-055)", () => {
     render(<IolBalance refreshToken={0} />);
 
     await user.click(await screen.findByRole("button", { name: "Conectar" }));
-    await user.type(screen.getByLabelText("Usuario"), "usuario");
+    await user.type(screen.getByLabelText("Usuario o email"), "usuario");
     await user.type(screen.getByLabelText("Contraseña"), "mala");
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Conectar" }));
 
