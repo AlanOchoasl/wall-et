@@ -5,6 +5,12 @@
 //   node scripts/check-secrets.mjs --staged      archivos preparados para el commit (hook)
 //   node scripts/check-secrets.mjs --all         todos los archivos versionados
 //   node scripts/check-secrets.mjs --files a b   archivos puntuales
+//   node scripts/check-secrets.mjs --author      solo el autor del próximo commit
+//
+// Datos personales: se leen de la configuración local de Git, nunca del
+// repositorio. Son el email global (`git config --global user.email`) y cada
+// valor de `git config --add wallet.personal "<dato>"` (nombre, otro email...).
+// En el modo --staged el autor del commit debe usar el email privado de GitHub.
 //
 // Sale con código 1 y explica qué encontró; nunca imprime el valor encontrado.
 import { execFileSync } from "node:child_process";
@@ -30,6 +36,45 @@ function git(args) {
   return execFileSync("git", args, { encoding: "buffer", maxBuffer: 64 * 1024 * 1024 });
 }
 
+function gitValues(args) {
+  try {
+    return git(args).toString("utf8").split(/\r?\n/);
+  } catch {
+    return [];
+  }
+}
+
+const PRIVATE_EMAIL = /@users\.noreply\.github\.com$/i;
+
+/** Datos personales a buscar: la variable WALLET_PERSONAL_DATA (pruebas) o la configuración local. */
+function personalData() {
+  const values =
+    process.env.WALLET_PERSONAL_DATA !== undefined
+      ? process.env.WALLET_PERSONAL_DATA.split("\n")
+      : [
+          ...gitValues(["config", "--global", "--get", "user.email"]).filter((email) => !PRIVATE_EMAIL.test(email)),
+          ...gitValues(["config", "--get-all", "wallet.personal"]),
+        ];
+  return [...new Set(values.map((value) => value.trim().toLowerCase()).filter((value) => value.length >= 4))];
+}
+
+/** El autor y quien hace el commit deben usar el email privado de GitHub. */
+function authorProblems() {
+  const problems = [];
+  for (const [variable, label] of [
+    ["GIT_AUTHOR_IDENT", "autor"],
+    ["GIT_COMMITTER_IDENT", "quien hace el commit"],
+  ]) {
+    const email = /<([^>]*)>/.exec(gitValues(["var", variable])[0] ?? "")?.[1] ?? "";
+    if (!PRIVATE_EMAIL.test(email)) {
+      problems.push(`  email del ${label}: no es el email privado de GitHub (...@users.noreply.github.com)`);
+    }
+  }
+  return problems;
+}
+
+const PERSONAL = personalData();
+
 export function findSecrets(path, content) {
   const found = FORBIDDEN_FILES.filter(([pattern]) => pattern.test(path)).map(([, label]) => label);
   if (content && !content.includes("\u0000")) {
@@ -38,6 +83,13 @@ export function findSecrets(path, content) {
         found.push(label);
       }
     }
+    const lower = content.toLowerCase();
+    if (PERSONAL.some((value) => lower.includes(value))) {
+      found.push("dato personal (email o nombre)");
+    }
+  }
+  if (PERSONAL.some((value) => path.toLowerCase().includes(value))) {
+    found.push("dato personal en el nombre del archivo");
   }
   return found;
 }
@@ -57,6 +109,9 @@ function files(mode, rest) {
       .filter(Boolean)
       .map((path) => ({ path, read: () => readFileSync(path, "utf8") }));
   }
+  if (mode === "--author") {
+    return [];
+  }
   if (mode === "--files") {
     return rest.map((path) => ({ path, read: () => readFileSync(path, "utf8") }));
   }
@@ -64,7 +119,7 @@ function files(mode, rest) {
 }
 
 const [mode = "--staged", ...rest] = process.argv.slice(2);
-const problems = [];
+const problems = mode === "--staged" || mode === "--author" ? authorProblems() : [];
 for (const file of files(mode, rest)) {
   let content = "";
   try {
