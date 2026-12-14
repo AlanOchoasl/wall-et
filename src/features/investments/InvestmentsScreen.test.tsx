@@ -16,6 +16,29 @@ import {
 import { InvestmentsScreen } from "./InvestmentsScreen";
 
 vi.mock("../iol/MarketRates", () => ({ MarketRates: () => null }));
+vi.mock("../iol/RepoActivities", () => ({
+  RepoActivities: ({ onImport }: { onImport?: (draft: unknown) => void }) => {
+    const year = String(new Date().getFullYear());
+    const draft = (month: string) => ({
+      month: `${year}-${month}`,
+      currencyCode: "ARS",
+      capital: "2500000,00",
+      tna: "24,00",
+      termDays: "30",
+      taxes: "4929,09",
+    });
+    return (
+      <>
+        <button type="button" onClick={() => onImport?.(draft("03"))}>
+          Importar marzo
+        </button>
+        <button type="button" onClick={() => onImport?.(draft("05"))}>
+          Importar mayo
+        </button>
+      </>
+    );
+  },
+}));
 vi.mock("../../shared/api", () => ({
   clearAnnualInvestments: vi.fn(),
   deleteInvestment: vi.fn(),
@@ -122,6 +145,23 @@ describe("InvestmentsScreen", () => {
     expect(highlights().getByText("Mar")).toBeInTheDocument();
     expect(highlights().getByText("+$433,33")).toBeInTheDocument();
     expect(highlights().getByText("Superávit · Tras gastos de $66,67")).toBeInTheDocument();
+  });
+
+  it("carga la caución de IOL sobre la del mes o como nueva (D-057)", async () => {
+    const user = userEvent.setup();
+    const year = String(new Date().getFullYear());
+    mockedGetAnnualSummary.mockResolvedValue(annualSummary(year, { [`${year}-03`]: ["550000"] }));
+    render(<InvestmentsScreen enabled />);
+    await screen.findByRole("table", { name: "Inversiones" });
+
+    await user.click(screen.getByRole("button", { name: "Importar marzo" }));
+    expect(screen.getByRole("dialog", { name: "Editar inversión" })).toBeInTheDocument();
+    expect(screen.getByLabelText("TNA")).toHaveValue("24,00");
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    await user.click(screen.getByRole("button", { name: "Importar mayo" }));
+    expect(screen.getByRole("dialog", { name: "Nueva inversión" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Costo real")).toHaveValue("4929,09");
   });
 
   it("abre el alta con el mes fijo desde un mes vacío", async () => {

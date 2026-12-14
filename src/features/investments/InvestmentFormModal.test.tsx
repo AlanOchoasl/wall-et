@@ -180,6 +180,35 @@ describe("InvestmentFormModal", () => {
     expect(screen.queryByText("Rendimiento bruto")).not.toBeInTheDocument();
   });
 
+  it("precarga la caución real de IOL para revisarla antes de guardar (D-057)", () => {
+    const draft = {
+      month: "2026-12",
+      currencyCode: "ARS" as const,
+      capital: "2500000,00",
+      tna: "24,00",
+      termDays: "30",
+      taxes: "4929,09",
+    };
+    const { unmount } = render(<InvestmentFormModal draft={draft} onClose={vi.fn()} onSaved={vi.fn()} />);
+
+    expect(screen.getByRole("dialog", { name: "Nueva inversión" })).toBeInTheDocument();
+    expect(screen.getByText(/Datos de tu caución en InvertirOnline/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Mes")).toHaveValue("2026-12");
+    expect(screen.getByLabelText("Capital")).toHaveValue("2500000,00");
+    expect(screen.getByLabelText("TNA")).toHaveValue("24,00");
+    expect(screen.getByLabelText("Plazo (días)")).toHaveValue("30");
+    expect(screen.getByLabelText("Cargar el costo real a mano")).toBeChecked();
+    expect(screen.getByLabelText("Costo real")).toHaveValue("4929,09");
+    unmount();
+
+    render(
+      <InvestmentFormModal initialInvestment={usdInvestment} draft={draft} onClose={vi.fn()} onSaved={vi.fn()} />,
+    );
+    expect(screen.getByRole("dialog", { name: "Editar inversión" })).toBeInTheDocument();
+    expect(screen.getByLabelText("TNA")).toHaveValue("24,00");
+    expect(screen.getByLabelText("Costo real")).toHaveValue("4929,09");
+  });
+
   it("muestra el mes fijo y no permite editarlo en el alta desde una fila", () => {
     render(
       <InvestmentFormModal

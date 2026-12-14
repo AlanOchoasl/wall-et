@@ -1,12 +1,14 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 
+import { IolBadge } from "../iol/IolBadge";
 import { MarketRates } from "../iol/MarketRates";
 
 import {
   createInvestment,
   type CreateInvestmentInputDto,
   type CurrencyCode,
+  type InvestmentDraftDto,
   type InvestmentPreviewDto,
   type InvestmentRecordDto,
   previewInvestment,
@@ -32,6 +34,8 @@ type FieldErrors = Partial<Record<FieldName, string>>;
 
 type InvestmentFormModalProps = {
   initialInvestment?: InvestmentRecordDto;
+  /** Valores traídos de InvertirOnline para revisar antes de guardar (D-057). */
+  draft?: InvestmentDraftDto;
   fixedMonth?: string;
   onClose: () => void;
   onSaved: () => void;
@@ -136,6 +140,7 @@ function toInput(values: FormValues): CreateInvestmentInputDto {
 
 export function InvestmentFormModal({
   initialInvestment,
+  draft,
   fixedMonth,
   onClose,
   onSaved,
@@ -146,7 +151,15 @@ export function InvestmentFormModal({
   const capitalRef = useRef<HTMLInputElement>(null);
   const submittingRef = useRef(false);
 
-  const [values, setValues] = useState<FormValues>(() => ({
+  const [values, setValues] = useState<FormValues>(() => draft ? {
+    month: initialInvestment?.month ?? draft.month,
+    currencyCode: initialInvestment?.currencyCode ?? draft.currencyCode,
+    capital: draft.capital,
+    tna: draft.tna,
+    termDays: draft.termDays,
+    adjusted: true,
+    taxes: draft.taxes,
+  } : ({
     month: initialInvestment?.month ?? fixedMonth ?? "",
     currencyCode: initialInvestment?.currencyCode ?? "ARS",
     capital: initialInvestment
@@ -321,6 +334,13 @@ export function InvestmentFormModal({
         <h2 id={titleId}>
           {initialInvestment ? "Editar inversión" : "Nueva inversión"}
         </h2>
+
+        {draft ? (
+          <p className="iol-modal__note">
+            Datos de tu caución en InvertirOnline <IolBadge />: TNA deducida del interés real y costos reales cargados a
+            mano. Revisalos antes de guardar.
+          </p>
+        ) : null}
 
         <form className="service-form" noValidate onSubmit={handleSubmit} aria-busy={submitting}>
           {generalError ? (

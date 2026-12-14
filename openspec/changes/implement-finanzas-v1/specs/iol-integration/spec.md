@@ -69,3 +69,12 @@ El sistema SHALL mostrar en una sección propia las posiciones de la cuenta de I
 
 - **WHEN** el usuario elige Dólar MEP en Cartera InvertirOnline
 - **THEN** el valor total y las ganancias se muestran en dólares según IOL, junto con la cotización MEP del día que informa IOL
+
+### Requirement: Cauciones reales desde IOL
+
+El sistema SHALL armar cada caución colocada en IOL con su colocación y su liquidación, deducir capital, plazo, TNA, interés bruto y costos reales con aritmética exacta, y ofrecer cargarla en el formulario de caución para que el usuario la revise antes de guardar.
+
+#### Scenario: Cargar una caución real
+
+- **WHEN** IOL informa una colocación de $2.500.000 el 09/12 y una liquidación de $2.549.315,07 el 08/01 con comisión $3.698,63, IVA $776,71 y otros $453,75
+- **THEN** se muestra una caución a 30 días con TNA 24,00 % y costos reales de $4.929,09, y "Cargar en diciembre" abre el formulario con esos valores sin guardar nada

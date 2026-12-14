@@ -6,8 +6,10 @@ import {
   exportAnnualSummary,
   getAnnualSummary,
   type AnnualSummaryDto,
+  type InvestmentDraftDto,
   type InvestmentSummaryDto,
 } from "../../shared/api";
+import { RepoActivities } from "../iol/RepoActivities";
 import { DeleteConfirmationModal } from "../../shared/DeleteConfirmationModal";
 import { formatMoney } from "../../shared/moneyDisplay";
 import { formatMonthLabel, formatTna } from "./formatInvestmentDisplay";
@@ -60,8 +62,8 @@ type RequestState = {
 };
 
 type ModalState =
-  | { mode: "create"; month: string }
-  | { mode: "edit"; investment: InvestmentSummaryDto }
+  | { mode: "create"; month: string; draft?: InvestmentDraftDto }
+  | { mode: "edit"; investment: InvestmentSummaryDto; draft?: InvestmentDraftDto }
   | { mode: "rates" }
   | null;
 
@@ -309,9 +311,20 @@ export function InvestmentsScreen({
       ) : null}
       </div>
 
+      <RepoActivities
+        enabled={enabled}
+        refreshToken={refreshToken}
+        onImport={(draft) => {
+          const month = visibleRequest.summary?.months.find((candidate) => candidate.month === draft.month);
+          const existing = month?.investments.length === 1 ? month.investments[0] : undefined;
+          setModal(existing ? { mode: "edit", investment: existing, draft } : { mode: "create", month: draft.month, draft });
+        }}
+      />
+
       {modal?.mode === "create" ? (
         <InvestmentFormModal
           fixedMonth={modal.month}
+          draft={modal.draft}
           onClose={() => setModal(null)}
           onSaved={() => {
             setModal(null);
@@ -330,6 +343,7 @@ export function InvestmentsScreen({
       {modal?.mode === "edit" ? (
         <InvestmentFormModal
           initialInvestment={modal.investment.record}
+          draft={modal.draft}
           onClose={() => setModal(null)}
           onSaved={() => {
             setModal(null);

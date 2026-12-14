@@ -79,6 +79,82 @@ pub fn ratio_amount(
     ExactMoney::from_parts(numerator_minor, denominator, currency).map(Some)
 }
 
+/// Número decimal exacto de IOL, para sumar y restar importes sin punto flotante.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Decimal {
+    digits: i128,
+    scale: u32,
+}
+
+impl Decimal {
+    pub fn parse(text: &str) -> Result<Self, DomainError> {
+        let (digits, scale) = parse(text)?;
+        Ok(Self { digits, scale })
+    }
+
+    fn aligned(self, other: Self) -> Option<(i128, i128, u32)> {
+        let scale = self.scale.max(other.scale);
+        let left = self.digits.checked_mul(10_i128.pow(scale - self.scale))?;
+        let right = other.digits.checked_mul(10_i128.pow(scale - other.scale))?;
+        Some((left, right, scale))
+    }
+
+    pub fn checked_add(self, other: Self) -> Option<Self> {
+        let (left, right, scale) = self.aligned(other)?;
+        Some(Self {
+            digits: left.checked_add(right)?,
+            scale,
+        })
+    }
+
+    pub fn checked_sub(self, other: Self) -> Option<Self> {
+        let (left, right, scale) = self.aligned(other)?;
+        Some(Self {
+            digits: left.checked_sub(right)?,
+            scale,
+        })
+    }
+
+    pub fn abs(self) -> Self {
+        Self {
+            digits: self.digits.abs(),
+            scale: self.scale,
+        }
+    }
+
+    pub fn is_positive(self) -> bool {
+        self.digits > 0
+    }
+
+    pub fn to_money(self, currency: Currency) -> Result<ExactMoney, DomainError> {
+        let numerator = self
+            .digits
+            .checked_mul(100)
+            .ok_or_else(|| DomainError::arithmetic_overflow("iol", "importe"))?;
+        ExactMoney::from_parts(numerator, 10_u128.pow(self.scale), currency)
+    }
+
+    /// Texto para el formulario, redondeado a centavos: "2500000,00".
+    pub fn to_form_text(self) -> Result<String, DomainError> {
+        let cents = self.to_money(Currency::Ars)?.rounded_minor();
+        let sign = if cents < 0 { "-" } else { "" };
+        let magnitude = cents.unsigned_abs();
+        Ok(format!("{sign}{},{:02}", magnitude / 100, magnitude % 100))
+    }
+}
+
+/// TNA que explica un interés: interés × 365 / (capital × días), en centésimos
+/// de punto y redondeada. None si los datos no tienen sentido.
+pub fn implied_tna(capital: Decimal, interest: Decimal, days: u32) -> Option<i128> {
+    if !capital.is_positive() || !interest.is_positive() || days == 0 {
+        return None;
+    }
+    let (interest, capital, _) = interest.aligned(capital)?;
+    let numerator = interest.checked_mul(365 * 10_000)?;
+    let denominator = capital.checked_mul(i128::from(days))?;
+    Some((numerator.checked_mul(2)? + denominator) / denominator.checked_mul(2)?)
+}
+
 /// TNA en centésimos de punto: "32.125" → 3213.
 pub fn rate_hundredths(text: &str) -> Result<i128, DomainError> {
     Ok(parse_amount(text, Currency::Ars)?.rounded_minor())
@@ -146,6 +222,43 @@ pub fn format_quantity(text: &str) -> Result<String, DomainError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn deduce_la_tna_de_una_caucion_real() {
+        // Comprobante de IOL: 2.500.000 a 30 días, bruto 2.549.315,07 → TNA 24 %.
+        let capital = Decimal::parse("2500000").unwrap();
+        let gross = Decimal::parse("2549315.07").unwrap();
+        let interest = gross.checked_sub(capital).unwrap();
+        assert_eq!(interest.to_form_text().unwrap(), "49315,07");
+        assert_eq!(implied_tna(capital, interest, 30), Some(2400));
+        // A 34 días: bruto 2.555.890,41.
+        let interest = Decimal::parse("2555890.41")
+            .unwrap()
+            .checked_sub(capital)
+            .unwrap();
+        assert_eq!(implied_tna(capital, interest, 34), Some(2400));
+        assert_eq!(
+            implied_tna(capital, Decimal::parse("-1").unwrap(), 30),
+            None
+        );
+        assert_eq!(implied_tna(capital, interest, 0), None);
+
+        let costs = Decimal::parse("3698.63")
+            .unwrap()
+            .checked_add(Decimal::parse("776.71").unwrap())
+            .unwrap()
+            .checked_add(Decimal::parse("453.75").unwrap())
+            .unwrap();
+        assert_eq!(costs.to_form_text().unwrap(), "4929,09");
+        assert_eq!(
+            Decimal::parse("-2500000")
+                .unwrap()
+                .abs()
+                .to_form_text()
+                .unwrap(),
+            "2500000,00"
+        );
+    }
 
     #[test]
     fn calcula_el_cociente_exacto() {
