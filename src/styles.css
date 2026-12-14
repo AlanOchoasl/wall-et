@@ -1639,3 +1639,24 @@ body:has(.modal-backdrop) .app-header__terminal {
 .repo-cauciones__data dd { margin: 0; font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
 .repo-cauciones__net { color: var(--color-status-success); }
 .repo-cauciones__pending { font-size: var(--font-size-sm); color: var(--color-text-muted); }
+
+/* Cartera por instrumento (D-058). */
+.portfolio-chart__body { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-6) var(--space-8, 48px); padding: var(--space-5); }
+.portfolio-chart__ring { position: relative; width: 220px; height: 220px; flex: none; }
+.portfolio-chart__ring svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.portfolio-chart__track { fill: none; stroke: var(--color-border); stroke-width: 14; }
+.portfolio-chart__arc { fill: none; stroke: var(--series); stroke-width: 14; stroke-linecap: butt; cursor: default; transition: stroke-width 120ms ease; }
+.portfolio-chart__arc[data-active="true"] { stroke-width: 18; }
+.portfolio-chart__center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: var(--space-1); pointer-events: none; }
+.portfolio-chart__center span { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-muted); }
+.portfolio-chart__center strong { font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+.portfolio-chart__legend { flex: 0 1 420px; margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-1); }
+.portfolio-chart__legend li { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); }
+.portfolio-chart__legend li[data-active="true"] { background: var(--color-surface-panel); }
+.portfolio-chart__legend strong { font-variant-numeric: tabular-nums; font-weight: var(--font-weight-semibold); }
+.portfolio-chart__swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--series); margin-right: var(--space-2); vertical-align: baseline; }
+.portfolio-chart__legend .portfolio-chart__swatch { margin-right: 0; }
+.portfolio-chart__label { font-weight: var(--font-weight-medium); }
+.portfolio-chart__count { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.investments-table .portfolio__group-row th { padding-top: var(--space-4); font-weight: var(--font-weight-semibold); text-align: left; background: var(--color-surface-panel); }
+.portfolio__group-weight { margin-left: var(--space-2); font-family: var(--font-mono); font-size: var(--font-size-xs); color: var(--color-text-muted); }
