@@ -1,10 +1,20 @@
 import { useEffect, useState } from "react";
 
-import { type IolBalancesDto, iolBalances, iolDisconnect, iolStatus } from "../../shared/api";
+import {
+  getIolRateAlert,
+  type IolBalancesDto,
+  type IolCurrencyBalanceDto,
+  type IolRateAlertDto,
+  iolBalances,
+  iolDisconnect,
+  iolStatus,
+} from "../../shared/api";
 import { toCommandError } from "../../shared/commands";
 import { Icon } from "../../shared/Icon";
 import { formatExactMoney } from "../../shared/moneyDisplay";
+import { IolBadge } from "./IolBadge";
 import { IolConnectModal } from "./IolConnectModal";
+import { RateAlertModal } from "./RateAlertModal";
 
 type State =
   | { kind: "loading" }
@@ -15,11 +25,35 @@ function timeLabel(): string {
   return new Intl.DateTimeFormat("es-AR", { hour: "2-digit", minute: "2-digit" }).format(new Date());
 }
 
-/** Saldo disponible de InvertirOnline en Inicio (D-055). */
+function CurrencyBalance({ label, balance }: { label: string; balance: IolCurrencyBalanceDto | null }) {
+  return (
+    <div className="iol-panel__currency">
+      <dt>{label}</dt>
+      <dd>
+        <span className="iol-panel__available">{balance ? formatExactMoney(balance.available) : "—"}</span>
+        {balance ? (
+          <span className="iol-panel__detail">
+            {balance.committed ? <span>Comprometido {formatExactMoney(balance.committed)}</span> : null}
+            {balance.total ? <span>Total {formatExactMoney(balance.total)}</span> : null}
+            {balance.availableLater.map((later) => (
+              <span key={later.term}>
+                {later.term} {formatExactMoney(later.amount)}
+              </span>
+            ))}
+          </span>
+        ) : null}
+      </dd>
+    </div>
+  );
+}
+
+/** Saldo de InvertirOnline en Inicio (D-055, D-056). */
 export function IolBalance({ refreshToken }: { refreshToken: number }) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [reload, setReload] = useState(0);
   const [connecting, setConnecting] = useState(false);
+  const [editingAlert, setEditingAlert] = useState(false);
+  const [alert, setAlert] = useState<IolRateAlertDto | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -56,6 +90,13 @@ export function IolBalance({ refreshToken }: { refreshToken: number }) {
           setBusy(false);
         }
       });
+    getIolRateAlert()
+      .then((value) => {
+        if (active) {
+          setAlert(value);
+        }
+      })
+      .catch(() => undefined);
     return () => {
       active = false;
     };
@@ -78,11 +119,15 @@ export function IolBalance({ refreshToken }: { refreshToken: number }) {
     setReload((value) => value + 1);
   }
 
+  const alertLabel = alert?.enabled ? `Aviso de caución: TNA ${alert.threshold} % o más` : "Sin aviso de tasa";
+
   return (
     <section className="iol-panel" aria-labelledby="iol-panel-title" aria-busy={state.kind === "loading" || busy}>
       <div className="iol-panel__heading">
-        <h2 id="iol-panel-title">InvertirOnline</h2>
-        <span>Saldo disponible hoy · solo lectura</span>
+        <h2 id="iol-panel-title">
+          InvertirOnline <IolBadge />
+        </h2>
+        <span>Saldo de tu cuenta · solo lectura</span>
       </div>
 
       {state.kind === "loading" ? <p className="iol-panel__text">Cargando…</p> : null}
@@ -108,14 +153,8 @@ export function IolBalance({ refreshToken }: { refreshToken: number }) {
         <>
           {state.balances ? (
             <dl className="iol-panel__amounts">
-              <div>
-                <dt>Pesos</dt>
-                <dd>{state.balances.ars ? formatExactMoney(state.balances.ars.available) : "—"}</dd>
-              </div>
-              <div>
-                <dt>Dólares</dt>
-                <dd>{state.balances.usd ? formatExactMoney(state.balances.usd.available) : "—"}</dd>
-              </div>
+              <CurrencyBalance label="Pesos · disponible hoy" balance={state.balances.ars} />
+              <CurrencyBalance label="Dólares · disponible hoy" balance={state.balances.usd} />
             </dl>
           ) : null}
           <p className="iol-panel__text">
@@ -124,10 +163,23 @@ export function IolBalance({ refreshToken }: { refreshToken: number }) {
                 {state.error}
               </span>
             ) : (
-              `Actualizado a las ${state.updatedAt ?? "—"}`
+              <>
+                {`Actualizado a las ${state.updatedAt ?? "—"}`}
+                <br />
+                <span className="iol-panel__alert">{alertLabel}</span>
+              </>
             )}
           </p>
           <div className="iol-panel__actions">
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Configurar aviso de tasa"
+              title={alertLabel}
+              onClick={() => setEditingAlert(true)}
+            >
+              <Icon name="bell" />
+            </button>
             <button type="button" className="icon-button" aria-label="Actualizar saldo" title="Actualizar" onClick={refresh} disabled={busy}>
               <Icon name="refresh" />
             </button>
@@ -144,6 +196,16 @@ export function IolBalance({ refreshToken }: { refreshToken: number }) {
           onConnected={() => {
             setConnecting(false);
             refresh();
+          }}
+        />
+      ) : null}
+
+      {editingAlert ? (
+        <RateAlertModal
+          onClose={() => setEditingAlert(false)}
+          onSaved={(saved) => {
+            setAlert(saved);
+            setEditingAlert(false);
           }}
         />
       ) : null}

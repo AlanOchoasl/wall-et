@@ -8,6 +8,7 @@ pub mod investment_queries;
 pub mod investment_repository;
 pub mod investment_use_cases;
 pub mod iol;
+pub mod iol_data;
 pub mod monthly_expenses;
 pub mod movements;
 pub mod service_dtos;

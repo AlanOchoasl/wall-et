@@ -247,9 +247,16 @@ export function setTheme(value: ThemePreference): Promise<ThemePreference> {
 
 /** InvertirOnline, solo lectura (D-055). */
 export type IolStatusDto = { connected: boolean; remembered: boolean };
+export type IolCurrencyBalanceDto = {
+  available: ExactMoneyDto;
+  /** Disponible a 24, 48 y 72 horas según IOL (D-056). */
+  availableLater: { term: string; amount: ExactMoneyDto }[];
+  committed: ExactMoneyDto | null;
+  total: ExactMoneyDto | null;
+};
 export type IolBalancesDto = {
-  ars: { available: ExactMoneyDto } | null;
-  usd: { available: ExactMoneyDto } | null;
+  ars: IolCurrencyBalanceDto | null;
+  usd: IolCurrencyBalanceDto | null;
 };
 export type RepoRateDto = {
   termDays: number;
@@ -257,7 +264,62 @@ export type RepoRateDto = {
   /** TNA con coma, "40,50". */
   lenderRate: string | null;
   borrowerRate: string | null;
+  /** La TNA de colocador alcanza el aviso del usuario (D-056). */
+  aboveAlert?: boolean;
 };
+
+/** Cartera, operaciones y aviso de tasa de IOL (D-056). */
+export type IolValuation = "ARS" | "MEP";
+export type IolPositionDto = {
+  symbol: string;
+  name: string;
+  kind: string;
+  quantity: string | null;
+  price: ExactMoneyDto | null;
+  averageCost: ExactMoneyDto | null;
+  profitLoss: ExactMoneyDto | null;
+  profitLossPercent: string | null;
+  weightPercent: string | null;
+};
+export type IolPortfolioDto = {
+  valuation: IolValuation;
+  total: ExactMoneyDto;
+  positions: IolPositionDto[];
+  mepRate: ExactMoneyDto | null;
+  mepDate: string | null;
+};
+export type IolRepoActivityDto = {
+  id: string;
+  kind: string;
+  tradeDate: string;
+  settlementDate: string;
+  netAmount: ExactMoneyDto | null;
+  commission: ExactMoneyDto | null;
+  vat: ExactMoneyDto | null;
+  other: ExactMoneyDto | null;
+  status: string;
+};
+export type IolRateAlertDto = { enabled: boolean; threshold: string };
+
+export function iolPortfolio(valuation: IolValuation): Promise<IolPortfolioDto> {
+  return invokeCommand<IolPortfolioDto>("iol_portfolio", { valuation });
+}
+
+export function iolRepoActivities(month: string): Promise<IolRepoActivityDto[]> {
+  return invokeCommand<IolRepoActivityDto[]>("iol_repo_activities", { month });
+}
+
+export function getIolRateAlert(): Promise<IolRateAlertDto> {
+  return invokeCommand<IolRateAlertDto>("get_iol_rate_alert");
+}
+
+export function setIolRateAlert(enabled: boolean, threshold: string): Promise<IolRateAlertDto> {
+  return invokeCommand<IolRateAlertDto>("set_iol_rate_alert", { enabled, threshold });
+}
+
+export function iolCheckRateAlert(): Promise<RepoRateDto[]> {
+  return invokeCommand<RepoRateDto[]>("iol_check_rate_alert");
+}
 
 export function iolStatus(): Promise<IolStatusDto> {
   return invokeCommand<IolStatusDto>("iol_status");

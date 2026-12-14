@@ -12,11 +12,14 @@ pub struct AppState {
     /// Tokens de InvertirOnline, solo en memoria (D-055).
     pub iol_session: application::iol::IolSession,
     pub iol_http: infrastructure::iol_http::UreqHttp,
+    /// Plazos que ya avisaron por superar la TNA mínima (D-056).
+    pub iol_alerts: application::iol_data::AlertMemory,
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             if cfg!(debug_assertions) {
                 app.handle().plugin(
@@ -33,6 +36,7 @@ pub fn run() {
                 database_path,
                 iol_session: application::iol::IolSession::default(),
                 iol_http: infrastructure::iol_http::UreqHttp::default(),
+                iol_alerts: application::iol_data::AlertMemory::default(),
             });
 
             Ok(())
@@ -69,6 +73,11 @@ pub fn run() {
             commands::iol::iol_disconnect,
             commands::iol::iol_balances,
             commands::iol::iol_repo_rates,
+            commands::iol::iol_portfolio,
+            commands::iol::iol_repo_activities,
+            commands::iol::get_iol_rate_alert,
+            commands::iol::set_iol_rate_alert,
+            commands::iol::iol_check_rate_alert,
             commands::movements::get_movements_month,
             commands::movements::create_movement,
             commands::movements::update_movement,

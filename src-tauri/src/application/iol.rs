@@ -98,6 +98,20 @@ pub struct IolStatusDto {
 pub struct CurrencyBalanceDto {
     /// Disponible para operar hoy (T0).
     pub available: ExactMoneyDto,
+    /// Disponible a 24, 48 y 72 horas (T1 a T3), tal como lo informa IOL.
+    pub available_later: Vec<TermAmountDto>,
+    /// Comprometido hoy (T0).
+    pub committed: Option<ExactMoneyDto>,
+    /// Total hoy (T0).
+    pub total: Option<ExactMoneyDto>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TermAmountDto {
+    /// "24 h", "48 h" o "72 h".
+    pub term: String,
+    pub amount: ExactMoneyDto,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -116,6 +130,9 @@ pub struct RepoRateDto {
     pub lender_rate: Option<String>,
     /// Mejor TNA solicitada por quien toma.
     pub borrower_rate: Option<String>,
+    /// La TNA de colocador alcanza el aviso del usuario (D-056).
+    #[serde(default)]
+    pub above_alert: bool,
 }
 
 #[derive(Deserialize)]
@@ -139,11 +156,16 @@ struct BalancesData {
 #[derive(Deserialize)]
 struct CurrencyBalance {
     available: Buckets,
+    committed: Option<Buckets>,
+    totals: Option<Buckets>,
 }
 
 #[derive(Deserialize)]
 struct Buckets {
     t0: Box<RawValue>,
+    t1: Option<Box<RawValue>>,
+    t2: Option<Box<RawValue>>,
+    t3: Option<Box<RawValue>>,
 }
 
 #[derive(Deserialize)]
@@ -165,7 +187,7 @@ struct RepoSide {
     rate: Option<Box<RawValue>>,
 }
 
-fn number_text(raw: &RawValue) -> Option<&str> {
+pub(crate) fn number_text(raw: &RawValue) -> Option<&str> {
     Some(raw.get()).filter(|text| *text != "null")
 }
 
@@ -224,7 +246,7 @@ fn rejected_request(detail: Option<String>) -> AppError {
     )
 }
 
-fn unexpected() -> AppError {
+pub(crate) fn unexpected() -> AppError {
     AppError::new(
         "iol_error",
         "InvertirOnline respondió con datos inesperados.",
@@ -330,10 +352,44 @@ impl<H: IolHttp, C: CredentialStore> Iol<'_, H, C> {
         let convert = |balance: Option<CurrencyBalance>, currency| -> Result<_, AppError> {
             balance
                 .map(|balance| {
-                    let text = number_text(&balance.available.t0).ok_or_else(unexpected)?;
-                    let available = parse_amount(text, currency).map_err(|_| unexpected())?;
+                    let amount = |raw: &RawValue| -> Result<Option<ExactMoneyDto>, AppError> {
+                        number_text(raw)
+                            .map(|text| {
+                                parse_amount(text, currency)
+                                    .map(|money| ExactMoneyDto::from(&money))
+                                    .map_err(|_| unexpected())
+                            })
+                            .transpose()
+                    };
+                    let available = amount(&balance.available.t0)?.ok_or_else(unexpected)?;
+                    let mut available_later = Vec::new();
+                    for (term, raw) in [
+                        ("24 h", &balance.available.t1),
+                        ("48 h", &balance.available.t2),
+                        ("72 h", &balance.available.t3),
+                    ] {
+                        if let Some(amount) = raw.as_deref().map(amount).transpose()?.flatten() {
+                            available_later.push(TermAmountDto {
+                                term: term.to_owned(),
+                                amount,
+                            });
+                        }
+                    }
                     Ok(CurrencyBalanceDto {
-                        available: ExactMoneyDto::from(&available),
+                        available,
+                        available_later,
+                        committed: balance
+                            .committed
+                            .as_ref()
+                            .map(|buckets| amount(&buckets.t0))
+                            .transpose()?
+                            .flatten(),
+                        total: balance
+                            .totals
+                            .as_ref()
+                            .map(|buckets| amount(&buckets.t0))
+                            .transpose()?
+                            .flatten(),
                     })
                 })
                 .transpose()
@@ -378,6 +434,7 @@ impl<H: IolHttp, C: CredentialStore> Iol<'_, H, C> {
                     due_date: term.due_date.unwrap_or_default(),
                     lender_rate: rate(best.and_then(|quote| quote.bid.as_ref()))?,
                     borrower_rate: rate(best.and_then(|quote| quote.ask.as_ref()))?,
+                    above_alert: false,
                 })
             })
             .collect()
@@ -449,7 +506,7 @@ impl<H: IolHttp, C: CredentialStore> Iol<'_, H, C> {
         Ok(access)
     }
 
-    fn get<T: DeserializeOwned>(&self, path: &str) -> Result<T, AppError> {
+    pub(crate) fn get<T: DeserializeOwned>(&self, path: &str) -> Result<T, AppError> {
         if !is_allowed_read(path) {
             return Err(transport_error(TransportError::NotAllowed));
         }
@@ -476,20 +533,20 @@ impl<H: IolHttp, C: CredentialStore> Iol<'_, H, C> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::cell::RefCell;
     use std::collections::VecDeque;
 
     use super::*;
 
     #[derive(Default)]
-    struct FakeHttp {
+    pub(crate) struct FakeHttp {
         responses: RefCell<VecDeque<HttpResponse>>,
-        calls: RefCell<Vec<String>>,
+        pub(crate) calls: RefCell<Vec<String>>,
     }
 
     impl FakeHttp {
-        fn reply(self, status: u16, body: &str) -> Self {
+        pub(crate) fn reply(self, status: u16, body: &str) -> Self {
             self.responses.borrow_mut().push_back(HttpResponse {
                 status,
                 body: body.to_owned(),
@@ -518,7 +575,7 @@ mod tests {
     }
 
     #[derive(Default)]
-    struct FakeStore(RefCell<Option<Credentials>>);
+    pub(crate) struct FakeStore(RefCell<Option<Credentials>>);
 
     impl CredentialStore for FakeStore {
         fn load(&self) -> Result<Option<Credentials>, StoreError> {
@@ -534,13 +591,13 @@ mod tests {
         }
     }
 
-    fn token(access: &str, expires_in: i64) -> String {
+    pub(crate) fn token(access: &str, expires_in: i64) -> String {
         format!(
             r#"{{"meta":{{"status_code":200}},"data":{{"access_token":"{access}","refresh_token":"r-{access}","expires_in":{expires_in},"expires_at":"2026-12-14T00:00:00Z","token_type":"bearer"}},"error":null}}"#
         )
     }
 
-    fn data(json: &str) -> String {
+    pub(crate) fn data(json: &str) -> String {
         format!(r#"{{"meta":{{}},"data":{json},"error":null}}"#)
     }
 
@@ -570,7 +627,17 @@ mod tests {
         assert_eq!(store.0.borrow().as_ref().unwrap().username, "usuario");
 
         let balances = iol.balances().unwrap();
-        assert_eq!(balances.ars.unwrap().available.rounded_minor, "123456790");
+        let ars = balances.ars.unwrap();
+        assert_eq!(ars.available.rounded_minor, "123456790");
+        assert_eq!(
+            ars.available_later
+                .iter()
+                .map(|later| later.term.as_str())
+                .collect::<Vec<_>>(),
+            ["24 h", "48 h", "72 h"]
+        );
+        assert_eq!(ars.total.unwrap().rounded_minor, "100");
+        assert!(ars.committed.is_none());
         assert_eq!(balances.usd.unwrap().available.rounded_minor, "15050");
         assert_eq!(
             *http.calls.borrow(),
@@ -743,12 +810,14 @@ mod tests {
                     due_date: "2026-12-15".into(),
                     lender_rate: Some("32,13".into()),
                     borrower_rate: Some("31,50".into()),
+                    above_alert: false,
                 },
                 RepoRateDto {
                     term_days: 7,
                     due_date: "2026-12-21".into(),
                     lender_rate: None,
                     borrower_rate: None,
+                    above_alert: false,
                 },
             ]
         );

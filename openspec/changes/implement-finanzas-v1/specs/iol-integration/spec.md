@@ -42,3 +42,30 @@ El sistema SHALL impedir commits con tokens, contraseñas, bases de datos, clave
 
 - **WHEN** un archivo preparado para el commit contiene un token
 - **THEN** el commit se frena e indica el archivo sin mostrar el valor
+
+### Requirement: Datos de IOL identificados
+
+El sistema SHALL marcar con la etiqueta IOL todo dato que venga de InvertirOnline, y MUST NOT sumar las operaciones de IOL a las cauciones cargadas por el usuario.
+
+#### Scenario: Operaciones de caución del mes
+
+- **WHEN** el usuario abre Cauciones con IOL conectado
+- **THEN** ve sus colocaciones y liquidaciones del mes con monto neto, comisión, IVA, otros gastos y estado, marcadas como dato de IOL
+
+### Requirement: Aviso de tasa
+
+El sistema SHALL permitir fijar una TNA mínima de colocador en pesos y, mientras la app está abierta, revisar las tasas cada minuto y avisar con una notificación de Windows cuando un plazo la alcance, una sola vez hasta que la tasa baje y vuelva a subir.
+
+#### Scenario: La tasa alcanza el aviso
+
+- **WHEN** la TNA de colocador a 1 día pasa de 35,49 % a 35,50 % con un aviso de 35,50 %
+- **THEN** se muestra una notificación y la tasa queda resaltada, y no se repite en la revisión siguiente
+
+### Requirement: Cartera de IOL
+
+El sistema SHALL mostrar en una sección propia las posiciones de la cuenta de IOL valuadas en pesos o en dólar MEP según la valuación que calcula IOL, sin convertir monedas por su cuenta.
+
+#### Scenario: Ver la cartera en dólar MEP
+
+- **WHEN** el usuario elige Dólar MEP en Cartera InvertirOnline
+- **THEN** el valor total y las ganancias se muestran en dólares según IOL, junto con la cotización MEP del día que informa IOL

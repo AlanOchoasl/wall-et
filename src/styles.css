@@ -1593,3 +1593,40 @@ body:has(.modal-backdrop) .app-header__terminal {
 .market-rates__rate:hover:not(:disabled) { border-color: var(--color-focus); }
 .market-rates__rate:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .market-rates__empty { color: var(--color-text-muted); }
+
+/* InvertirOnline, fase 2 (D-056). Todo dato de IOL lleva la marca .iol-badge. */
+.iol-badge { display: inline-flex; align-items: center; margin-left: var(--space-2); padding: 1px 6px; border: 1px solid var(--color-selected-border); border-radius: var(--radius-sm, 4px); background: var(--color-selected-bg); color: var(--color-selected-text); font-family: var(--font-mono); font-size: 10px; font-weight: var(--font-weight-semibold); letter-spacing: 0.08em; vertical-align: middle; line-height: 1.4; }
+.iol-panel__amounts { flex-wrap: wrap; }
+.iol-panel__currency dd { display: grid; gap: 2px; }
+.iol-panel__available { font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); }
+.iol-panel__detail { display: flex; flex-wrap: wrap; gap: 2px var(--space-3); font-size: var(--font-size-xs); font-weight: var(--font-weight-regular, 400); color: var(--color-text-muted); }
+.iol-panel__alert { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.market-rates__title { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); }
+.market-rates__time { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--color-status-success); }
+.market-rates__rate--alert { border-color: var(--color-status-success); color: var(--color-status-success); font-weight: var(--font-weight-semibold); }
+
+.repo-activities { margin-top: var(--space-6); }
+.repo-activities__title { margin: 0; font-size: var(--font-size-md); }
+.repo-activities__month { display: flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+.repo-activities__month input { padding: var(--space-1) var(--space-2); border: 1px solid var(--color-input-border); border-radius: var(--radius-md); background: var(--color-input-bg); color: var(--color-input-text); font: inherit; color-scheme: inherit; }
+.repo-activities__note { margin: 0; padding: var(--space-2) var(--space-5); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+
+.portfolio { display: grid; gap: var(--space-6); }
+.portfolio__header { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: var(--space-4); }
+.portfolio__controls { display: flex; align-items: center; gap: var(--space-2); }
+.segmented { display: inline-flex; padding: 2px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-panel); }
+.segmented__option { padding: var(--space-1) var(--space-3); border: 0; border-radius: calc(var(--radius-md) - 2px); background: transparent; color: var(--color-text-secondary); font: inherit; font-size: var(--font-size-sm); cursor: pointer; }
+.segmented__option[aria-pressed="true"] { background: var(--color-selected-bg); color: var(--color-selected-text); font-weight: var(--font-weight-semibold); }
+.segmented__option:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.portfolio__summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); }
+.portfolio__total, .portfolio__mep { display: grid; gap: var(--space-1); padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-xl); background: var(--color-surface-card); }
+.portfolio__total span, .portfolio__mep span { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-muted); }
+.portfolio__total strong { font-size: 32px; font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+.portfolio__mep strong { font-size: var(--font-size-lg); font-variant-numeric: tabular-nums; }
+.portfolio__mep small { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.portfolio__note { margin: 0; font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+.portfolio__symbol { display: block; font-weight: var(--font-weight-semibold); }
+.portfolio__name { display: block; font-size: var(--font-size-xs); font-weight: var(--font-weight-regular, 400); color: var(--color-text-muted); }
+.investments-table td.portfolio__value--positive { color: var(--color-status-success); }
+.investments-table td.portfolio__value--negative { color: var(--color-status-error); }
+.portfolio__table thead th:nth-child(2) { text-align: left; }
