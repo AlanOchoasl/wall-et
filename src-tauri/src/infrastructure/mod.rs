@@ -1,6 +1,8 @@
 pub mod database;
 pub mod debit_card_repository;
 pub mod investment_repository;
+pub mod iol_credentials;
+pub mod iol_http;
 pub mod migrations;
 pub mod movement_repository;
 pub mod pdf_renderer;

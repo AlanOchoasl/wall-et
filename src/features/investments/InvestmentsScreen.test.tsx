@@ -15,6 +15,7 @@ import {
 } from "../../shared/api";
 import { InvestmentsScreen } from "./InvestmentsScreen";
 
+vi.mock("../iol/MarketRates", () => ({ MarketRates: () => null }));
 vi.mock("../../shared/api", () => ({
   clearAnnualInvestments: vi.fn(),
   deleteInvestment: vi.fn(),

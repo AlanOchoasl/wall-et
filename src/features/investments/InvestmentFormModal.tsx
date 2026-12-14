@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 
+import { MarketRates } from "../iol/MarketRates";
+
 import {
   createInvestment,
   type CreateInvestmentInputDto,
@@ -429,6 +431,15 @@ export function InvestmentFormModal({
               </p>
             ) : null}
           </div>
+
+          <MarketRates
+            currency={values.currencyCode}
+            disabled={submitting}
+            onPick={(tna, termDays) => {
+              updateValue("tna", tna);
+              updateValue("termDays", termDays);
+            }}
+          />
 
           <label className="field-check">
             <input

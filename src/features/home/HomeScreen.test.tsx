@@ -13,6 +13,7 @@ import {
 } from "../../shared/api";
 import { HomeScreen } from "./HomeScreen";
 
+vi.mock("../iol/IolBalance", () => ({ IolBalance: () => null }));
 vi.mock("../movements/LatestMovements", () => ({ LatestMovements: () => null }));
 vi.mock("../cards/DebitCards", () => ({ DebitCards: () => null }));
 vi.mock("../../shared/api", () => ({

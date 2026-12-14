@@ -6,6 +6,8 @@ import { App } from "./App";
 import { getAppStatus, setSoundEnabled } from "./shared/api";
 import { playSound, setSoundOutput } from "./shared/sound";
 
+vi.mock("./features/iol/IolBalance", () => ({ IolBalance: () => null }));
+vi.mock("./features/iol/MarketRates", () => ({ MarketRates: () => null }));
 vi.mock("./features/movements/LatestMovements", () => ({ LatestMovements: () => null }));
 vi.mock("./features/movements/MovementsScreen", () => ({ MovementsScreen: () => null }));
 vi.mock("./features/cards/DebitCards", () => ({ DebitCards: () => null }));

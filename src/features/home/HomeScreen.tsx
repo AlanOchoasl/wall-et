@@ -10,6 +10,7 @@ import {
 import { Icon } from "../../shared/Icon";
 import { DebitCards } from "../cards/DebitCards";
 import { LatestMovements } from "../movements/LatestMovements";
+import { IolBalance } from "../iol/IolBalance";
 import { formatExactMoney, formatSignedMoney } from "../../shared/moneyDisplay";
 import { currentMonthCode, formatMonthLabel } from "../investments/formatInvestmentDisplay";
 import { pickReferenceMonth } from "../investments/InvestmentHighlights";
@@ -167,6 +168,8 @@ export function HomeScreen({
           onOpen={onNavigateMovements}
         />
       </ul>
+
+      <IolBalance refreshToken={refreshToken} />
 
       <DebitCards onChange={() => setCardsVersion((value) => value + 1)} />
 
