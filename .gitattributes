@@ -1,0 +1,3 @@
+# Los hooks y scripts de shell necesitan finales de línea LF (D-055).
+.githooks/* text eol=lf
+*.sh text eol=lf
