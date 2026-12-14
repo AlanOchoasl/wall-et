@@ -287,6 +287,8 @@ export type IolPortfolioDto = {
   positions: IolPositionDto[];
   mepRate: ExactMoneyDto | null;
   mepDate: string | null;
+  /** La cotización sale de la valuación de IOL en pesos y en MEP. */
+  mepImplied: boolean;
 };
 export type IolRepoActivityDto = {
   id: string;
@@ -300,6 +302,30 @@ export type IolRepoActivityDto = {
   status: string;
 };
 export type IolRateAlertDto = { enabled: boolean; threshold: string };
+/** Valores de una caución real de IOL, listos para el formulario (D-057). */
+export type InvestmentDraftDto = {
+  month: string;
+  currencyCode: CurrencyCode;
+  capital: string;
+  tna: string;
+  termDays: string;
+  taxes: string;
+};
+export type IolRepoCaucionDto = {
+  startDate: string;
+  dueDate: string | null;
+  termDays: number | null;
+  capital: ExactMoneyDto;
+  tna: string | null;
+  grossInterest: ExactMoneyDto | null;
+  costs: ExactMoneyDto | null;
+  netInterest: ExactMoneyDto | null;
+  draft: InvestmentDraftDto | null;
+};
+
+export function iolRepoCauciones(month: string): Promise<IolRepoCaucionDto[]> {
+  return invokeCommand<IolRepoCaucionDto[]>("iol_repo_cauciones", { month });
+}
 
 export function iolPortfolio(valuation: IolValuation): Promise<IolPortfolioDto> {
   return invokeCommand<IolPortfolioDto>("iol_portfolio", { valuation });

@@ -8,8 +8,8 @@ use crate::AppState;
 use crate::application::error::AppError;
 use crate::application::iol::{Iol, IolBalancesDto, IolStatusDto, RepoRateDto};
 use crate::application::iol_data::{
-    PortfolioDto, RateAlertDto, RepoActivityDto, alert_message, get_rate_alert, mark_alerts,
-    rate_alert, set_rate_alert,
+    PortfolioDto, RateAlertDto, RepoActivityDto, RepoCaucionDto, alert_message, get_rate_alert,
+    mark_alerts, rate_alert, set_rate_alert,
 };
 use crate::infrastructure::database;
 use crate::infrastructure::iol_credentials::WindowsCredentialStore;
@@ -87,6 +87,14 @@ pub fn iol_repo_activities(
     month: String,
 ) -> Result<Vec<RepoActivityDto>, AppError> {
     iol(&state).repo_activities(&month)
+}
+
+#[tauri::command(async)]
+pub fn iol_repo_cauciones(
+    state: State<'_, AppState>,
+    month: String,
+) -> Result<Vec<RepoCaucionDto>, AppError> {
+    iol(&state).repo_cauciones(&month)
 }
 
 #[tauri::command(async)]

@@ -8,6 +8,7 @@ import {
   iolCheckRateAlert,
   iolPortfolio,
   iolRepoActivities,
+  iolRepoCauciones,
   iolRepoRates,
   iolStatus,
   setIolRateAlert,
@@ -27,6 +28,7 @@ vi.mock("../../shared/api", () => ({
   iolDisconnect: vi.fn(),
   iolPortfolio: vi.fn(),
   iolRepoActivities: vi.fn(),
+  iolRepoCauciones: vi.fn(() => Promise.resolve([])),
   iolRepoRates: vi.fn(),
   iolStatus: vi.fn(),
   setIolRateAlert: vi.fn(),
@@ -153,6 +155,7 @@ describe("InvertirOnline, fase 2 (D-056)", () => {
         ],
         mepRate: exact("119025", "ARS"),
         mepDate: "2026-12-12",
+        mepImplied: false,
       }),
     );
     const user = userEvent.setup();
@@ -209,6 +212,66 @@ describe("InvertirOnline, fase 2 (D-056)", () => {
     await user.clear(month);
     await user.type(month, "2026-11");
     expect(iolRepoActivities).toHaveBeenLastCalledWith("2026-11");
+  });
+
+  it("vuelve a buscar las operaciones cada vez que se abre Cauciones", async () => {
+    vi.mocked(iolStatus).mockResolvedValueOnce({ connected: false, remembered: false });
+    vi.mocked(iolRepoActivities).mockResolvedValue([]);
+    const { rerender } = render(<RepoActivities enabled refreshToken={1} />);
+    expect(await screen.findByText("Conectá InvertirOnline en Inicio para ver tus operaciones.")).toBeInTheDocument();
+
+    rerender(<RepoActivities enabled refreshToken={2} />);
+    expect(await screen.findByText("No hay operaciones de caución en este mes.")).toBeInTheDocument();
+  });
+
+  it("arma la caución real y la ofrece para cargar en el mes", async () => {
+    vi.mocked(iolRepoActivities).mockResolvedValue([]);
+    const draft = {
+      month: "2026-12",
+      currencyCode: "ARS" as const,
+      capital: "2500000,00",
+      tna: "24,00",
+      termDays: "30",
+      taxes: "4929,09",
+    };
+    vi.mocked(iolRepoCauciones).mockResolvedValue([
+      {
+        startDate: "2026-12-09",
+        dueDate: "2027-01-08",
+        termDays: 30,
+        capital: exact("250000000", "ARS"),
+        tna: "24,00",
+        grossInterest: exact("4931507", "ARS"),
+        costs: exact("492909", "ARS"),
+        netInterest: exact("4438598", "ARS"),
+        draft,
+      },
+      {
+        startDate: "2026-12-20",
+        dueDate: null,
+        termDays: null,
+        capital: exact("100000", "ARS"),
+        tna: null,
+        grossInterest: null,
+        costs: null,
+        netInterest: null,
+        draft: null,
+      },
+    ]);
+    const onImport = vi.fn();
+    const user = userEvent.setup();
+    render(<RepoActivities enabled onImport={onImport} />);
+
+    const list = await screen.findByRole("list", { name: "Cauciones colocadas en el mes según IOL" });
+    const [real, open] = within(list).getAllByRole("listitem");
+    expect(real).toHaveTextContent("24,00 %");
+    expect(real).toHaveTextContent("30 días");
+    expect(real).toHaveTextContent("$4.929,09");
+    expect(real).toHaveTextContent("$44.385,98");
+    expect(open).toHaveTextContent("Falta la liquidación en IOL");
+
+    await user.click(within(real).getByRole("button", { name: "Cargar en diciembre" }));
+    expect(onImport).toHaveBeenCalledWith(draft);
   });
 
   it("no busca operaciones hasta abrir Cauciones", () => {

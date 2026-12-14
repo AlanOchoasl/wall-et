@@ -75,6 +75,7 @@ pub fn run() {
             commands::iol::iol_repo_rates,
             commands::iol::iol_portfolio,
             commands::iol::iol_repo_activities,
+            commands::iol::iol_repo_cauciones,
             commands::iol::get_iol_rate_alert,
             commands::iol::set_iol_rate_alert,
             commands::iol::iol_check_rate_alert,

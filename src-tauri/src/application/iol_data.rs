@@ -18,8 +18,8 @@ use crate::application::service_dtos::ExactMoneyDto;
 use crate::application::settings_repository::{SettingKey, SettingsRepository};
 use crate::domain::error::DomainError;
 use crate::domain::iol::{
-    format_hundredths, format_quantity, format_rate, parse_amount, parse_rate_input,
-    rate_hundredths,
+    Decimal, format_hundredths, format_quantity, format_rate, implied_tna, parse_amount,
+    parse_rate_input, rate_hundredths, ratio_amount,
 };
 use crate::domain::money::Currency;
 use crate::infrastructure::iol_credentials::CredentialStore;
@@ -54,6 +54,9 @@ pub struct PortfolioDto {
     /// Pesos por dólar MEP según IOL, si está disponible.
     pub mep_rate: Option<ExactMoneyDto>,
     pub mep_date: Option<String>,
+    /// La cotización sale de comparar la valuación en pesos y en MEP de IOL,
+    /// porque el historial de la cuenta no la informó.
+    pub mep_implied: bool,
 }
 
 #[derive(Deserialize)]
@@ -218,13 +221,34 @@ impl<H: IolHttp, C: CredentialStore> Iol<'_, H, C> {
             .collect();
 
         // La cotización MEP es un dato extra: si falla, la cartera se muestra igual.
-        let (mep_rate, mep_date) = self.mep_rate(today).unwrap_or((None, None));
+        let (mut mep_rate, mep_date) = self.mep_rate(today).unwrap_or((None, None));
+        let mut mep_implied = false;
+        if mep_rate.is_none() {
+            let other = if valuation == "MEP" { "ARS" } else { "MEP" };
+            if let Ok(other_data) = self.get::<PositionsData>(&format!(
+                "/broker/accounts/AR/positions?valuation_currency={other}"
+            )) {
+                let (pesos, dollars) = if valuation == "MEP" {
+                    (&other_data.total_market_value, &data.total_market_value)
+                } else {
+                    (&data.total_market_value, &other_data.total_market_value)
+                };
+                mep_rate = number_text(pesos)
+                    .zip(number_text(dollars))
+                    .and_then(|(pesos, dollars)| {
+                        ratio_amount(pesos, dollars, Currency::Ars).ok().flatten()
+                    })
+                    .map(|rate| ExactMoneyDto::from(&rate));
+                mep_implied = mep_rate.is_some();
+            }
+        }
         Ok(PortfolioDto {
             valuation: valuation.to_owned(),
             total,
             positions,
             mep_rate,
             mep_date,
+            mep_implied,
         })
     }
 
@@ -365,6 +389,186 @@ impl<H: IolHttp, C: CredentialStore> Iol<'_, H, C> {
             .collect();
         result.sort_by(|left, right| right.trade_date.cmp(&left.trade_date));
         Ok(result)
+    }
+}
+
+// ------------------------------------- Cauciones armadas con datos de IOL
+
+/// Días que se buscan hacia adelante para encontrar el vencimiento.
+const MAX_TERM_DAYS: i64 = 400;
+
+/// Valores listos para el formulario de caución.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InvestmentDraftDto {
+    pub month: String,
+    pub currency_code: String,
+    pub capital: String,
+    pub tna: String,
+    pub term_days: String,
+    /// Costos reales informados por IOL.
+    pub taxes: String,
+}
+
+/// Una caución colocada, armada con su colocación y su liquidación en IOL (D-057).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RepoCaucionDto {
+    pub start_date: String,
+    pub due_date: Option<String>,
+    pub term_days: Option<u32>,
+    pub capital: ExactMoneyDto,
+    /// TNA deducida del interés: "24,00".
+    pub tna: Option<String>,
+    pub gross_interest: Option<ExactMoneyDto>,
+    pub costs: Option<ExactMoneyDto>,
+    pub net_interest: Option<ExactMoneyDto>,
+    /// Nulo si todavía no se encontró la liquidación.
+    pub draft: Option<InvestmentDraftDto>,
+}
+
+struct RepoLeg {
+    collateral: bool,
+    date: NaiveDate,
+    currency: Currency,
+    amount: Decimal,
+    costs: Decimal,
+}
+
+fn decimal(raw: Option<&RawValue>) -> Option<Decimal> {
+    Decimal::parse(number_text(raw?)?).ok()
+}
+
+fn repo_leg(activity: &Activity) -> Option<RepoLeg> {
+    let collateral = match activity.activity_type.as_str() {
+        "Collateral" => true,
+        "Collateral Liquidation" => false,
+        _ => return None,
+    };
+    if activity.status.as_deref() == Some("cancelled") {
+        return None;
+    }
+    let date = NaiveDate::parse_from_str(&day(activity.trade_date.clone()), "%Y-%m-%d").ok()?;
+    let currency = activity
+        .currency
+        .as_deref()
+        .and_then(currency_of)
+        .or_else(|| activity.account_type.as_deref().and_then(currency_of))?;
+    let zero = Decimal::parse("0").ok()?;
+    let fee = |pick: fn(&Fees) -> Option<&RawValue>| {
+        activity
+            .fees
+            .as_ref()
+            .and_then(|fees| decimal(pick(fees)))
+            .unwrap_or(zero)
+    };
+    let costs = fee(|fees| fees.commission.as_deref())
+        .checked_add(fee(|fees| fees.vat.as_deref()))?
+        .checked_add(fee(|fees| fees.other.as_deref()))?;
+    Some(RepoLeg {
+        collateral,
+        date,
+        currency,
+        amount: decimal(activity.net_amount.as_deref())?.abs(),
+        costs,
+    })
+}
+
+fn money_dto(value: Decimal, currency: Currency) -> Option<ExactMoneyDto> {
+    value
+        .to_money(currency)
+        .ok()
+        .map(|money| ExactMoneyDto::from(&money))
+}
+
+/// Empareja cada colocación con la primera liquidación posterior en la misma
+/// moneda cuyo bruto supera el capital y da una TNA razonable.
+fn pair_legs(
+    legs: &[RepoLeg],
+    month_start: NaiveDate,
+    month_end: NaiveDate,
+) -> Vec<RepoCaucionDto> {
+    let mut used = vec![false; legs.len()];
+    let mut order: Vec<usize> = (0..legs.len()).collect();
+    order.sort_by_key(|&index| legs[index].date);
+    let mut result = Vec::new();
+
+    for &start_index in order.iter().filter(|&&index| legs[index].collateral) {
+        let start = &legs[start_index];
+        let found = order.iter().copied().find_map(|index| {
+            let end = &legs[index];
+            if used[index]
+                || end.collateral
+                || end.currency != start.currency
+                || end.date <= start.date
+            {
+                return None;
+            }
+            let days = u32::try_from((end.date - start.date).num_days()).ok()?;
+            let interest = end.amount.checked_sub(start.amount)?;
+            let tna = implied_tna(start.amount, interest, days)?;
+            (tna <= 100_000).then_some((index, days, interest, tna))
+        });
+        if let Some((index, ..)) = found {
+            used[index] = true;
+        }
+        if start.date < month_start || start.date > month_end {
+            continue;
+        }
+
+        let currency = start.currency;
+        let mut caucion = RepoCaucionDto {
+            start_date: start.date.to_string(),
+            due_date: None,
+            term_days: None,
+            capital: match money_dto(start.amount, currency) {
+                Some(capital) => capital,
+                None => continue,
+            },
+            tna: None,
+            gross_interest: None,
+            costs: None,
+            net_interest: None,
+            draft: None,
+        };
+        if let Some((index, days, interest, tna)) = found {
+            let end = &legs[index];
+            let net = interest.checked_sub(end.costs);
+            caucion.due_date = Some(end.date.to_string());
+            caucion.term_days = Some(days);
+            caucion.tna = Some(format_hundredths(tna));
+            caucion.gross_interest = money_dto(interest, currency);
+            caucion.costs = money_dto(end.costs, currency);
+            caucion.net_interest = net.and_then(|net| money_dto(net, currency));
+            caucion.draft = match (start.amount.to_form_text(), end.costs.to_form_text()) {
+                (Ok(capital), Ok(taxes)) => Some(InvestmentDraftDto {
+                    month: start.date.format("%Y-%m").to_string(),
+                    currency_code: currency.code().to_owned(),
+                    capital,
+                    tna: format_hundredths(tna),
+                    term_days: days.to_string(),
+                    taxes,
+                }),
+                _ => None,
+            };
+        }
+        result.push(caucion);
+    }
+    result.sort_by(|left, right| right.start_date.cmp(&left.start_date));
+    result
+}
+
+impl<H: IolHttp, C: CredentialStore> Iol<'_, H, C> {
+    /// Cauciones colocadoras que empezaron en el mes, con su vencimiento,
+    /// TNA y costos reales según IOL.
+    pub fn repo_cauciones(&self, month: &str) -> Result<Vec<RepoCaucionDto>, AppError> {
+        let (start, end) = month_range(month)?;
+        let until = end + Duration::days(MAX_TERM_DAYS);
+        let activities: Vec<Activity> = self.get(&format!(
+            "/broker/accounts/activities?start_date={start}&end_date={until}"
+        ))?;
+        let legs: Vec<RepoLeg> = activities.iter().filter_map(repo_leg).collect();
+        Ok(pair_legs(&legs, start, end))
     }
 }
 
@@ -585,6 +789,7 @@ mod tests {
                 200,
                 &data(r#"{"currency":"ARS","total_market_value":0,"positions":[]}"#),
             )
+            .reply(500, "{}")
             .reply(500, "{}");
         let store = FakeStore::default();
         let iol = connected(&session, &http, &store);
@@ -592,6 +797,34 @@ mod tests {
         let portfolio = iol.portfolio("ARS", today()).unwrap();
         assert!(portfolio.positions.is_empty());
         assert!(portfolio.mep_rate.is_none());
+        assert!(!portfolio.mep_implied);
+    }
+
+    #[test]
+    fn sin_historial_usa_la_cotizacion_implicita_de_iol() {
+        let session = IolSession::default();
+        let http = FakeHttp::default()
+            .reply(200, &token("a1", 900))
+            .reply(
+                200,
+                &data(r#"{"currency":"ARS","total_market_value":3094022.08,"positions":[]}"#),
+            )
+            .reply(200, &data(r#"{"history":[]}"#))
+            .reply(
+                200,
+                &data(r#"{"currency":"USD","total_market_value":2600,"positions":[]}"#),
+            );
+        let store = FakeStore::default();
+        let iol = connected(&session, &http, &store);
+
+        let portfolio = iol.portfolio("ARS", today()).unwrap();
+        assert_eq!(portfolio.mep_rate.unwrap().rounded_minor, "119001");
+        assert!(portfolio.mep_implied);
+        assert!(portfolio.mep_date.is_none());
+        assert_eq!(
+            http.calls.borrow()[3],
+            "get:/broker/accounts/AR/positions?valuation_currency=MEP:a1"
+        );
     }
 
     #[test]
@@ -643,6 +876,82 @@ mod tests {
                 "{month}"
             );
         }
+    }
+
+    /// Actividades reales de la cuenta del usuario (noviembre 2026 a enero 2027).
+    const REAL_ACTIVITIES: &str = r#"[
+        {"account_type":"CI AR$","activity_type":"Collateral Liquidation","activity_type_id":3,"currency":"ARS","fees":{"commission":3590.14,"other":440.44,"vat":753.93},"id":"L0","net_amount":2645076.16,"price":0,"qty":0,"settlement_date":"2026-11-05","status":"completed","ticket_id":"t","trade_date":"2026-11-05"},
+        {"account_type":"CI AR$","activity_type":"Collateral","activity_type_id":1,"currency":"ARS","fees":{"commission":0,"other":0,"vat":0},"id":"C1","net_amount":-2500000,"price":0,"qty":0,"settlement_date":"2026-11-05","status":"completed","ticket_id":"t","trade_date":"2026-11-05"},
+        {"account_type":"CI AR$","activity_type":"Collateral Liquidation","activity_type_id":3,"currency":"ARS","fees":{"commission":4191.78,"other":514.25,"vat":880.27},"id":"L1","net_amount":2555890.41,"price":0,"qty":0,"settlement_date":"2026-12-09","status":"completed","ticket_id":"t","trade_date":"2026-12-09"},
+        {"account_type":"CI AR$","activity_type":"Collateral","activity_type_id":1,"currency":"ARS","fees":{"commission":0,"other":0,"vat":0},"id":"C2","net_amount":-2500000,"price":0,"qty":0,"settlement_date":"2026-12-09","status":"completed","ticket_id":"t","trade_date":"2026-12-09"},
+        {"account_type":"CI AR$","activity_type":"Collateral Liquidation","activity_type_id":3,"currency":"ARS","fees":{"commission":3698.63,"other":453.75,"vat":776.71},"id":"L2","net_amount":2549315.07,"price":0,"qty":0,"settlement_date":"2027-01-08","status":"completed","ticket_id":"t","trade_date":"2027-01-08"}
+    ]"#;
+
+    #[test]
+    fn arma_las_cauciones_reales_con_tna_y_costos() {
+        let session = IolSession::default();
+        let http = FakeHttp::default()
+            .reply(200, &token("a1", 900))
+            .reply(200, &data(REAL_ACTIVITIES))
+            .reply(200, &data(REAL_ACTIVITIES));
+        let store = FakeStore::default();
+        let iol = connected(&session, &http, &store);
+
+        let december = iol.repo_cauciones("2026-12").unwrap();
+        assert_eq!(december.len(), 1);
+        let caucion = &december[0];
+        assert_eq!(caucion.start_date, "2026-12-09");
+        assert_eq!(caucion.due_date.as_deref(), Some("2027-01-08"));
+        assert_eq!(caucion.term_days, Some(30));
+        assert_eq!(caucion.tna.as_deref(), Some("24,00"));
+        assert_eq!(
+            caucion.gross_interest.as_ref().unwrap().rounded_minor,
+            "4931507"
+        );
+        assert_eq!(caucion.costs.as_ref().unwrap().rounded_minor, "492909");
+        assert_eq!(
+            caucion.net_interest.as_ref().unwrap().rounded_minor,
+            "4438598"
+        );
+        assert_eq!(
+            caucion.draft,
+            Some(InvestmentDraftDto {
+                month: "2026-12".into(),
+                currency_code: "ARS".into(),
+                capital: "2500000,00".into(),
+                tna: "24,00".into(),
+                term_days: "30".into(),
+                taxes: "4929,09".into(),
+            })
+        );
+        assert_eq!(
+            http.calls.borrow()[1],
+            "get:/broker/accounts/activities?start_date=2026-12-01&end_date=2028-02-04:a1"
+        );
+
+        let november = iol.repo_cauciones("2026-11").unwrap();
+        assert_eq!(november.len(), 1);
+        assert_eq!(november[0].term_days, Some(34));
+        assert_eq!(november[0].tna.as_deref(), Some("24,00"));
+        assert_eq!(november[0].draft.as_ref().unwrap().taxes, "5586,30");
+    }
+
+    #[test]
+    fn una_caucion_sin_liquidacion_queda_sin_borrador() {
+        let session = IolSession::default();
+        let http = FakeHttp::default().reply(200, &token("a1", 900)).reply(
+            200,
+            &data(
+                r#"[{"account_type":"CI AR$","activity_type":"Collateral","activity_type_id":1,"currency":"ARS","fees":{"commission":0,"other":0,"vat":0},"id":"C","net_amount":-1000,"price":0,"qty":0,"settlement_date":"2026-12-09","status":"completed","ticket_id":"t","trade_date":"2026-12-09"}]"#,
+            ),
+        );
+        let store = FakeStore::default();
+        let iol = connected(&session, &http, &store);
+
+        let cauciones = iol.repo_cauciones("2026-12").unwrap();
+        assert_eq!(cauciones.len(), 1);
+        assert!(cauciones[0].draft.is_none());
+        assert!(cauciones[0].tna.is_none());
     }
 
     #[test]

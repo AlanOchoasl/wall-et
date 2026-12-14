@@ -1630,3 +1630,12 @@ body:has(.modal-backdrop) .app-header__terminal {
 .investments-table td.portfolio__value--positive { color: var(--color-status-success); }
 .investments-table td.portfolio__value--negative { color: var(--color-status-error); }
 .portfolio__table thead th:nth-child(2) { text-align: left; }
+
+/* Cauciones armadas con datos de IOL (D-057). */
+.repo-cauciones { margin: 0; padding: 0 var(--space-5) var(--space-3); list-style: none; display: grid; gap: var(--space-3); }
+.repo-cauciones__item { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3) var(--space-6); padding: var(--space-4); border: 1px solid var(--color-selected-border); border-radius: var(--radius-lg, 12px); background: var(--color-surface-panel); }
+.repo-cauciones__data { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); }
+.repo-cauciones__data dt { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-muted); }
+.repo-cauciones__data dd { margin: 0; font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+.repo-cauciones__net { color: var(--color-status-success); }
+.repo-cauciones__pending { font-size: var(--font-size-sm); color: var(--color-text-muted); }
