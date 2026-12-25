@@ -13,7 +13,7 @@ Restricciones que condicionan el diseño:
 - La identidad visual aprobada es Romer Technical Suite (`Design/DarkMode.zip` referencia principal, `Design/Code.zip` secundaria), con modo claro como adaptación completa, tipografía Plus Jakarta Sans/JetBrains Mono y tokens compartidos entre temas.
 - La navegación de fase 7 contempla Inicio (landing minimalista, no dashboard financiero) y dos módulos funcionales: Suscripciones y servicios y Cauciones bursátiles. Dividir gastos queda fuera de fase 7 y en backlog; cualquier presencia visual futura debe estar deshabilitada y sin acciones ficticias.
 - El tema predeterminado es oscuro, el tema claro es alternativo, la preferencia se persiste localmente y se aplica antes del primer render; la preferencia ausente o inválida resuelve a tema oscuro.
-- La integración con OpenCode se limita a abrir una terminal externa (D-019, D-020).
+- No hay integración con OpenCode: la apertura de terminal se retiró (D-020, D-060).
 
 ## Goals / Non-Goals
 
@@ -55,7 +55,7 @@ src-tauri/src/
 
 - `domain` no depende de Tauri ni de SQLite.
 - `application` orquesta casos de uso y devuelve DTOs.
-- `infrastructure` implementa repositorios y la apertura de terminal.
+- `infrastructure` implementa repositorios e integraciones locales.
 - `commands` traduce comandos Tauri a casos de uso y errores de dominio a errores de interfaz.
 
 ### D3. Frontend en React + TypeScript organizado por capacidad
@@ -157,12 +157,9 @@ Esto permite habilitar el cálculo definitivo cambiando un único módulo y sus 
 
 Ambos niveles usan las mismas definiciones del dominio para evitar divergencias. Los mensajes de error se devuelven con el campo afectado.
 
-### D9. Apertura de procesos externos
+### D9. Apertura de procesos externos (retirada)
 
-- La apertura de terminal se implementa en `infrastructure` con un comando del sistema operativo y argumentos fijos.
-- La ruta de trabajo se valida como directorio existente y se pasa como directorio de trabajo del proceso, no como texto concatenado en una línea de comandos.
-- No se ejecuta `opencode` ni se escribe en la terminal.
-- En Windows se usa una terminal disponible del sistema; la elección concreta se aísla en un único módulo para poder ajustarla.
+- La aplicación no inicia terminales ni otros programas (D-060).
 
 ### D10. Estrategia de pruebas
 

@@ -20,7 +20,6 @@ La primera versión debe proporcionar una base funcional y clara sobre la cual i
 - Navegación de fase 7: pantalla de Inicio (landing minimalista, no dashboard financiero) y dos módulos funcionales: Suscripciones y servicios y Cauciones bursátiles.
 - Gestión de servicios mensuales.
 - Gestión básica de inversiones en cauciones con datos ingresados manualmente.
-- Botón para abrir una terminal externa en el directorio del proyecto y ejecutar OpenCode (fase 8 según alcance vigente).
 - Calculadora para dividir gastos entre personas, sin guardar datos (D-046, posterior a la fase 7).
 - Diseño preparado para poder ampliar el producto más adelante, sin implementar ahora conversión de monedas ni gestión histórica. D-024 admite ARS y USD desde v1; la conversión sigue fuera de alcance.
 
@@ -174,17 +173,9 @@ El resumen utiliza los servicios activos actuales. No constituye una fotografía
 
 La consulta debe funcionar incluso cuando no existan inversiones o servicios activos.
 
-### RF-04 — Apertura de OpenCode
+### RF-04 — Apertura de OpenCode (retirado)
 
-La aplicación incluirá un botón para abrir una terminal externa ubicada en el directorio del proyecto.
-
-Flujo esperado:
-1. El usuario presiona el botón.
-2. Se abre la terminal del sistema en la carpeta del proyecto.
-3. El usuario ejecuta manualmente `opencode`.
-4. El usuario interactúa con OpenCode desde esa terminal.
-
-Este botón no representa una integración de chat dentro de la aplicación ni concede por sí mismo acceso estructurado a los datos financieros de la aplicación.
+Retirado el 2026-12-25 (D-060). La aplicación no abre terminales ni otros programas.
 
 La posibilidad de que OpenCode consulte o modifique servicios e inversiones mediante operaciones controladas queda reservada para una etapa posterior.
 

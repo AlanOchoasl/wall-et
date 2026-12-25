@@ -83,6 +83,7 @@ describe("App shell 7.A", () => {
     render(<App initialTheme="dark" />);
     expect(screen.queryByRole("button", { name: /OpenCode/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/OpenCode/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /terminal/i })).not.toBeInTheDocument();
   });
 
   it("empieza con el menú contraído y muestra los nombres al expandirlo", async () => {

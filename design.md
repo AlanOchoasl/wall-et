@@ -150,7 +150,7 @@ Composición recomendada:
 - **Inicio** es una landing minimalista: presenta la aplicación y ofrece accesos a los módulos funcionales. No es un dashboard financiero; no incluye indicadores, gráficos, actividad reciente ni métricas inventadas o no respaldadas por datos/requisitos aprobados.
 - Las funcionalidades futuras pueden tener presencia visual, pero deben aparecer deshabilitadas, sin navegación, interacción, operaciones ni acciones ficticias. **Dividir gastos** queda fuera de fase 7 y en backlog.
 - La acción de tema claro/oscuro corresponde al requisito de apariencia y ofrece solo claro/oscuro. El tema oscuro es predeterminado.
-- La acción "Abrir OpenCode"/terminal externa pertenece a fase 8; no debe representarse como chat embebido ni como integración IA en fase 7.
+- No hay acción para abrir OpenCode ni una terminal (D-060).
 - No agregar buscador global, notificaciones, perfil, espacios/cuentas, reportes, favoritos, dashboard financiero, asset allocation, gráficos históricos ni accesos funcionales no definidos.
 - No asumir que un elemento de una referencia visual debe convertirse en una acción funcional.
 
@@ -291,7 +291,7 @@ No agregar gráficos históricos, proyecciones, cotizaciones, cartera avanzada, 
 Esta sección prevalece sobre las descripciones anteriores de menú, encabezado, selector de tema y tablas.
 
 - **Menú:** panel flotante de 72px con borde y radio de 24px; expandido mide 240px y muestra los nombres. Sección activa en cian. Interruptor de tema al pie.
-- **Encabezado:** ruta `WALL-ET // SECCIÓN`, fecha y **Abrir terminal**. El título grande va en cada pantalla, con una línea descriptiva.
+- **Encabezado:** ruta `WALL-ET // SECCIÓN` y fecha. El título grande va en cada pantalla, con una línea descriptiva.
 - **Fondo:** grilla técnica de 32px, muy sutil.
 - **Tarjetas:** tres por pantalla, con etiqueta monoespaciada, cifra grande, detalle y un punto de color.
 - **Tabla de Cauciones:** TNA en verde lima; plazo, impuestos y gastos en gris claro; capital y bruto destacados; neto y cobertura en verde, o en rojo si son negativos o hay déficit. El mes en curso lleva la marca `Actual`.
@@ -307,9 +307,9 @@ Esta sección prevalece sobre las descripciones anteriores de menú, encabezado,
 - No representar dominios ni flujos de datos inexistentes.
 - Otras ampliaciones futuras (cartera/cotizaciones, gráficos con datos reales, WhatsApp, integración avanzada OpenCode, etc.) permanecen en backlog salvo aprobación y especificación.
 
-### 9.6 Acción OpenCode
+### 9.6 Acción OpenCode (retirada)
 
-La apertura de terminal externa para OpenCode es alcance de fase 8. El encabezado muestra el botón secundario compacto **Abrir terminal** junto al selector de tema (D-040), visible desde todas las secciones; si falla, el error aparece debajo del botón. Debe comunicar apertura externa y no representarse como chat, asistente integrado ni editor de datos financieros.
+El botón **Abrir terminal** se retiró (D-060). El encabezado muestra solo la ruta, la fecha y los controles de ventana.
 
 ---
 

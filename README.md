@@ -41,7 +41,6 @@ El instalador no está firmado, por lo que Windows puede mostrar un aviso de Sma
 - Comparación entre el rendimiento de cada caución y los gastos del mes.
 - Exportación del ejercicio anual a PDF y limpieza del ejercicio.
 - Tema claro y oscuro.
-- Botón para abrir una terminal externa en el directorio del proyecto.
 
 ## Límites conocidos
 
@@ -49,7 +48,6 @@ El instalador no está firmado, por lo que Windows puede mostrar un aviso de Sma
 - Los gastos del mes usan los servicios activos actuales, incluso al consultar meses anteriores.
 - Las cauciones eliminadas no se pueden recuperar.
 - Dividir gastos no guarda datos: lo cargado se pierde al cerrar la aplicación.
-- El botón **Abrir terminal** usa la ruta del proyecto fijada al compilar. Si la carpeta se mueve, hay que volver a generar el instalador.
 
 ## Extensiones futuras, fuera de esta primera versión
 

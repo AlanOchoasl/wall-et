@@ -8,4 +8,3 @@ pub mod movement_repository;
 pub mod pdf_renderer;
 pub mod service_repository;
 pub mod settings_repository;
-pub mod terminal;

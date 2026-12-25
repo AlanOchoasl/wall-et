@@ -478,11 +478,6 @@ body {
   user-select: none;
 }
 
-body:has(.modal-backdrop) .app-header__terminal {
-  opacity: 0.5;
-  pointer-events: none;
-}
-
 .window-controls {
   align-self: stretch;
   display: flex;
@@ -523,14 +518,6 @@ body:has(.modal-backdrop) .app-header__terminal {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-}
-
-.app-header__terminal {
-  display: grid;
-  gap: var(--space-2);
-  justify-items: end;
-  max-width: 360px;
-  overflow-wrap: anywhere;
 }
 
 .app-layout__content {

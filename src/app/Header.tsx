@@ -1,4 +1,3 @@
-import { OpenTerminalButton } from "./OpenTerminalButton";
 import { WindowControls } from "./WindowControls";
 
 function formatToday(): string {
@@ -25,7 +24,6 @@ export function Header({ sectionTitle, maximized }: HeaderProps) {
         <span className="app-header__date" data-tauri-drag-region>
           {formatToday()}
         </span>
-        <OpenTerminalButton />
       </div>
 
       <WindowControls maximized={maximized} />
