@@ -4,12 +4,6 @@
 
 use std::fmt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
-
-/// Evita mostrar la consola intermedia de `cmd`; `start` crea la ventana visible.
-#[cfg(windows)]
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TerminalError {
     DirectoryUnavailable(PathBuf),
@@ -47,36 +41,64 @@ pub fn open_terminal(directory: &Path) -> Result<(), TerminalError> {
         )));
     }
 
-    let status = build_command(directory, &system32)?
-        .status()
-        .map_err(|error| TerminalError::Launch(error.to_string()))?;
-
-    if status.success() {
-        Ok(())
-    } else {
-        Err(TerminalError::Launch(status.to_string()))
-    }
+    shell_open(&validate_launch(directory, &shell)?)
 }
 
-/// Usa `start` porque una terminal lanzada directamente hereda la entrada y la salida de la
-/// aplicación y puede cerrarse sola. El directorio no forma parte de los argumentos.
-fn build_command(directory: &Path, system32: &Path) -> Result<Command, TerminalError> {
+/// Programa y directorio de la terminal. No hay argumentos ni comandos.
+#[derive(Debug, PartialEq, Eq)]
+struct TerminalLaunch {
+    program: PathBuf,
+    directory: PathBuf,
+}
+
+fn validate_launch(directory: &Path, program: &Path) -> Result<TerminalLaunch, TerminalError> {
     if !directory.is_dir() {
         return Err(TerminalError::DirectoryUnavailable(directory.to_path_buf()));
     }
+    Ok(TerminalLaunch {
+        program: program.to_path_buf(),
+        directory: directory.to_path_buf(),
+    })
+}
 
-    let mut command = Command::new(system32.join("cmd.exe"));
-    command
-        .args(["/D", "/C", "start", ""])
-        .arg(powershell_path(system32))
-        .current_dir(directory)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
-    #[cfg(windows)]
-    std::os::windows::process::CommandExt::creation_flags(&mut command, CREATE_NO_WINDOW);
+/// Abre el programa como lo haría el Explorador: con ventana propia y visible, sin una
+/// consola intermedia y sin heredar la entrada ni la salida de la aplicación (D-059).
+#[cfg(windows)]
+fn shell_open(launch: &TerminalLaunch) -> Result<(), TerminalError> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::UI::Shell::ShellExecuteW;
+    use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
-    Ok(command)
+    let wide = |path: &Path| -> Vec<u16> { path.as_os_str().encode_wide().chain([0]).collect() };
+    let program = wide(&launch.program);
+    let directory = wide(&launch.directory);
+
+    // SAFETY: los punteros apuntan a cadenas UTF-16 terminadas en cero que viven hasta
+    // después de la llamada; los nulos son valores admitidos por la función.
+    let result = unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            std::ptr::null(),
+            program.as_ptr(),
+            std::ptr::null(),
+            directory.as_ptr(),
+            SW_SHOWNORMAL,
+        )
+    } as isize;
+
+    // Un valor mayor que 32 indica éxito.
+    if result > 32 {
+        Ok(())
+    } else {
+        Err(TerminalError::Launch(format!("código {result}")))
+    }
+}
+
+#[cfg(not(windows))]
+fn shell_open(_launch: &TerminalLaunch) -> Result<(), TerminalError> {
+    Err(TerminalError::Launch(
+        "solo está disponible en Windows".to_owned(),
+    ))
 }
 
 fn powershell_path(system32: &Path) -> PathBuf {
@@ -104,20 +126,26 @@ mod tests {
     }
 
     #[test]
-    fn el_comando_usa_argumentos_fijos_y_no_incluye_el_directorio() {
+    fn abre_powershell_en_el_directorio_validado() {
         let parent = tempfile::tempdir().unwrap();
         let directory = parent.path().join("Disco Local (A) & 1 - Projects");
         std::fs::create_dir(&directory).unwrap();
+        let shell = powershell_path(Path::new(SYSTEM32));
 
-        let system32 = Path::new(SYSTEM32);
-        let command = build_command(&directory, system32).unwrap();
-        let shell = powershell_path(system32);
-        let args: Vec<_> = command.get_args().collect();
+        assert_eq!(
+            validate_launch(&directory, &shell).unwrap(),
+            TerminalLaunch {
+                program: shell,
+                directory
+            }
+        );
+    }
 
-        assert_eq!(command.get_program(), system32.join("cmd.exe"));
-        assert_eq!(args[..4], ["/D", "/C", "start", ""]);
-        assert_eq!(args[4..], [shell.as_os_str()]);
-        assert_eq!(command.get_current_dir(), Some(directory.as_path()));
+    /// Abre una terminal real: se corre a mano con `cargo test -- --ignored`.
+    #[test]
+    #[ignore = "abre una ventana de PowerShell"]
+    fn abre_una_terminal_real() {
+        open_terminal(&project_directory()).unwrap();
     }
 
     #[test]
@@ -126,7 +154,7 @@ mod tests {
         let missing = parent.path().join("no-existe");
 
         assert_eq!(
-            build_command(&missing, Path::new(SYSTEM32)).unwrap_err(),
+            validate_launch(&missing, Path::new(SYSTEM32)).unwrap_err(),
             TerminalError::DirectoryUnavailable(missing)
         );
     }
@@ -136,7 +164,7 @@ mod tests {
         let file = tempfile::NamedTempFile::new().unwrap();
 
         assert_eq!(
-            build_command(file.path(), Path::new(SYSTEM32)).unwrap_err(),
+            validate_launch(file.path(), Path::new(SYSTEM32)).unwrap_err(),
             TerminalError::DirectoryUnavailable(file.path().to_path_buf())
         );
     }
