@@ -6,4 +6,3 @@ pub mod iol;
 pub mod movements;
 pub mod services;
 pub mod settings;
-pub mod terminal;

@@ -35,7 +35,6 @@ Responsable de:
 - Tabla y formularios de inversiones.
 - Totales e indicadores.
 - Preferencias visuales y tema.
-- Acción para abrir una terminal externa en el directorio del proyecto.
 
 La presentación no debe contener fórmulas financieras ni reglas de negocio críticas. El shell de navegación mantiene montadas las secciones funcionales para preservar estado de navegación; al regresar a Cauciones, la presentación solicita refresco de datos derivados necesarios, sin recalcular reglas financieras en UI.
 
@@ -61,8 +60,6 @@ Coordina los casos de uso:
 - InvertirOnline, segunda fase (`iol_portfolio`, `iol_repo_activities`, `get_iol_rate_alert`, `set_iol_rate_alert`, `iol_check_rate_alert`, D-056). `application/iol_data` lee la cartera, el historial (cotización MEP) y las actividades, y maneja el aviso de tasa (preferencias `iol_rate_alert_enabled` e `iol_rate_alert_threshold`; memoria de plazos ya avisados en `AppState`). La notificación la envía el backend con `tauri-plugin-notification`. En la interfaz, `RateAlertWatcher` pide la revisión cada minuto.
 - Cauciones reales desde IOL (`iol_repo_cauciones`, D-057). `application/iol_data` lee las actividades desde el inicio del mes hasta 400 días después, empareja colocación y liquidación y calcula plazo, interés, TNA y costos con `domain::iol::Decimal` e `implied_tna` (sin punto flotante). Devuelve también un borrador con los textos del formulario; la interfaz solo lo pasa a `InvestmentFormModal` (prop `draft`) y el guardado usa los comandos de inversiones de siempre.
 - Cartera por instrumento (D-058). `iol_portfolio` devuelve `groups` en lugar de una lista plana: `application/iol_data::group_positions` agrupa por tipo, suma los pesos con `domain::iol::Decimal`, ordena de mayor a menor, junta el excedente en "Otros" y calcula el inicio y el largo de cada arco sobre 100. Cada posición trae `trend` ("gain"/"loss") según el signo de la ganancia. La interfaz dibuja el anillo con esos valores, sin cálculos.
-- Apertura de terminal (D-040, D-059). `infrastructure/terminal` valida el directorio y PowerShell, y los abre con `ShellExecuteW` (`windows-sys`), sin argumentos, sin consola intermedia y sin heredar la entrada ni la salida de la aplicación.
-- Abrir una terminal externa desde la aplicación.
 
 ### Dominio
 
@@ -84,17 +81,13 @@ Responsable de:
 
 ### Integraciones y procesos externos
 
-La primera versión solo necesita poder abrir una terminal externa en el directorio del proyecto para que el usuario ejecute OpenCode manualmente.
+La aplicación no inicia terminales ni otros programas (D-060).
 
 No se requiere todavía un adaptador que permita a OpenCode consultar o modificar los datos financieros de la aplicación.
 
 ## 4. Flujo de operaciones
 
 **Interfaz:** React → comandos/casos de uso locales → dominio → repositorios → SQLite.
-
-**Apertura de OpenCode:** interfaz Tauri → apertura de terminal externa en el directorio del proyecto → el usuario ejecuta `opencode`.
-
-Abrir OpenCode desde la carpeta del proyecto le permite trabajar sobre los archivos del repositorio según los permisos y herramientas que tenga configurados. Esto no equivale a una API de la aplicación ni le otorga automáticamente acceso estructurado a la base de datos en uso.
 
 Si en una etapa futura se habilitan operaciones sobre datos financieros, deberán exponerse mediante una interfaz local controlada que reutilice los casos de uso y validaciones de la aplicación.
 
@@ -163,17 +156,9 @@ No es necesario construir ahora un sistema completo de auditoría o ChangeLog sa
 - Definir y aplicar validaciones de datos en el backend.
 - Usar migraciones versionadas para cambios en el esquema.
 
-## 7. Apertura de terminal y OpenCode
+## 7. OpenCode
 
-La primera versión debe ofrecer una acción visible para abrir una terminal externa en la carpeta del proyecto.
-
-Requisitos de comportamiento:
-- Abrir la terminal del sistema operativo.
-- Establecer como directorio de trabajo la carpeta raíz del repositorio/proyecto.
-- No ejecutar automáticamente instrucciones de OpenCode; el usuario escribirá `opencode`.
-- Manejar de forma clara los casos en que no pueda abrirse una terminal.
-
-La implementación concreta deberá respetar las capacidades y permisos de Tauri 2 y funcionar en el sistema operativo objetivo del usuario.
+La apertura de una terminal desde la aplicación se retiró (D-060). El usuario puede ejecutar OpenCode por fuera, desde su propia terminal.
 
 La futura integración de OpenCode con los datos de la aplicación queda fuera del alcance actual.
 

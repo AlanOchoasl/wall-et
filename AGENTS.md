@@ -78,7 +78,7 @@ En caso de contradicción, los requisitos y las decisiones confirmadas prevalece
 
 ## OpenCode
 
-- La primera integración prevista es un botón que abre una terminal externa en el directorio del proyecto. El usuario ejecutará `opencode` manualmente en esa terminal.
+- La aplicación no abre terminales ni otros programas (D-060). El usuario puede ejecutar `opencode` por fuera, desde su propia terminal.
 - No construir por ahora un chat de IA embebido.
 - Abrir OpenCode en el directorio del proyecto permite trabajar sobre sus archivos, pero no implica acceso automático y controlado a los datos de la aplicación en ejecución.
 - Si más adelante OpenCode debe consultar o modificar datos financieros, esas operaciones deberán pasar por una interfaz controlada de la aplicación, con validaciones y permisos.

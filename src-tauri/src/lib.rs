@@ -86,8 +86,7 @@ pub fn run() {
             commands::settings::get_theme,
             commands::settings::set_theme,
             commands::settings::get_sound_enabled,
-            commands::settings::set_sound_enabled,
-            commands::terminal::open_terminal
+            commands::settings::set_sound_enabled
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");

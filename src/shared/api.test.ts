@@ -17,7 +17,6 @@ import {
   listActiveServices,
   listFrozenServices,
   listInvestmentsByMonth,
-  openTerminal,
   reactivateService,
   setSoundEnabled,
   setTheme,
@@ -141,13 +140,6 @@ describe("tema API", () => {
     expect(mockedInvoke).toHaveBeenCalledWith("get_sound_enabled", undefined);
     await expect(setSoundEnabled(false)).resolves.toBe(false);
     expect(mockedInvoke).toHaveBeenCalledWith("set_sound_enabled", { enabled: false });
-  });
-
-  it("openTerminal invoca open_terminal sin argumentos", async () => {
-    mockedInvoke.mockResolvedValue(null);
-
-    await expect(openTerminal()).resolves.toBeNull();
-    expect(mockedInvoke).toHaveBeenCalledWith("open_terminal", undefined);
   });
 });
 

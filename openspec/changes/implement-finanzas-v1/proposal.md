@@ -24,7 +24,7 @@ El proyecto cuenta con requisitos, arquitectura y decisiones en etapa de definic
 - `investments`: registro mensual de inversiones en cauciones, con datos de origen manuales, resultados derivados y estado de cobertura.
 - `financial-calculations`: reglas transversales de cálculo, centralización, no edición de resultados, recálculo y precisión monetaria.
 - `application-settings`: preferencias visuales (tema oscuro predeterminado, tema claro alternativo), persistencia local, aplicación antes del primer render, navegación con Inicio y dos módulos funcionales (Suscripciones y servicios, Cauciones bursátiles), identidad visual Romer Technical Suite compartida entre temas y legibilidad de tablas y formularios.
-- `opencode-launcher`: apertura de una terminal externa en el directorio del proyecto, sin chat integrado ni acceso a los datos financieros.
+- `opencode-launcher`: apertura de terminal retirada (D-060); se conservan los límites: sin chat integrado, sin abrir programas externos y sin acceso a los datos financieros.
 - `iol-integration`: conexión de solo lectura con InvertirOnline (D-055).
 - `movements`: ingresos y gastos extra y resultado del mes (D-052).
 - `debit-cards`: tarjetas de débito en Inicio, solo con los últimos 4 números (D-051).
