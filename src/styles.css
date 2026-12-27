@@ -1680,20 +1680,27 @@ body {
 
 .app-sidebar__tab { display: none; }
 
+/* En pantallas táctiles, la tarjeta tocada no queda resaltada al volver. */
+@media (hover: none) {
+  .home-card:hover { border-color: var(--color-border); background: var(--color-surface-card); }
+  .home-card:hover .home-card__header .icon { transform: none; color: var(--color-text-muted); }
+}
+
 /*
  * Celular (D-061). La ventana de escritorio mide al menos 900px, así que estas
  * reglas solo rigen en la web.
  */
 @media (max-width: 720px) {
+  /* Solo se desplaza el contenido: la página queda quieta bajo el teclado. */
+  html, body { height: 100%; overflow: hidden; }
+
   .app-layout {
+    position: relative;
     height: 100dvh;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
   }
 
-  .app-layout__main {
-    height: 100dvh;
-    padding-bottom: calc(64px + env(safe-area-inset-bottom));
-  }
+  .app-layout__main { grid-area: 1 / 1; }
 
   .app-layout__content { padding-bottom: var(--space-6); }
 
@@ -1703,9 +1710,7 @@ body {
   .app-sidebar__label { display: none; }
 
   .app-sidebar__nav {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 5;
+    grid-area: 2 / 1;
     padding: var(--space-1) max(var(--space-1), env(safe-area-inset-right)) calc(var(--space-1) + env(safe-area-inset-bottom)) max(var(--space-1), env(safe-area-inset-left));
     border-top: 1px solid var(--color-border);
     background: var(--color-surface-panel);
@@ -1728,7 +1733,7 @@ body {
   .app-sidebar__tab { display: block; }
 
   .app-sidebar__footer {
-    position: fixed;
+    position: absolute;
     top: env(safe-area-inset-top);
     right: max(var(--space-4), env(safe-area-inset-right));
     z-index: 6;
@@ -1769,8 +1774,7 @@ body {
   .button--compact { min-height: 44px; }
 
   /* Con menos de 16px, el iPhone agranda la página al tocar un campo. */
-  input, select, textarea,
-  .investments-screen__year select { font-size: 16px; }
+  :is(input, select, textarea):is(*, .app-layout *) { font-size: 16px; }
 
   /* Las acciones pasan a su propio renglón para no tapar el nombre. */
   .movement-row { flex-wrap: wrap; padding-inline: var(--space-4); }
@@ -1855,9 +1859,11 @@ body {
   .modal-backdrop { padding: var(--space-4); }
   .modal-backdrop:has(form) { padding: 0; place-items: stretch; }
 
+  /* Con el teclado abierto, `install.ts` indica qué parte queda a la vista. */
   .service-modal:has(form) {
     width: 100%;
-    height: 100dvh;
+    height: var(--visible-height, 100dvh);
+    margin-top: var(--visible-top, 0);
     max-height: none;
     align-content: start;
     padding: calc(var(--space-5) + env(safe-area-inset-top)) var(--space-4) 0;

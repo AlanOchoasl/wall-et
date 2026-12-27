@@ -132,7 +132,7 @@ La composición debe adaptarse al tamaño de la ventana sin convertir la aplicac
 
 - Barra inferior fija de 64px con ícono y nombre corto de cada sección. Sonido y tema pasan al encabezado.
 - Las filas de las tablas se muestran como tarjetas, con el nombre de cada dato arriba de su valor y las acciones en un renglón propio.
-- Formularios a pantalla completa, con las acciones fijas abajo. Campos de 16px, para que el iPhone no agrande la página.
+- Formularios a pantalla completa, con las acciones fijas abajo, por encima del teclado. Campos de 16px, para que el iPhone no agrande la página.
 - Controles táctiles de 44px. Se respetan los márgenes seguros del teléfono.
 - El aviso de versión nueva aparece sobre la barra inferior, con una sola acción: «Actualizar».
 

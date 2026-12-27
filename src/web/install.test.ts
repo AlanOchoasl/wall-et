@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 
-import { registerOfflineApp, showUpdateNotice } from "./install";
+import { registerOfflineApp, showUpdateNotice, trackVisibleArea } from "./install";
 
 afterEach(() => document.body.replaceChildren());
 
@@ -49,4 +49,21 @@ it("no repite el aviso", () => {
   showUpdateNotice(() => {});
   showUpdateNotice(() => {});
   expect(document.querySelectorAll(".web-update")).toHaveLength(1);
+});
+
+it("mide la parte visible con el teclado abierto y la olvida al cerrarlo", () => {
+  const viewport = Object.assign(new EventTarget(), { scale: 1, height: 400, offsetTop: 30 });
+  trackVisibleArea(viewport as unknown as VisualViewport);
+  const { style } = document.documentElement;
+  const field = document.body.appendChild(document.createElement("input"));
+  field.scrollIntoView = vi.fn();
+  field.focus();
+
+  viewport.dispatchEvent(new Event("resize"));
+  expect(style.getPropertyValue("--visible-height")).toBe("400px");
+  expect(style.getPropertyValue("--visible-top")).toBe("30px");
+
+  field.blur();
+  viewport.dispatchEvent(new Event("resize"));
+  expect(style.getPropertyValue("--visible-height")).toBe("");
 });
