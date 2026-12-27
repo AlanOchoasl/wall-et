@@ -70,7 +70,8 @@ export function Sidebar({
                 onClick={() => onNavigate(section.id)}
               >
                 <Icon name={section.icon} />
-                {expanded ? <span>{section.shortLabel}</span> : null}
+                {expanded ? <span className="app-sidebar__label">{section.shortLabel}</span> : null}
+                <span className="app-sidebar__tab" aria-hidden="true">{section.tabLabel}</span>
               </button>
             </li>
           ))}

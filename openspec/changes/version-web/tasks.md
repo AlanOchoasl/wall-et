@@ -12,9 +12,9 @@
 
 ## 3. Celular e instalación
 
-- [ ] 3.1 Navegación inferior y tablas como tarjetas en pantallas chicas
-- [ ] 3.2 Formularios adaptados al teléfono
-- [ ] 3.3 Instalación, uso sin internet y aviso de versión nueva
+- [x] 3.1 Navegación inferior y tablas como tarjetas en pantallas chicas
+- [x] 3.2 Formularios adaptados al teléfono
+- [x] 3.3 Instalación, uso sin internet y aviso de versión nueva
 
 ## 4. Para cualquier usuario
 

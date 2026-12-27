@@ -128,6 +128,14 @@ Evitar títulos excesivamente grandes que resten espacio útil a las tablas.
 
 La composición debe adaptarse al tamaño de la ventana sin convertir la aplicación de escritorio en una interfaz móvil con navegación o funciones nuevas.
 
+**Celular, solo en la web (D-061), hasta 720px de ancho:**
+
+- Barra inferior fija de 64px con ícono y nombre corto de cada sección. Sonido y tema pasan al encabezado.
+- Las filas de las tablas se muestran como tarjetas, con el nombre de cada dato arriba de su valor y las acciones en un renglón propio.
+- Formularios a pantalla completa, con las acciones fijas abajo. Campos de 16px, para que el iPhone no agrande la página.
+- Controles táctiles de 44px. Se respetan los márgenes seguros del teléfono.
+- El aviso de versión nueva aparece sobre la barra inferior, con una sola acción: «Actualizar».
+
 ---
 
 ## 6. Estructura visual de la aplicación

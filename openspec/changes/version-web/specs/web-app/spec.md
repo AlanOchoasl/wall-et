@@ -27,3 +27,24 @@ La versión web MUST NOT mostrar InvertirOnline ni los controles de la ventana.
 #### Scenario: Navegación en la web
 - **WHEN** el usuario abre la versión web
 - **THEN** no ve la sección Cartera, las tasas ni las cauciones de InvertirOnline
+
+### Requirement: Uso en pantallas chicas
+Hasta 720 px de ancho, la versión web SHALL mostrar la navegación abajo, las tablas como tarjetas y los formularios a pantalla completa, y MUST NOT requerir desplazamiento horizontal de la página. La ventana de escritorio conserva su aspecto.
+
+#### Scenario: Celular de 375 px
+- **WHEN** el usuario recorre las secciones y abre sus formularios
+- **THEN** todos los datos y acciones están disponibles sin desplazar la página de costado
+
+### Requirement: Uso sin internet
+La versión web SHALL poder instalarse y, después de la primera visita, SHALL abrir y guardar datos sin conexión.
+
+#### Scenario: Abrir sin conexión
+- **WHEN** el usuario ya abrió Wall-et una vez y vuelve a abrirla sin internet
+- **THEN** ve sus datos y puede registrar otros
+
+### Requirement: Aviso de versión nueva
+La versión web SHALL avisar cuando haya una versión nueva y MUST NOT aplicarla con la aplicación abierta hasta que el usuario acepte.
+
+#### Scenario: Actualizar
+- **WHEN** el usuario toca "Actualizar" en el aviso
+- **THEN** la aplicación se recarga con la versión nueva y conserva los datos

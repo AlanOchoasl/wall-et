@@ -189,6 +189,7 @@ La estructura podrá ajustarse a las convenciones de Tauri y Vite al crear el pr
 - SQLite usa el almacenamiento privado del navegador (OPFS), con las mismas migraciones. Requiere Chrome 108, Firefox 111 o Safari 16.4 en adelante.
 - La base admite una sola conexión: una pestaña activa por vez.
 - InvertirOnline y los controles de la ventana no existen en la web.
+- La web se instala y funciona sin internet: `src/web/sw.js` guarda los archivos de la aplicación, nunca datos del usuario, y `src/web/install.ts` avisa cuando hay una versión nueva. `vite.config.ts` los agrega solo a la compilación web.
 - `npm run web:check` compara los dos motores con los mismos casos.
 
 ## 10. Decisiones técnicas para futuras iteraciones
