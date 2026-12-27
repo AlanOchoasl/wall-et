@@ -1,11 +1,9 @@
 use tauri::State;
+use wall_et_motor::commands::movements as motor;
 
 use crate::AppState;
 use crate::application::error::AppError;
-use crate::application::movements::{
-    self, MovementDto, MovementInputDto, MovementMonthDto, map_error,
-};
-use crate::infrastructure::database;
+use crate::application::movements::{MovementDto, MovementInputDto, MovementMonthDto};
 
 #[tauri::command]
 pub fn get_movements_month(
@@ -13,8 +11,7 @@ pub fn get_movements_month(
     month: String,
     hidden: Option<Vec<String>>,
 ) -> Result<MovementMonthDto, AppError> {
-    let connection = database::open(&state.database_path)?;
-    movements::get_month(&connection, &month, &hidden.unwrap_or_default()).map_err(map_error)
+    motor::get_movements_month(&state.database_path, month, hidden)
 }
 
 #[tauri::command]
@@ -22,8 +19,7 @@ pub fn create_movement(
     state: State<'_, AppState>,
     input: MovementInputDto,
 ) -> Result<MovementDto, AppError> {
-    let connection = database::open(&state.database_path)?;
-    movements::create(&connection, &input).map_err(map_error)
+    motor::create_movement(&state.database_path, input)
 }
 
 #[tauri::command]
@@ -32,12 +28,10 @@ pub fn update_movement(
     id: String,
     input: MovementInputDto,
 ) -> Result<MovementDto, AppError> {
-    let connection = database::open(&state.database_path)?;
-    movements::update(&connection, &id, &input).map_err(map_error)
+    motor::update_movement(&state.database_path, id, input)
 }
 
 #[tauri::command]
 pub fn delete_movement(state: State<'_, AppState>, id: String) -> Result<(), AppError> {
-    let connection = database::open(&state.database_path)?;
-    movements::delete(&connection, &id).map_err(map_error)
+    motor::delete_movement(&state.database_path, id)
 }

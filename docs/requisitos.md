@@ -256,4 +256,4 @@ Aunque no se implementan ahora, el diseño debe evitar bloquear:
 - Precisión y redondeo de los resultados: definido en D-028.
 - Política de confirmación y registro de modificaciones solicitadas por OpenCode.
 - Estrategia de copias de seguridad y recuperación de SQLite.
-- Alcance de una futura versión móvil.
+- Alcance de una futura versión móvil nativa. La web instalable está aprobada (D-061) y su plan es `docs/plan-web.md`.

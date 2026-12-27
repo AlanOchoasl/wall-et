@@ -1,3 +1,4 @@
+import { IS_WEB } from "../shared/platform";
 import { WindowControls } from "./WindowControls";
 
 function formatToday(): string {
@@ -26,7 +27,7 @@ export function Header({ sectionTitle, maximized }: HeaderProps) {
         </span>
       </div>
 
-      <WindowControls maximized={maximized} />
+      {IS_WEB ? null : <WindowControls maximized={maximized} />}
     </header>
   );
 }

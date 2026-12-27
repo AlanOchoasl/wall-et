@@ -172,14 +172,26 @@ app-finanzas/
 │   ├── requisitos.md
 │   ├── arquitectura.md
 │   └── decisiones.md
-├── src/                 # Interfaz React + TypeScript
-├── src-tauri/           # Aplicación Tauri y backend Rust
+├── src/                 # Interfaz React + TypeScript, compartida
+│   └── web/             # Puente con el motor en el navegador
+├── src-tauri/           # Aplicación Tauri: ventana, diálogos e InvertirOnline
+│   └── crates/
+│       ├── motor/       # Dominio, casos de uso, persistencia y comandos
+│       └── motor-web/   # Entrada del motor para el navegador
 └── ...
 ```
 
 La estructura podrá ajustarse a las convenciones de Tauri y Vite al crear el proyecto, manteniendo la separación lógica definida.
 
-## 9. Decisiones técnicas para futuras iteraciones
+## 9. Versión web (D-061 a D-063)
+
+- La interfaz pide los mismos comandos en ambos destinos. En el escritorio responde Tauri; en la web, el motor compilado a WebAssembly dentro de un worker.
+- SQLite usa el almacenamiento privado del navegador (OPFS), con las mismas migraciones. Requiere Chrome 108, Firefox 111 o Safari 16.4 en adelante.
+- La base admite una sola conexión: una pestaña activa por vez.
+- InvertirOnline y los controles de la ventana no existen en la web.
+- `npm run web:check` compara los dos motores con los mismos casos.
+
+## 10. Decisiones técnicas para futuras iteraciones
 
 - Estrategia de backups y recuperación del archivo SQLite.
 - Modelo de historial/instantáneas por período.

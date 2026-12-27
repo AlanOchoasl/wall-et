@@ -22,9 +22,10 @@ const ROW_GAP_MM: f32 = 2.5;
 const MM_PER_PT: f32 = 25.4 / 72.0;
 
 const REGULAR_FONT: &[u8] =
-    include_bytes!("../../../src/assets/fonts/plus-jakarta-sans/PlusJakartaSans-Regular.ttf");
-const SEMIBOLD_FONT: &[u8] =
-    include_bytes!("../../../src/assets/fonts/plus-jakarta-sans/PlusJakartaSans-SemiBold.ttf");
+    include_bytes!("../../../../../src/assets/fonts/plus-jakarta-sans/PlusJakartaSans-Regular.ttf");
+const SEMIBOLD_FONT: &[u8] = include_bytes!(
+    "../../../../../src/assets/fonts/plus-jakarta-sans/PlusJakartaSans-SemiBold.ttf"
+);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Weight {

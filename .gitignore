@@ -37,3 +37,7 @@ npm-debug.log*
 
 # Maquetas con datos reales de tarjetas: solo locales.
 Design/DarkMode.zip
+
+# Motor compilado para el navegador
+src/web/motor/
+dist-web/

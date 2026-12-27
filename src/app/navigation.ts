@@ -1,4 +1,5 @@
 import type { IconName } from "../shared/Icon";
+import { IS_WEB } from "../shared/platform";
 
 export type AppSectionId = "inicio" | "movimientos" | "servicios" | "cauciones" | "cartera" | "dividir";
 
@@ -10,7 +11,7 @@ export type AppSection = {
   icon: IconName;
 };
 
-export const APP_SECTIONS: readonly AppSection[] = [
+const ALL_SECTIONS: readonly AppSection[] = [
   { id: "inicio", label: "Inicio", shortLabel: "Inicio", icon: "home" },
   { id: "movimientos", label: "Movimientos", shortLabel: "Movimientos", icon: "movements" },
   {
@@ -38,6 +39,10 @@ export const APP_SECTIONS: readonly AppSection[] = [
     icon: "split",
   },
 ];
+
+export const APP_SECTIONS: readonly AppSection[] = ALL_SECTIONS.filter(
+  (section) => !(IS_WEB && section.id === "cartera"),
+);
 
 export function getSectionById(id: AppSectionId): AppSection {
   const section = APP_SECTIONS.find((candidate) => candidate.id === id);
