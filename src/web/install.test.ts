@@ -51,7 +51,8 @@ it("no repite el aviso", () => {
   expect(document.querySelectorAll(".web-update")).toHaveLength(1);
 });
 
-it("mide la parte visible con el teclado abierto y la olvida al cerrarlo", () => {
+it("mide la parte visible con el teclado abierto y vuelve la página a su lugar al cerrarlo", () => {
+  const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   const viewport = Object.assign(new EventTarget(), { scale: 1, height: 400, offsetTop: 30 });
   trackVisibleArea(viewport as unknown as VisualViewport);
   const { style } = document.documentElement;
@@ -62,8 +63,10 @@ it("mide la parte visible con el teclado abierto y la olvida al cerrarlo", () =>
   viewport.dispatchEvent(new Event("resize"));
   expect(style.getPropertyValue("--visible-height")).toBe("400px");
   expect(style.getPropertyValue("--visible-top")).toBe("30px");
+  expect(scrollTo).not.toHaveBeenCalled();
 
   field.blur();
   viewport.dispatchEvent(new Event("resize"));
   expect(style.getPropertyValue("--visible-height")).toBe("");
+  expect(scrollTo).toHaveBeenCalledWith(0, 0);
 });

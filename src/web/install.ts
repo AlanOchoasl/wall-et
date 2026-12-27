@@ -59,8 +59,13 @@ export function trackVisibleArea(viewport: VisualViewport): void {
     } else {
       style.removeProperty("--visible-height");
       style.removeProperty("--visible-top");
+      // Al cerrar el teclado, el iPhone puede dejar la página corrida hacia arriba.
+      if (viewport.scale <= 1.01) {
+        window.scrollTo(0, 0);
+      }
     }
   };
+  document.addEventListener("focusout", () => requestAnimationFrame(update));
   viewport.addEventListener("resize", () => {
     update();
     if (editing()) {
