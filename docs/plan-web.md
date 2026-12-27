@@ -1,6 +1,6 @@
 # Plan: Wall-et para cualquier usuario, en la web y en el celular
 
-**Estado: propuesta del 2026-12-26, pendiente de aprobación.** Nada de este documento es una decisión confirmada. Al aprobarse, cada decisión pasa a `docs/decisiones.md` y las tareas, a un cambio nuevo de OpenSpec.
+**Estado: aprobado por el usuario el 2026-12-26.** Las decisiones D-061 a D-066 están en `docs/decisiones.md`. La etapa 1 está en curso; si no se supera, el plan se detiene y se revisa. Las tareas pasan a un cambio nuevo de OpenSpec al superar la etapa 1.
 
 ## 1. Objetivo
 
@@ -137,9 +137,9 @@ Orden sugerido, a confirmar con los comentarios de la etapa 5. Cada punto es una
 - **Etapas 1 a 5:** sin costo previsto. El plan gratuito de Vercel es para uso personal y no comercial. Una dirección propia es opcional y paga.
 - **Etapa 7:** el plan gratuito de Neon alcanza de sobra por volumen (1 GB por proyecto, consultado el 2026-12-26).
 
-## 7. Decisiones para aprobar
+## 7. Decisiones aprobadas
 
-| ID propuesto | Decisión | Recomendación |
+| ID | Decisión | Resolución |
 |---|---|---|
 | D-061 | Versión web instalable, además del escritorio | Sí, con un solo motor en Rust |
 | D-062 | Dónde viven los datos | En cada dispositivo; sincronización cifrada después |
@@ -148,4 +148,4 @@ Orden sugerido, a confirmar con los comentarios de la etapa 5. Cada punto es una
 | D-065 | Copia de seguridad | Archivo exportable, con contraseña opcional |
 | D-066 | Publicación en Vercel | Sí, como excepción acotada a la regla de no usar servicios remotos: solo entrega la aplicación y no recibe datos |
 
-D-061 y D-062 amplían el alcance de la primera versión y cambian reglas de `AGENTS.md`. Se actualizan recién al aprobarse, y después de superar la etapa 1.
+D-061 y D-062 amplían el alcance de la primera versión y cambian reglas de `AGENTS.md`. Esas reglas se actualizan al superar la etapa 1.
