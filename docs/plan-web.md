@@ -1,6 +1,6 @@
 # Plan: Wall-et para cualquier usuario, en la web y en el celular
 
-**Estado: aprobado por el usuario el 2026-12-26.** Las decisiones D-061 a D-066 están en `docs/decisiones.md`. La etapa 1 está en curso; si no se supera, el plan se detiene y se revisa. Las tareas pasan a un cambio nuevo de OpenSpec al superar la etapa 1.
+**Estado: aprobado por el usuario el 2026-12-26.** Las decisiones D-061 a D-066 están en `docs/decisiones.md`. La etapa 1 se superó el 2026-12-26 (rama `spike/motor-web`). Las tareas y su estado están en `openspec/changes/version-web`.
 
 ## 1. Objetivo
 
@@ -148,4 +148,4 @@ Orden sugerido, a confirmar con los comentarios de la etapa 5. Cada punto es una
 | D-065 | Copia de seguridad | Archivo exportable, con contraseña opcional |
 | D-066 | Publicación en Vercel | Sí, como excepción acotada a la regla de no usar servicios remotos: solo entrega la aplicación y no recibe datos |
 
-D-061 y D-062 amplían el alcance de la primera versión y cambian reglas de `AGENTS.md`. Esas reglas se actualizan al superar la etapa 1.
+D-061 y D-062 amplían el alcance de la primera versión y cambian reglas de `AGENTS.md`. Las reglas ya están actualizadas.

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 
 import { IolBadge } from "../iol/IolBadge";
+import { IS_WEB } from "../../shared/platform";
 import { MarketRates } from "../iol/MarketRates";
 
 import {
@@ -452,6 +453,7 @@ export function InvestmentFormModal({
             ) : null}
           </div>
 
+          {IS_WEB ? null : (
           <MarketRates
             currency={values.currencyCode}
             disabled={submitting}
@@ -460,6 +462,7 @@ export function InvestmentFormModal({
               updateValue("termDays", termDays);
             }}
           />
+          )}
 
           <label className="field-check">
             <input

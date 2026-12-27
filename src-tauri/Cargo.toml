@@ -1,12 +1,20 @@
+[workspace]
+members = ["crates/motor", "crates/motor-web"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+
 [package]
 name = "wall-et-app"
-version = "0.1.0"
+version.workspace = true
 description = "App personal de finanzas: servicios mensuales e inversiones en cauciones"
 authors = ["Wall-et"]
 license = ""
 repository = ""
-edition = "2024"
-rust-version = "1.90"
+edition.workspace = true
+rust-version.workspace = true
 
 [lib]
 name = "wall_et_lib"
@@ -16,16 +24,14 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2.7.6", features = [] }
 
 [dependencies]
+wall-et-motor = { path = "crates/motor" }
 serde_json = { version = "1.0", features = ["raw_value"] }
 serde = { version = "1.0", features = ["derive"] }
 log = "0.4"
 tauri = { version = "2.12.7", features = [] }
 tauri-plugin-log = "2"
 rusqlite = { version = "0.43.0", features = ["bundled"] }
-uuid = { version = "1.29.3", features = ["v4"] }
 chrono = "0.4.45"
-thiserror = "2.0.21"
-printpdf = { version = "0.12", default-features = false, features = ["text_layout"] }
 rfd = "0.17.2"
 ureq = { version = "3", features = ["json"] }
 keyring = { version = "3", features = ["windows-native"] }
@@ -33,3 +39,10 @@ tauri-plugin-notification = "2"
 
 [dev-dependencies]
 tempfile = "3.27.0"
+
+# Motor para el navegador: prioriza el tamaño de la descarga.
+[profile.web]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1

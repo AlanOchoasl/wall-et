@@ -1,13 +1,4 @@
-pub mod calculations;
-pub mod debit_card;
-pub mod error;
-pub mod expense_split;
-pub mod fee_rates;
-pub mod investment;
+//! Lo propio del escritorio; el resto viene del motor compartido (D-061).
+pub use wall_et_motor::domain::*;
+
 pub mod iol;
-pub mod money;
-pub mod monthly_expenses;
-pub mod movement;
-pub mod service;
-pub mod service_overview;
-pub mod service_totals;

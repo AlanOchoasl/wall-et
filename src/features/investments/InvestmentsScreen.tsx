@@ -9,6 +9,7 @@ import {
   type InvestmentDraftDto,
   type InvestmentSummaryDto,
 } from "../../shared/api";
+import { IS_WEB } from "../../shared/platform";
 import { RepoActivities } from "../iol/RepoActivities";
 import { DeleteConfirmationModal } from "../../shared/DeleteConfirmationModal";
 import { formatMoney } from "../../shared/moneyDisplay";
@@ -311,6 +312,7 @@ export function InvestmentsScreen({
       ) : null}
       </div>
 
+      {IS_WEB ? null : (
       <RepoActivities
         enabled={enabled}
         refreshToken={refreshToken}
@@ -320,6 +322,7 @@ export function InvestmentsScreen({
           setModal(existing ? { mode: "edit", investment: existing, draft } : { mode: "create", month: draft.month, draft });
         }}
       />
+      )}
 
       {modal?.mode === "create" ? (
         <InvestmentFormModal

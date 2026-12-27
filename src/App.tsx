@@ -11,6 +11,7 @@ import { CaucionesScreen } from "./features/investments/CaucionesScreen";
 import { ServicesScreen } from "./features/services/ServicesScreen";
 import { SplitScreen } from "./features/split/SplitScreen";
 import { setTheme, type ThemePreference } from "./shared/api";
+import { IS_WEB } from "./shared/platform";
 import { playSound } from "./shared/sound";
 
 function applyTheme(theme: ThemePreference): void {
@@ -92,7 +93,7 @@ export function App({ initialTheme, initialSound = true }: AppProps) {
 
   return (
     <>
-    <RateAlertWatcher />
+    {IS_WEB ? null : <RateAlertWatcher />}
     <AppShell
       activeSection={activeSection}
       onNavigate={handleNavigate}
@@ -117,7 +118,7 @@ export function App({ initialTheme, initialSound = true }: AppProps) {
           enabled={caucionesVisited}
         />
       }
-      cartera={<PortfolioScreen refreshToken={portfolioRefreshToken} />}
+      cartera={IS_WEB ? null : <PortfolioScreen refreshToken={portfolioRefreshToken} />}
       dividir={<SplitScreen />}
     />
     </>

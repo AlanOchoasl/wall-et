@@ -8,6 +8,7 @@ import {
   type MovementMonthDto,
 } from "../../shared/api";
 import { Icon } from "../../shared/Icon";
+import { IS_WEB } from "../../shared/platform";
 import { DebitCards } from "../cards/DebitCards";
 import { LatestMovements } from "../movements/LatestMovements";
 import { IolBalance } from "../iol/IolBalance";
@@ -169,7 +170,7 @@ export function HomeScreen({
         />
       </ul>
 
-      <IolBalance refreshToken={refreshToken} />
+      {IS_WEB ? null : <IolBalance refreshToken={refreshToken} />}
 
       <DebitCards onChange={() => setCardsVersion((value) => value + 1)} />
 

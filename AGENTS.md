@@ -64,7 +64,8 @@ En caso de contradicción, los requisitos y las decisiones confirmadas prevalece
 - Centralizar los cálculos y reglas de negocio; no duplicarlos en la interfaz ni en integraciones.
 - Validar entradas y operaciones antes de persistir cambios.
 - Evitar cálculos monetarios con punto flotante binario sin una estrategia explícita de precisión.
-- No introducir servicios remotos, sincronización en la nube ni dependencias innecesarias.
+- No introducir servicios remotos, sincronización en la nube ni dependencias innecesarias. Excepciones acotadas: InvertirOnline en el escritorio (D-055) y Vercel para entregar la versión web, sin recibir datos (D-066).
+- Escritorio y web comparten el motor de `src-tauri/crates/motor` (D-061). Los cálculos, reglas y comandos nuevos van ahí; no duplicarlos en TypeScript. Lo exclusivo del escritorio se oculta con `IS_WEB`.
 - Mantener el diseño extensible para incorporar conversión de monedas e historial en el futuro, sin implementar esas funciones ahora.
 
 ## Interfaz y diseño visual

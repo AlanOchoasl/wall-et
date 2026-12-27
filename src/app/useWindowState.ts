@@ -7,6 +7,8 @@ import {
   type WindowState,
 } from "../shared/appWindow";
 
+import { IS_WEB } from "../shared/platform";
+
 /** Sigue el estado de la ventana y alterna la pantalla completa con F11 (D-049). */
 export function useWindowState(): WindowState {
   const [state, setState] = useState<WindowState>({
@@ -15,6 +17,10 @@ export function useWindowState(): WindowState {
   });
 
   useEffect(() => {
+    if (IS_WEB) {
+      return;
+    }
+
     let active = true;
     let toggling = false;
     let stopListening: (() => void) | undefined;

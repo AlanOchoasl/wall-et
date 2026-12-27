@@ -104,6 +104,10 @@ npm install
 | `npm run typecheck` | Verificación de tipos de TypeScript |
 | `npm run lint` | ESLint |
 | `npm test` | Pruebas de la interfaz con Vitest |
+| `npm run web:motor` | Compila el motor para el navegador |
+| `npm run web:dev` | Abre la versión web en `http://localhost:1421` |
+| `npm run web:build` | Genera la versión web en `dist-web/` |
+| `npm run web:check` | Compara el motor web con el nativo |
 | `npm run rust:fmt` | Aplica rustfmt |
 | `npm run rust:fmt:check` | Verifica el formato de Rust |
 | `npm run rust:lint` | Clippy con advertencias como errores |
@@ -117,14 +121,23 @@ src/                  Interfaz React + TypeScript
 ├── app/              Shell y navegación
 ├── features/         Módulos servicios, inversiones y división de gastos
 ├── shared/           Cliente de comandos y utilidades de presentación
-└── test/             Configuración de pruebas
-src-tauri/            Aplicación Tauri y backend Rust
-└── src/
-    ├── domain/       Entidades, validaciones y reglas de negocio
-    ├── application/  Casos de uso
-    ├── infrastructure/ Persistencia y procesos externos
-    └── commands/     Comandos Tauri
+├── test/             Configuración de pruebas
+└── web/              Puente con el motor en el navegador
+src-tauri/            Aplicación Tauri: ventana, diálogos e InvertirOnline
+└── crates/
+    ├── motor/        Dominio, casos de uso, persistencia y comandos
+    └── motor-web/    Entrada del motor para el navegador
 ```
+
+### Versión web
+
+Los datos quedan en el navegador y no incluye InvertirOnline. Para compilar el motor hacen falta:
+
+1. El destino de Rust: `rustup target add wasm32-unknown-unknown`.
+2. [wasi-sdk](https://github.com/WebAssembly/wasi-sdk/releases) 35, en `~/wasm-tools/wasi-sdk`.
+3. [wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen/releases) 0.2.130, en `~/wasm-tools/wasm-bindgen`.
+
+La variable `WASM_TOOLS` permite usar otra carpeta. Después: `npm run web:motor` y `npm run web:dev`.
 
 ## Criterio de desarrollo
 
