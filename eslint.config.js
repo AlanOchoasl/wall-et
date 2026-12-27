@@ -23,6 +23,12 @@ export default tseslint.config(
     },
   },
   {
+    files: ["src/web/sw.js"],
+    languageOptions: {
+      globals: { ...globals.serviceworker, __FILES__: "readonly" },
+    },
+  },
+  {
     files: ["scripts/**/*.mjs"],
     languageOptions: {
       globals: globals.node,

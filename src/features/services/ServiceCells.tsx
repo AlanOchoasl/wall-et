@@ -31,21 +31,21 @@ export function ServiceCells({ service }: { service: ServiceRecordDto }) {
   return (
     <>
       <th scope="row">{service.name}</th>
-      <td className="cell-muted cell-category" title={service.category ?? undefined}>
+      <td data-label="Categoría" className="cell-muted cell-category" title={service.category ?? undefined}>
         {formatOptional(service.category)}
       </td>
-      <td className="cell-muted">{formatBillingDay(service.billingDay)}</td>
-      <td className="cell-mono">{formatCard(service.cardLastFour)}</td>
-      <td className="services-table__number">
+      <td data-label="Cobro" className="cell-muted">{formatBillingDay(service.billingDay)}</td>
+      <td data-label="Medio de pago" className="cell-mono">{formatCard(service.cardLastFour)}</td>
+      <td data-label="Personas" className="services-table__number">
         <span className="pill">{service.sharedPeopleCount}</span>
       </td>
-      <td className="services-table__number cell-muted">
+      <td data-label="Costo total" className="services-table__number cell-muted">
         {formatMoney(service.totalCost)}
       </td>
-      <td className="services-table__number cell-strong">
+      <td data-label="Mi parte" className="services-table__number cell-strong">
         {formatExactMoney(service.myShare)}
       </td>
-      <td className="cell-muted cell-notes" title={service.notes ?? undefined}>
+      <td data-label="Notas" className="cell-muted cell-notes" title={service.notes ?? undefined}>
         {formatOptional(service.notes)}
       </td>
     </>

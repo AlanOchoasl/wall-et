@@ -100,29 +100,30 @@ export function InvestmentsTable({
               return (
               <tr key={record.id}>
                 <th scope="row">{index === 0 ? monthLabel : ""}</th>
-                <td className="investments-table__number cell-strong">
+                <td data-label="Capital invertido" className="investments-table__number cell-strong">
                   {formatMoney(record.capital)}
                 </td>
-                <td className="investments-table__number cell-mono cell-lime">
+                <td data-label="TNA" className="investments-table__number cell-mono cell-lime">
                   {formatTna(record.tna)}
                 </td>
-                <td className="investments-table__number cell-mono">{record.termDays}</td>
-                <td className="investments-table__number cell-muted">
+                <td data-label="Plazo (días)" className="investments-table__number cell-mono">{record.termDays}</td>
+                <td data-label="Impuestos" className="investments-table__number cell-muted">
                   {formatExactMoney(derived.costs)}
                   {record.taxes ? <span className="cell-note">(ajustada)</span> : null}
                 </td>
-                <td className="investments-table__number cell-strong">
+                <td data-label="Rendimiento bruto" className="investments-table__number cell-strong">
                   {formatExactMoney(derived.grossYield)}
                 </td>
-                <td className="investments-table__number cell-muted">
+                <td data-label="Gastos del mes" className="investments-table__number cell-muted">
                   {formatExactMoney(derived.monthlyExpenses)}
                 </td>
                 <td
+                  data-label="Rendimiento neto"
                   className={`investments-table__number ${derived.netYield.roundedMinor.startsWith("-") ? "cell-error" : "cell-success"}`}
                 >
                   {formatSignedMoney(derived.netYield)}
                 </td>
-                <td className="investments-table__number" data-coverage={derived.coverage.outcome}>
+                <td data-label="Cobertura" className="investments-table__number" data-coverage={derived.coverage.outcome}>
                   {formatCoverageOutcome(derived.coverage)}
                 </td>
                 <td>

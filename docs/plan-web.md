@@ -78,6 +78,8 @@ Rama descartable, sin publicar y sin tocar la aplicación actual.
 
 **Aceptación:** todas las tareas se completan a 375 px de ancho sin desplazamiento horizontal, en ambos temas; la app instalada abre sin conexión; el escritorio no cambia de aspecto.
 
+**Resultado (2026-12-26):** cumplida. El usuario la probó instalada en su iPhone, también en modo avión, y confirmó que funciona.
+
 ### Etapa 4 — Para cualquier usuario
 
 1. **Bienvenida:** nombre opcional y elección de secciones. Se puede saltear.

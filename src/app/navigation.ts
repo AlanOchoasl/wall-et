@@ -8,34 +8,40 @@ export type AppSection = {
   label: string;
   /** Nombre visible en el menú expandido. */
   shortLabel: string;
+  /** Nombre bajo el ícono en la barra inferior del celular. */
+  tabLabel: string;
   icon: IconName;
 };
 
 const ALL_SECTIONS: readonly AppSection[] = [
-  { id: "inicio", label: "Inicio", shortLabel: "Inicio", icon: "home" },
-  { id: "movimientos", label: "Movimientos", shortLabel: "Movimientos", icon: "movements" },
+  { id: "inicio", label: "Inicio", shortLabel: "Inicio", tabLabel: "Inicio", icon: "home" },
+  { id: "movimientos", label: "Movimientos", shortLabel: "Movimientos", tabLabel: "Movimientos", icon: "movements" },
   {
     id: "servicios",
     label: "Suscripciones y servicios",
     shortLabel: "Suscripciones",
+    tabLabel: "Servicios",
     icon: "services",
   },
   {
     id: "cauciones",
     label: "Cauciones bursátiles",
     shortLabel: "Cauciones",
+    tabLabel: "Cauciones",
     icon: "investments",
   },
   {
     id: "cartera",
     label: "Cartera InvertirOnline",
     shortLabel: "Cartera IOL",
+    tabLabel: "Cartera",
     icon: "portfolio",
   },
   {
     id: "dividir",
     label: "Dividir gastos",
     shortLabel: "Dividir gastos",
+    tabLabel: "Dividir",
     icon: "split",
   },
 ];
